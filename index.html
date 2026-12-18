@@ -6,11 +6,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#071407">
 <title>Sokara AI | سُكّرة</title>
+
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;background:radial-gradient(ellipse at 50% 35%,#193719,#071007 75%);
- color:#f5f8ed;font-family:Tahoma,Arial,sans-serif;min-height:100vh
+ margin:0;
+ background:radial-gradient(ellipse at 50% 35%,#193719,#071007 75%);
+ color:#f5f8ed;
+ font-family:Tahoma,Arial,sans-serif;
+ min-height:100vh
 }
 header{
  display:flex;align-items:center;justify-content:space-between;
@@ -20,57 +24,88 @@ header{
 .brand span{color:#a7e34b}
 .brand small{display:block;color:#a8bb91;font-size:11px;margin-top:4px}
 .status{font-size:11px;color:#b9e77b}
-main{width:100%;max-width:650px;margin:auto;padding:15px 18px 35px;text-align:center}
+main{
+ width:100%;max-width:650px;margin:auto;
+ padding:15px 18px 35px;text-align:center
+}
 h1{font-size:28px;margin:12px 0 7px}
 .intro{color:#bdcbb0;font-size:14px}
 .avatar-wrap{
- position:relative;width:min(88vw,390px);height:min(88vw,390px);
- max-height:390px;margin:18px auto 12px;border-radius:50%;overflow:hidden;
- box-shadow:0 0 35px #70d51c55,0 0 90px #4eaa1740;border:2px solid #8fcf47
+ position:relative;width:min(88vw,390px);
+ height:min(88vw,390px);max-height:390px;
+ margin:18px auto 12px;border-radius:50%;overflow:hidden;
+ box-shadow:0 0 35px #70d51c55,0 0 90px #4eaa1740;
+ border:2px solid #8fcf47
 }
 .avatar-wrap img{
- width:100%;height:100%;object-fit:cover;object-position:center 35%;
+ width:100%;height:100%;object-fit:cover;
+ object-position:center 35%;
  animation:idle 4s ease-in-out infinite
 }
-@keyframes idle{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+@keyframes idle{
+ 0%,100%{transform:scale(1)}
+ 50%{transform:scale(1.025)}
+}
 .avatar-wrap.talking{
  box-shadow:0 0 45px #a5ff28,0 0 110px #54d81a88;
  animation:glow .45s infinite alternate
 }
 @keyframes glow{to{filter:brightness(1.13)}}
-.wave{display:flex;align-items:center;justify-content:center;gap:5px;height:34px;margin:8px auto}
-.wave i{display:block;width:4px;height:8px;border-radius:5px;background:#a6ed42}
-.talking .wave i{animation:wave .45s infinite alternate}
+.wave{
+ display:flex;align-items:center;justify-content:center;
+ gap:5px;height:34px;margin:8px auto
+}
+.wave i{
+ display:block;width:4px;height:8px;
+ border-radius:5px;background:#a6ed42
+}
+.wave.active i{animation:wave .45s infinite alternate}
 .wave i:nth-child(2n){animation-delay:.12s}
 .wave i:nth-child(3n){animation-delay:.22s}
 @keyframes wave{to{height:29px}}
 .speech{
- background:#172719;border:1px solid #668b3b;border-radius:19px;
- padding:18px 14px;margin:15px 0;box-shadow:0 8px 30px #0005;
- overflow-wrap:anywhere
+ background:#172719;border:1px solid #668b3b;
+ border-radius:19px;padding:18px 14px;margin:15px 0;
+ box-shadow:0 8px 30px #0005;overflow-wrap:anywhere
 }
 #message{font-size:18px;line-height:1.9;white-space:pre-wrap}
-#hint{display:block;color:#aabb9c;font-size:11px;margin-top:6px;overflow-wrap:anywhere}
-.controls{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+#hint{display:block;color:#aabb9c;font-size:11px;margin-top:6px}
+.controls{
+ display:flex;gap:9px;justify-content:center;flex-wrap:wrap
+}
 button{
- border:1px solid #668b3b;border-radius:13px;padding:13px 17px;
- font-family:inherit;font-size:14px;font-weight:bold;cursor:pointer
+ border:1px solid #668b3b;border-radius:13px;
+ padding:13px 17px;font-family:inherit;
+ font-size:14px;font-weight:bold;cursor:pointer
 }
 .primary{background:#a8df57;color:#13200b}
 .secondary{background:#1b301b;color:#f5f8ed}
 button:active{transform:scale(.97)}
-button:disabled{opacity:.6;cursor:wait}
+button:disabled{opacity:.55;cursor:wait}
 form{display:flex;gap:8px;margin-top:17px}
 input{
  flex:1;min-width:0;padding:14px;border-radius:13px;
- border:1px solid #55733a;background:#172719;color:white;
- font:14px Tahoma;outline:none
+ border:1px solid #55733a;background:#172719;
+ color:white;font:14px Tahoma;outline:none
 }
-.note{font-size:11px;color:#9bac8c;line-height:1.8;margin-top:16px}
+.voice-settings{
+ display:flex;justify-content:center;align-items:center;
+ gap:8px;flex-wrap:wrap;margin-top:15px;
+ color:#b9c9aa;font-size:12px
+}
+select{
+ max-width:220px;padding:9px;border-radius:10px;
+ background:#172719;color:white;border:1px solid #55733a;
+ font-family:Tahoma
+}
+.note{
+ font-size:11px;color:#9bac8c;
+ line-height:1.8;margin-top:16px
+}
 </style>
 </head>
-<body>
 
+<body>
 <header>
  <div class="brand">Sokara <span>AI</span>
   <small>سُكّرة · مساعدتك الذكية</small>
@@ -93,153 +128,286 @@ input{
  </div>
 
  <section class="speech">
-  <div id="message">أهلاً بيك، أنا سُكّرة... أقدر أساعدك إزاي؟</div>
-  <span id="hint">اختار تتكلم معايا أو اكتبلي</span>
+  <div id="message">
+   أهلاً بيك، أنا سُكّرة... أقدر أساعدك إزاي؟
+  </div>
+  <span id="hint">اكتبلي أو اضغط على المايك واتكلم معايا</span>
  </section>
 
  <div class="controls">
-  <button class="primary" onclick="speakGreeting()">🔊 اسمعيني</button>
-  <button class="secondary" onclick="listen()">🎙 اتكلم معايا</button>
-  <button class="secondary" onclick="stopVoice()">⏹ إيقاف</button>
+  <button class="primary" id="speakButton">
+   🔊 اسمعيني
+  </button>
+  <button class="secondary" id="micButton">
+   🎙 اتكلم معايا
+  </button>
+  <button class="secondary" id="stopButton">
+   ⏹ إيقاف
+  </button>
+ </div>
+
+ <div class="voice-settings">
+  <label for="voiceSelect">صوت سُكّرة:</label>
+  <select id="voiceSelect">
+   <option value="">الصوت العربي الافتراضي</option>
+  </select>
+  <label>
+   <input type="checkbox" id="autoSpeak" checked>
+   ردّي بالصوت تلقائياً
+  </label>
  </div>
 
  <form id="chatForm">
-  <input id="question" placeholder="اكتبلي عايز إيه..." autocomplete="off">
-  <button class="primary">إرسال</button>
+  <input id="question"
+   placeholder="اكتبلي عايز إيه..."
+   autocomplete="off">
+  <button class="primary" id="sendButton">إرسال</button>
  </form>
 
  <div class="note" id="systemNote">
-  سُكّرة متصلة بمحرك الذكاء الاصطناعي وذاكرتها الخاصة.
+  الصوت والتعرف على الكلام يعتمدان على دعم المتصفح والأصوات المثبتة بالجهاز.
  </div>
 </main>
 
 <script>
-const avatar = document.getElementById('avatar');
-const message = document.getElementById('message');
-const hint = document.getElementById('hint');
+const avatar = document.getElementById("avatar");
+const wave = document.getElementById("wave");
+const message = document.getElementById("message");
+const hint = document.getElementById("hint");
+const questionInput = document.getElementById("question");
+const chatForm = document.getElementById("chatForm");
+const micButton = document.getElementById("micButton");
+const stopButton = document.getElementById("stopButton");
+const speakButton = document.getElementById("speakButton");
+const voiceSelect = document.getElementById("voiceSelect");
+const autoSpeak = document.getElementById("autoSpeak");
 
-function setTalking(value) {
-  avatar.classList.toggle('talking', value);
+let recognition = null;
+let listening = false;
+let availableVoices = [];
+
+function setTalking(value){
+ avatar.classList.toggle("talking",value);
+ wave.classList.toggle("active",value);
 }
 
-function speak(text) {
-  if (!('speechSynthesis' in window)) {
-    hint.textContent = 'الصوت غير مدعوم في المتصفح.';
-    return;
+function loadVoices(){
+ if(!("speechSynthesis" in window)) return;
+
+ availableVoices = speechSynthesis.getVoices();
+
+ const previous = voiceSelect.value;
+ voiceSelect.innerHTML =
+  '<option value="">الصوت العربي الافتراضي</option>';
+
+ availableVoices.forEach((voice,index)=>{
+  if(voice.lang.toLowerCase().startsWith("ar")){
+   const option = document.createElement("option");
+   option.value = String(index);
+   option.textContent = voice.name + " (" + voice.lang + ")";
+   voiceSelect.appendChild(option);
   }
+ });
 
-  speechSynthesis.cancel();
-
-  const voice = new SpeechSynthesisUtterance(text);
-  voice.lang = 'ar-EG';
-  voice.rate = .92;
-  voice.pitch = 1.08;
-  voice.onstart = () => setTalking(true);
-  voice.onend = () => setTalking(false);
-  voice.onerror = () => setTalking(false);
-
-  speechSynthesis.speak(voice);
+ if(previous) voiceSelect.value = previous;
 }
 
-function speakGreeting() {
-  speak('أهلاً بيك، أنا سُكّرة. أقدر أساعدك إزاي؟');
+if("speechSynthesis" in window){
+ loadVoices();
+ speechSynthesis.onvoiceschanged = loadVoices;
 }
 
-function stopVoice() {
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
+function speak(text){
+ if(!("speechSynthesis" in window)){
+  hint.textContent = "الصوت غير مدعوم في المتصفح.";
+  return;
+ }
+
+ speechSynthesis.cancel();
+
+ const utterance =
+  new SpeechSynthesisUtterance(text);
+
+ utterance.lang = "ar-EG";
+ utterance.rate = 0.92;
+ utterance.pitch = 1.08;
+
+ const selected = voiceSelect.value;
+
+ if(selected !== ""){
+  utterance.voice =
+   availableVoices[Number(selected)] || null;
+ }else{
+  const arabicVoice = availableVoices.find(v=>
+   v.lang.toLowerCase().startsWith("ar")
+  );
+
+  if(arabicVoice) utterance.voice = arabicVoice;
+ }
+
+ utterance.onstart = ()=>{
+  setTalking(true);
+  hint.textContent = "سُكّرة بتتكلم معاك ❤️";
+ };
+
+ utterance.onend = ()=>{
   setTalking(false);
-  hint.textContent = 'تم إيقاف الصوت.';
+  hint.textContent = "خلصت كلامي، سامعاك ❤️";
+ };
+
+ utterance.onerror = ()=>{
+  setTalking(false);
+  hint.textContent = "حصلت مشكلة في تشغيل الصوت.";
+ };
+
+ speechSynthesis.speak(utterance);
 }
 
-function listen() {
-  const Recognition =
-    window.SpeechRecognition || window.webkitSpeechRecognition;
+function stopVoice(){
+ if("speechSynthesis" in window){
+  speechSynthesis.cancel();
+ }
 
-  if (!Recognition) {
-    hint.textContent = 'الإملاء الصوتي غير مدعوم في المتصفح.';
-    return;
-  }
+ if(recognition){
+  try{ recognition.abort(); }catch(e){}
+ }
 
-  const rec = new Recognition();
-  rec.lang = 'ar-EG';
-  rec.interimResults = false;
-
-  rec.onstart = () => {
-    hint.textContent = 'سُكّرة بتسمعك... اتكلم دلوقتي';
-  };
-
-  rec.onresult = e => {
-    document.getElementById('question').value =
-      e.results[0][0].transcript;
-    hint.textContent = 'وصل كلامك، اضغط إرسال.';
-  };
-
-  rec.onerror = () => {
-    hint.textContent = 'ماقدرتش أسمعك. جرّب تاني.';
-  };
-
-  rec.start();
+ listening = false;
+ setTalking(false);
+ hint.textContent = "تم إيقاف الصوت والاستماع.";
 }
 
-const chatForm = document.getElementById('chatForm');
-const questionInput = document.getElementById('question');
+speakButton.addEventListener("click",()=>{
+ speak(message.textContent);
+});
 
-chatForm.addEventListener('submit', async e => {
-  e.preventDefault();
+stopButton.addEventListener("click",stopVoice);
 
-  const text = questionInput.value.trim();
-  if (!text) return;
+function startListening(){
+ const Recognition =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
 
-  const button = chatForm.querySelector('button');
-  button.disabled = true;
+ if(!Recognition){
+  hint.textContent =
+   "التعرف على الكلام غير مدعوم. جرّب Chrome أو استخدم الكتابة.";
+  return;
+ }
 
-  message.textContent = 'لحظة، سُكّرة بتفكر...';
-  hint.textContent = 'جاري الاتصال بالعقل الذكي ❤️';
+ if(listening) return;
 
-  try {
-    const conversationId =
-      localStorage.getItem('sokara_conversation_id');
+ if("speechSynthesis" in window){
+  speechSynthesis.cancel();
+ }
 
-    const response = await fetch('/api/chat', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        message: text,
-        conversationId
-      })
-    });
+ recognition = new Recognition();
+ recognition.lang = "ar-EG";
+ recognition.interimResults = false;
+ recognition.maxAlternatives = 1;
+ recognition.continuous = false;
 
-    const data = await response.json();
+ recognition.onstart = ()=>{
+  listening = true;
+  micButton.textContent = "🔴 جاري الاستماع";
+  setTalking(true);
+  hint.textContent = "سُكّرة بتسمعك... اتكلم دلوقتي";
+ };
 
-    if (!response.ok) {
-      const details = data.details
-        ? '\nالتفاصيل: ' + data.details
-        : '';
+ recognition.onresult = async event=>{
+  const transcript =
+   event.results[0][0].transcript;
 
-      throw new Error(
-        (data.error || 'حدث خطأ') + details
-      );
-    }
+  questionInput.value = transcript;
+  hint.textContent = "سمعتك، جاري إرسال كلامك...";
+  await sendMessage(transcript);
+ };
 
-    if (!data.reply) {
-      throw new Error('السيرفر لم يرجع إجابة.');
-    }
+ recognition.onerror = event=>{
+  hint.textContent =
+   event.error === "not-allowed"
+    ? "اسمح للمتصفح باستخدام المايك."
+    : "ماقدرتش أسمعك. جرّب تاني.";
+ };
 
-    localStorage.setItem(
-      'sokara_conversation_id',
-      data.conversationId
-    );
+ recognition.onend = ()=>{
+  listening = false;
+  micButton.textContent = "🎙 اتكلم معايا";
+  setTalking(false);
+ };
 
-    message.textContent = data.reply;
-    hint.textContent = 'سُكّرة ردّت عليك ❤️';
-    questionInput.value = '';
+ try{
+  recognition.start();
+ }catch(error){
+  hint.textContent = "تعذر تشغيل المايك.";
+ }
+}
 
-  } catch (error) {
-    message.textContent = 'حصلت مشكلة في الاتصال';
-    hint.textContent = error.message || 'خطأ غير معروف';
-  } finally {
-    button.disabled = false;
+micButton.addEventListener("click",startListening);
+
+async function sendMessage(text){
+ text = String(text || "").trim();
+ if(!text) return;
+
+ const button =
+  chatForm.querySelector("button");
+
+ button.disabled = true;
+ micButton.disabled = true;
+
+ message.textContent = "لحظة، سُكّرة بتفكر...";
+ hint.textContent = "جاري الاتصال بالعقل الذكي ❤️";
+
+ try{
+  const conversationId =
+   localStorage.getItem("sokara_conversation_id");
+
+  const response = await fetch("/api/chat",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    message:text,
+    conversationId
+   })
+  });
+
+  const data = await response.json();
+
+  if(!response.ok){
+   throw new Error(
+    (data.error || "حدث خطأ") +
+    (data.details ? ": " + data.details : "")
+   );
   }
+
+  if(!data.reply){
+   throw new Error("سُكّرة لم ترجع إجابة.");
+  }
+
+  localStorage.setItem(
+   "sokara_conversation_id",
+   data.conversationId
+  );
+
+  message.textContent = data.reply;
+  questionInput.value = "";
+  hint.textContent = "سُكّرة ردّت عليك ❤️";
+
+  if(autoSpeak.checked){
+   speak(data.reply);
+  }
+
+ }catch(error){
+  message.textContent = "حصلت مشكلة في الاتصال";
+  hint.textContent = error.message;
+ }finally{
+  button.disabled = false;
+  micButton.disabled = false;
+ }
+}
+
+chatForm.addEventListener("submit",async event=>{
+ event.preventDefault();
+ await sendMessage(questionInput.value);
 });
 </script>
 </body>
