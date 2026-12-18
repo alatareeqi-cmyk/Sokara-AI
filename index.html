@@ -111,6 +111,21 @@ select{
 input[type=range]{width:100%;accent-color:#a8df57}
 .voice-value{color:#b9ed72;font-size:12px;min-width:32px}
 .note{font-size:11px;color:#9bac8c;line-height:1.8;margin-top:16px}
+
+.task-panel{margin:18px 0;padding:15px;background:#122214;border:1px solid #668b3b;border-radius:17px;text-align:right}
+.task-panel h2,.task-panel h3{color:#b9ed72;margin:0 0 12px}
+.task-form{display:grid;gap:9px;margin:12px 0}
+.task-form input,.task-form textarea,.task-form select{width:100%;padding:12px;border-radius:10px;background:#172719;color:#fff;border:1px solid #55733a;font:14px Tahoma}
+.task-form textarea{min-height:82px;resize:vertical}
+.task-card{background:#172719;border:1px solid #39552c;border-radius:12px;padding:12px;margin:9px 0}
+.task-card strong{display:block;color:#f5f8ed;margin-bottom:6px}
+.task-meta,.task-muted{font-size:12px;color:#aabb9c;line-height:1.7}
+.task-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.task-actions button{padding:9px 11px;font-size:12px}
+.task-step{border-right:3px solid #8fcf47;padding:7px 10px;margin:8px 0;background:#102012;border-radius:8px}
+.task-status{display:inline-block;padding:3px 8px;border-radius:20px;background:#294222;color:#c9f58d;font-size:11px;margin:3px}
+.task-hidden{display:none!important}
+
 </style>
 </head>
 <body>
@@ -132,6 +147,7 @@ input[type=range]{width:100%;accent-color:#a8df57}
    <button class="icon-btn" id="closeDrawer" type="button">✕</button>
   </div>
   <button class="primary" id="newChatButton" type="button" style="width:100%">＋ محادثة جديدة</button>
+  <button class="secondary" id="openTasksButton" type="button" style="width:100%;margin-top:9px">📋 لوحة المهام والوكلاء</button>
   <h3>المحادثات السابقة</h3>
   <div class="drawer-list" id="conversationList">
    <p class="drawer-note">جاري تحميل المحادثات...</p>
@@ -771,6 +787,161 @@ chatForm.addEventListener("submit",async event=>{
   }
  }catch(error){}
 })();
+
+// =====================================
+// لوحة المهام والوكلاء - Sokara Brain V6
+// =====================================
+const tasksPanel = document.getElementById("tasksPanel");
+const taskList = document.getElementById("taskList");
+const agentList = document.getElementById("agentList");
+const agentRunList = document.getElementById("agentRunList");
+const taskForm = document.getElementById("taskForm");
+const taskAgentCache = [];
+
+async function taskApi(url, options={}){
+ const response = await fetch(url,{
+  ...options,
+  headers:{"Content-Type":"application/json",...(options.headers||{})}
+ });
+ const data = await response.json().catch(()=>({error:"استجابة غير مفهومة من الخادم"}));
+ if(!response.ok) throw new Error(data.details || data.message || data.error || "حصل خطأ في الطلب");
+ return data;
+}
+function taskElement(tag, text, className){
+ const el=document.createElement(tag);
+ if(text!==undefined) el.textContent=text;
+ if(className) el.className=className;
+ return el;
+}
+function taskButton(label, className, action){
+ const b=taskElement("button",label,className);
+ b.type="button"; b.addEventListener("click",action); return b;
+}
+function openTasksPanel(){
+ closeDrawer();
+ tasksPanel.classList.remove("task-hidden");
+ tasksPanel.scrollIntoView({behavior:"smooth",block:"start"});
+ loadTasksDashboard();
+}
+document.getElementById("openTasksButton").addEventListener("click",openTasksPanel);
+document.getElementById("closeTasksButton").addEventListener("click",()=>tasksPanel.classList.add("task-hidden"));
+document.getElementById("refreshTasksButton").addEventListener("click",loadTasksDashboard);
+document.getElementById("refreshAgentsButton").addEventListener("click",loadAgents);
+
+async function loadTasksDashboard(){
+ taskList.replaceChildren(taskElement("p","جاري تحميل المهام...","task-muted"));
+ await Promise.all([loadTasks(),loadAgents(),loadAgentRuns()]);
+}
+async function loadTasks(){
+ try{
+  const data=await taskApi("/api/tasks");
+  taskList.replaceChildren();
+  if(!data.tasks?.length){taskList.append(taskElement("p","لسه مفيش مهام. أنشئ أول مهمة من النموذج فوق.","task-muted"));return;}
+  data.tasks.forEach(task=>{
+   const card=taskElement("div",undefined,"task-card");
+   card.append(taskElement("strong",task.title));
+   card.append(taskElement("div",`الحالة: ${task.status} · الأولوية: ${task.priority||"normal"}`,"task-meta"));
+   if(task.description) card.append(taskElement("p",task.description,"task-muted"));
+   const actions=taskElement("div",undefined,"task-actions");
+   actions.append(taskButton("🧠 تخطيط المهمة","primary",()=>planTask(task.id)));
+   actions.append(taskButton("📂 عرض التفاصيل","secondary",()=>showTaskDetails(task.id)));
+   actions.append(taskButton("🗑 حذف","danger",()=>deleteTask(task.id)));
+   card.append(actions);taskList.append(card);
+  });
+ }catch(e){taskList.replaceChildren(taskElement("p","تعذر تحميل المهام: "+e.message,"task-muted"));}
+}
+async function loadAgents(){
+ try{
+  const data=await taskApi("/api/agents");
+  taskAgentCache.splice(0,taskAgentCache.length,...(data.agents||[]));
+  agentList.replaceChildren();
+  if(!taskAgentCache.length){agentList.append(taskElement("p","لا توجد وكلاء متاحون.","task-muted"));return;}
+  taskAgentCache.forEach(agent=>{
+   const card=taskElement("div",undefined,"task-card");
+   card.append(taskElement("strong",agent.name+" — "+agent.role));
+   card.append(taskElement("div",agent.description||"وكيل متخصص","task-muted"));
+   card.append(taskElement("span",agent.enabled?"مفعّل":"غير مفعّل","task-status"));
+   agentList.append(card);
+  });
+ }catch(e){agentList.replaceChildren(taskElement("p","تعذر تحميل الوكلاء: "+e.message,"task-muted"));}
+}
+async function loadAgentRuns(){
+ try{
+  const data=await taskApi("/api/agent-runs");
+  agentRunList.replaceChildren();
+  if(!data.runs?.length){agentRunList.append(taskElement("p","لا يوجد سجل تشغيل حتى الآن.","task-muted"));return;}
+  data.runs.slice(0,15).forEach(run=>{
+   const card=taskElement("div",undefined,"task-card");
+   card.append(taskElement("strong",run.agent_name||run.agent_id||"وكيل"));
+   card.append(taskElement("div",`الحالة: ${run.status||"غير محدد"} · ${run.created_at||""}`,"task-muted"));
+   if(run.error_message) card.append(taskElement("p",run.error_message,"task-muted"));
+   agentRunList.append(card);
+  });
+ }catch(e){agentRunList.replaceChildren(taskElement("p","تعذر تحميل سجل الوكلاء: "+e.message,"task-muted"));}
+}
+taskForm.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const title=document.getElementById("taskTitle").value.trim();
+ if(!title)return;
+ const btn=document.getElementById("createTaskButton");btn.disabled=true;
+ try{
+  await taskApi("/api/tasks",{method:"POST",body:JSON.stringify({
+   title,description:document.getElementById("taskDescription").value.trim(),
+   priority:document.getElementById("taskPriority").value
+  })});
+  taskForm.reset();await loadTasks();hint.textContent="تم إنشاء المهمة وحفظها في قاعدة البيانات ❤️";
+ }catch(e){alert("تعذر إنشاء المهمة: "+e.message);}
+ finally{btn.disabled=false;}
+});
+async function planTask(id){
+ if(!confirm("هطلب من وكيلة التخطيط تقسيم المهمة إلى خطوات. نكمل؟"))return;
+ try{
+  const data=await taskApi(`/api/tasks/${encodeURIComponent(id)}/plan`,{method:"POST",body:"{}"});
+  await loadTasks();await renderTaskDetails(data.task);
+  alert("تم إنشاء خطة المهمة بنجاح.");
+ }catch(e){alert("تعذر تخطيط المهمة: "+e.message);}
+}
+async function showTaskDetails(id){
+ try{const data=await taskApi(`/api/tasks/${encodeURIComponent(id)}`);await renderTaskDetails(data.task);}
+ catch(e){alert("تعذر عرض المهمة: "+e.message);}
+}
+async function renderTaskDetails(task){
+ const card=taskElement("div",undefined,"task-card");
+ card.append(taskElement("strong","تفاصيل: "+task.title));
+ card.append(taskElement("div",`الحالة: ${task.status} · عدد الخطوات: ${(task.steps||[]).length}`,"task-meta"));
+ (task.steps||[]).forEach((step,index)=>{
+  const line=taskElement("div",undefined,"task-step");
+  line.append(taskElement("strong",`${index+1}. ${step.title}`));
+  line.append(taskElement("div",step.description||"بدون تفاصيل","task-muted"));
+  line.append(taskElement("span",step.status||"pending","task-status"));
+  if(step.result)line.append(taskElement("p",step.result,"task-muted"));
+  card.append(line);
+ });
+ if(task.steps?.length){
+  const select=document.createElement("select");select.style.cssText="width:100%;margin-top:10px;padding:10px;background:#172719;color:white;border:1px solid #55733a;border-radius:9px";
+  const defaultOpt=taskElement("option","اختاري الوكيل المنفذ");defaultOpt.value="";select.append(defaultOpt);
+  taskAgentCache.filter(a=>a.enabled).forEach(a=>{const o=taskElement("option",a.name+" — "+a.role);o.value=a.id;select.append(o);});
+  card.append(select);
+  card.append(taskButton("▶ تشغيل الخطوات المتبقية بموافقتي","primary",async()=>{
+   if(!confirm("تأكيد تشغيل خطوات هذه المهمة؟ سيتم إرسالها إلى الوكيل المختار لتنفيذها داخل النظام."))return;
+   try{
+    const body={confirm:"RUN_TASK"};if(select.value)body.agentId=select.value;
+    const result=await taskApi(`/api/tasks/${encodeURIComponent(task.id)}/execute`,{method:"POST",body:JSON.stringify(body)});
+    alert("انتهى التنفيذ: "+(result.result?.status||"تم"));
+    await loadTasksDashboard();await showTaskDetails(task.id);
+   }catch(e){alert("تعذر تنفيذ المهمة: "+e.message);}
+  }));
+ }
+ const old=document.getElementById("taskDetailsCard");if(old)old.remove();
+ card.id="taskDetailsCard";taskList.prepend(card);
+ card.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+async function deleteTask(id){
+ if(!confirm("متأكد إنك عايز تحذف المهمة وخطواتها؟"))return;
+ try{await taskApi(`/api/tasks/${encodeURIComponent(id)}`,{method:"DELETE"});await loadTasksDashboard();}
+ catch(e){alert("تعذر حذف المهمة: "+e.message);}
+}
+
 </script>
 </body>
 </html>
