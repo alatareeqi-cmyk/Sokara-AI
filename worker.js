@@ -16,7 +16,37 @@ async function readMemory(env, key) {
 
   return result?.memory_value || null;
 }
-async function getAllMemories(env) {
+async function getAllMemories(env) {function extractMemory(message) {
+  const text = message.trim();
+
+  // اللون المفضل
+  const colorMatch = text.match(
+    /^(?:افتكري إن|افتكري ان|احفظي إن|احفظي ان)\s*(?:لوني المفضل|اللون المفضل)\s*(?:هو)?\s*(.+)$/i
+  );
+
+  if (colorMatch) {
+    return {
+      key: "profile.favorite_color",
+      value: "اللون المفضل: " + colorMatch[1].trim()
+    };
+  }
+
+  // باقي المعلومات: حفظ بدون تكرار النص نفسه
+  const generalMatch = text.match(
+    /^(?:افتكري إن|افتكري ان|احفظي إن|احفظي ان)\s*(.+)$/i
+  );
+
+  if (generalMatch) {
+    const value = generalMatch[1].trim();
+
+    return {
+      key: "note." + value.toLowerCase().replace(/\s+/g, "_"),
+      value
+    };
+  }
+
+  return null;
+}
   const result = await env.DB.prepare(`
     SELECT memory_key, memory_value
     FROM memories
