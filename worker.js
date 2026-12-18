@@ -28,7 +28,58 @@ async function getAllMemories(env) {
   return result.results || [];
 }
 
+
 function extractMemory(message) {
+  const text = message.trim();
+
+  const commandMatch = text.match(
+    /^(?:افتكري إن|افتكري ان|احفظي إن|احفظي ان)\s*(.+)$/i
+  );
+
+  if (!commandMatch) return null;
+
+  const fact = commandMatch[1].trim();
+
+  const rules = [
+    {
+      key: "profile.name",
+      pattern: /^(?:اسمي|اسمي هو)\s+(.+)$/i,
+      label: "الاسم"
+    },
+    {
+      key: "profile.favorite_color",
+      pattern: /^(?:لوني المفضل|اللون المفضل)\s*(?:هو)?\s*(.+)$/i,
+      label: "اللون المفضل"
+    },
+    {
+      key: "profile.city",
+      pattern: /^(?:أنا من|انا من|عايش في|عايشة في|مقيم في|مقيمة في|بلدي)\s+(.+)$/i,
+      label: "مكان الإقامة"
+    },
+    {
+      key: "profile.project",
+      pattern: /^(?:مشروعي هو|مشروعي|بشتغل على مشروع)\s+(.+)$/i,
+      label: "المشروع"
+    }
+  ];
+
+  for (const rule of rules) {
+    const match = fact.match(rule.pattern);
+
+    if (match) {
+      return {
+        key: rule.key,
+        value: rule.label + ": " + match[1].trim()
+      };
+    }
+  }
+
+  return {
+    key: "note." + fact.toLowerCase().replace(/\s+/g, "_"),
+    value: fact
+  };
+}
+
   const text = message.trim();
 
   const colorMatch = text.match(
