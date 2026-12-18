@@ -1,4 +1,21 @@
+async function saveMemory(env, key, value) {
+  await env.DB.prepare(`
+    INSERT INTO memories (memory_key, memory_value)
+    VALUES (?, ?)
+    ON CONFLICT(memory_key) DO UPDATE SET
+      memory_value = excluded.memory_value,
+      updated_at = datetime('now')
+  `).bind(key, value).run();
+}
 
+async function readMemory(env, key) {
+  const result = await env.DB.prepare(`
+    SELECT memory_value FROM memories
+    WHERE memory_key = ?
+  `).bind(key).first();
+
+  return result?.memory_value || null;
+}
 function json(data, status = 200) {
   return Response.json(data, {
     status,
@@ -89,7 +106,23 @@ export default {
       const conversationId =
         String(body.conversationId || crypto.randomUUID());
 
-      const reply = sokaraBrain(message);
+     let reply = "";
+const rememberMatch = message.match(
+  /^(?:افتكري إن|افتكري ان|احفظي إن|احفظي ان)\s*(.+)$/i
+);
+
+if (rememberMatch) {
+  const memory = rememberMatch[1].trim();
+  await saveMemory(env, "general", memory);
+  reply = "حاضر ❤️ حفظت المعلومة في ذاكرتي: " + memory;
+} else {
+  const savedMemory = await readMemory(env, "general");
+  if (/فاكرة إيه|ماذا تتذكرين/.test(message) && savedMemory) {
+    reply = "فاكرة إنك قلتلي: " + savedMemory;
+  } else {
+    reply = sokaraBrain(message);
+  }
+}
 
       try {
         await env.DB.batch([
