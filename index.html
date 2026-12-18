@@ -1,0 +1,147 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10180c">
+<title>Sokara AI - سُكّرة</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;background:
+ radial-gradient(ellipse at center,#34451b,#10180c 75%);
+ color:#fff;font-family:Tahoma,Arial,sans-serif;
+ display:flex;flex-direction:column;align-items:center
+}
+header{width:100%;padding:18px 22px;display:flex;
+ justify-content:space-between;align-items:center}
+.brand{font-size:20px;font-weight:bold;color:#d5e9a2}
+.brand small{display:block;font-size:11px;color:#a8b995;margin-top:5px}
+.status{font-size:11px;color:#c1dc87}
+main{width:100%;max-width:600px;padding:12px 20px 35px;
+ display:flex;flex-direction:column;align-items:center;text-align:center}
+h1{font-size:32px;margin:10px 0;color:#e4edce}
+.intro{color:#c0c9b1;font-size:14px}
+.robot{
+ width:min(90vw,390px);height:390px;display:flex;
+ align-items:center;justify-content:center;position:relative
+}
+.robot img{
+ width:100%;height:100%;object-fit:contain;
+ border-radius:24px;mix-blend-mode:screen;
+ animation:float 4s ease-in-out infinite;
+ filter:drop-shadow(0 0 25px #9bc52b55)
+}
+@keyframes float{50%{transform:translateY(-8px)}}
+.speech{
+ width:100%;background:#202d1c;border:1px solid #647b3c;
+ padding:19px;border-radius:18px;margin:10px 0 18px;
+ box-shadow:0 8px 30px #0005
+}
+#message{font-size:18px;line-height:1.8}
+#sub{display:block;color:#b6c49e;font-size:11px;margin-top:7px}
+.controls{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+button{
+ border:0;border-radius:12px;padding:13px 17px;
+ font-family:inherit;font-weight:bold;cursor:pointer
+}
+.primary{background:#b5d477;color:#17200e}
+.secondary{background:#283723;color:white;border:1px solid #647b3c}
+form{width:100%;display:flex;gap:8px;margin-top:17px}
+input{
+ flex:1;min-width:0;padding:14px;border-radius:12px;
+ background:#1b2818;color:white;border:1px solid #596e3e;
+ font:14px Tahoma;outline:none
+}
+.note{color:#9eac8d;font-size:11px;line-height:1.8;margin-top:18px}
+@media(max-height:720px){.robot{height:300px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">Sokara AI <small>سُكّرة · مساعدتك الذكية</small></div>
+ <div class="status">● مساحة خاصة</div>
+</header>
+
+<main>
+ <h1>أهلاً بيك ❤️</h1>
+ <p class="intro">أنا سُكّرة... موجودة علشان أساعدك</p>
+
+ <div class="robot" id="robot">
+  <img src="sokara.png" alt="سُكّرة - Sokara AI">
+ </div>
+
+ <div class="speech">
+  <div id="message">أقدر أساعدك إزاي؟</div>
+  <span id="sub">اختار تتكلم معايا أو اكتبلي</span>
+ </div>
+
+ <div class="controls">
+  <button class="primary" onclick="sayHello()">🔊 اسمعيني</button>
+  <button class="secondary" onclick="listen()">🎙 اتكلم معايا</button>
+  <button class="secondary" onclick="stopVoice()">⏹ إيقاف</button>
+ </div>
+
+ <form id="form">
+  <input id="input" placeholder="اكتبلي عايز إيه..." autocomplete="off">
+  <button class="primary">إرسال</button>
+ </form>
+
+ <div class="note" id="note">
+  واجهة سُكّرة الأولى · محرك الذكاء الاصطناعي سيتم ربطه لاحقاً
+ </div>
+</main>
+
+<script>
+const message=document.getElementById('message');
+const sub=document.getElementById('sub');
+
+function speak(text){
+ if(!window.speechSynthesis){
+  sub.textContent='الصوت غير مدعوم في المتصفح';
+  return;
+ }
+ speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang='ar-EG';
+ utterance.rate=.9;
+ utterance.pitch=1.05;
+ utterance.onstart=()=>sub.textContent='سُكّرة بتتكلم...';
+ utterance.onend=()=>sub.textContent='أنا سامعاك، كمل كلامك';
+ speechSynthesis.speak(utterance);
+}
+function sayHello(){
+ speak('أهلاً بيك، أنا سُكّرة. أقدر أساعدك إزاي؟');
+}
+function stopVoice(){
+ if(window.speechSynthesis)speechSynthesis.cancel();
+ sub.textContent='تم إيقاف الصوت';
+}
+function listen(){
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Speech){
+  sub.textContent='الإملاء الصوتي غير مدعوم في متصفحك حالياً';
+  return;
+ }
+ const recognition=new Speech();
+ recognition.lang='ar-EG';
+ recognition.onstart=()=>sub.textContent='سُكّرة بتسمعك...';
+ recognition.onresult=e=>{
+  document.getElementById('input').value=e.results[0][0].transcript;
+  sub.textContent='وصل كلامك، اضغط إرسال';
+ };
+ recognition.onerror=()=>sub.textContent='جرّب تاني أو اكتب رسالتك';
+ recognition.start();
+}
+document.getElementById('form').onsubmit=e=>{
+ e.preventDefault();
+ const value=document.getElementById('input').value.trim();
+ if(!value)return;
+ message.textContent='وصلتني رسالتك ❤️';
+ sub.textContent='لسه بنربط عقل سُكّرة علشان تقدر ترد عليك بذكاء.';
+ document.getElementById('input').value='';
+};
+</script>
+</body>
+</html>
