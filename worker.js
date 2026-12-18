@@ -16,6 +16,15 @@ async function readMemory(env, key) {
 
   return result?.memory_value || null;
 }
+async function getAllMemories(env) {
+  const result = await env.DB.prepare(`
+    SELECT memory_key, memory_value
+    FROM memories
+    ORDER BY updated_at DESC
+  `).all();
+
+  return result.results || [];
+}
 function json(data, status = 200) {
   return Response.json(data, {
     status,
