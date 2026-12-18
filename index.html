@@ -3,145 +3,199 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#10180c">
-<title>Sokara AI - سُكّرة</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071407">
+<title>Sokara AI | سُكّرة</title>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;min-height:100vh;background:
- radial-gradient(ellipse at center,#34451b,#10180c 75%);
- color:#fff;font-family:Tahoma,Arial,sans-serif;
- display:flex;flex-direction:column;align-items:center
+ margin:0;background:radial-gradient(ellipse at 50% 35%,#193719,#071007 75%);
+ color:#f5f8ed;font-family:Tahoma,Arial,sans-serif;
+ min-height:100vh
 }
-header{width:100%;padding:18px 22px;display:flex;
- justify-content:space-between;align-items:center}
-.brand{font-size:20px;font-weight:bold;color:#d5e9a2}
-.brand small{display:block;font-size:11px;color:#a8b995;margin-top:5px}
-.status{font-size:11px;color:#c1dc87}
-main{width:100%;max-width:600px;padding:12px 20px 35px;
- display:flex;flex-direction:column;align-items:center;text-align:center}
-h1{font-size:32px;margin:10px 0;color:#e4edce}
-.intro{color:#c0c9b1;font-size:14px}
-.robot{
- width:min(90vw,390px);height:390px;display:flex;
- align-items:center;justify-content:center;position:relative
+header{
+ display:flex;align-items:center;justify-content:space-between;
+ padding:16px 20px;border-bottom:1px solid #304b27
 }
-.robot img{
- width:100%;height:100%;object-fit:contain;
- border-radius:24px;mix-blend-mode:screen;
- animation:float 4s ease-in-out infinite;
- filter:drop-shadow(0 0 25px #9bc52b55)
+.brand{font-size:20px;font-weight:bold}
+.brand span{color:#a7e34b}
+.brand small{display:block;color:#a8bb91;font-size:11px;margin-top:4px}
+.status{font-size:11px;color:#b9e77b}
+main{
+ width:100%;max-width:650px;margin:auto;padding:15px 18px 35px;
+ text-align:center
 }
-@keyframes float{50%{transform:translateY(-8px)}}
+h1{font-size:28px;margin:12px 0 7px}
+.intro{color:#bdcbb0;font-size:14px}
+.avatar-wrap{
+ position:relative;width:min(88vw,390px);height:min(88vw,390px);
+ max-height:390px;margin:18px auto 12px;
+ border-radius:50%;overflow:hidden;
+ box-shadow:0 0 35px #70d51c55,0 0 90px #4eaa1740;
+ border:2px solid #8fcf47
+}
+.avatar-wrap img{
+ width:100%;height:100%;object-fit:cover;object-position:center 35%;
+ animation:idle 4s ease-in-out infinite
+}
+@keyframes idle{
+ 0%,100%{transform:scale(1)}
+ 50%{transform:scale(1.025)}
+}
+.avatar-wrap.talking{
+ box-shadow:0 0 45px #a5ff28,0 0 110px #54d81a88;
+ animation:glow .45s infinite alternate
+}
+@keyframes glow{to{filter:brightness(1.13)}}
+.wave{
+ display:flex;align-items:center;justify-content:center;
+ gap:5px;height:34px;margin:8px auto
+}
+.wave i{
+ display:block;width:4px;height:8px;border-radius:5px;
+ background:#a6ed42
+}
+.talking .wave i{animation:wave .45s infinite alternate}
+.wave i:nth-child(2n){animation-delay:.12s}
+.wave i:nth-child(3n){animation-delay:.22s}
+@keyframes wave{to{height:29px}}
 .speech{
- width:100%;background:#202d1c;border:1px solid #647b3c;
- padding:19px;border-radius:18px;margin:10px 0 18px;
+ background:#172719;border:1px solid #668b3b;
+ border-radius:19px;padding:18px 14px;margin:15px 0;
  box-shadow:0 8px 30px #0005
 }
-#message{font-size:18px;line-height:1.8}
-#sub{display:block;color:#b6c49e;font-size:11px;margin-top:7px}
+#message{font-size:18px;line-height:1.9}
+#hint{display:block;color:#aabb9c;font-size:11px;margin-top:6px}
 .controls{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
 button{
- border:0;border-radius:12px;padding:13px 17px;
- font-family:inherit;font-weight:bold;cursor:pointer
+ border:1px solid #668b3b;border-radius:13px;padding:13px 17px;
+ font-family:inherit;font-size:14px;font-weight:bold;cursor:pointer
 }
-.primary{background:#b5d477;color:#17200e}
-.secondary{background:#283723;color:white;border:1px solid #647b3c}
-form{width:100%;display:flex;gap:8px;margin-top:17px}
+.primary{background:#a8df57;color:#13200b}
+.secondary{background:#1b301b;color:#f5f8ed}
+button:active{transform:scale(.97)}
+form{display:flex;gap:8px;margin-top:17px}
 input{
- flex:1;min-width:0;padding:14px;border-radius:12px;
- background:#1b2818;color:white;border:1px solid #596e3e;
- font:14px Tahoma;outline:none
+ flex:1;min-width:0;padding:14px;border-radius:13px;
+ border:1px solid #55733a;background:#172719;
+ color:white;font:14px Tahoma;outline:none
 }
-.note{color:#9eac8d;font-size:11px;line-height:1.8;margin-top:18px}
-@media(max-height:720px){.robot{height:300px}}
+.note{font-size:11px;color:#9bac8c;line-height:1.8;margin-top:16px}
 </style>
 </head>
 <body>
+
 <header>
- <div class="brand">Sokara AI <small>سُكّرة · مساعدتك الذكية</small></div>
- <div class="status">● مساحة خاصة</div>
+ <div class="brand">Sokara <span>AI</span>
+  <small>سُكّرة · مساعدتك الذكية</small>
+ </div>
+ <div class="status">● مساحتك الخاصة</div>
 </header>
 
 <main>
  <h1>أهلاً بيك ❤️</h1>
- <p class="intro">أنا سُكّرة... موجودة علشان أساعدك</p>
+ <p class="intro">أنا سُكّرة، أقدر أساعدك إزاي؟</p>
 
- <div class="robot" id="robot">
-  <img src="sokara.png" alt="سُكّرة - Sokara AI">
+ <div class="avatar-wrap" id="avatar">
+  <img src="sokara-avatar.png" alt="سُكّرة">
  </div>
 
- <div class="speech">
-  <div id="message">أقدر أساعدك إزاي؟</div>
-  <span id="sub">اختار تتكلم معايا أو اكتبلي</span>
+ <div class="wave" id="wave">
+  <i></i><i></i><i></i><i></i><i></i>
+  <i></i><i></i><i></i><i></i><i></i>
+  <i></i><i></i><i></i>
  </div>
+
+ <section class="speech">
+  <div id="message">أهلاً بيك، أنا سُكّرة... أقدر أساعدك إزاي؟</div>
+  <span id="hint">اختار تتكلم معايا أو اكتبلي</span>
+ </section>
 
  <div class="controls">
-  <button class="primary" onclick="sayHello()">🔊 اسمعيني</button>
+  <button class="primary" onclick="speakGreeting()">🔊 اسمعيني</button>
   <button class="secondary" onclick="listen()">🎙 اتكلم معايا</button>
   <button class="secondary" onclick="stopVoice()">⏹ إيقاف</button>
  </div>
 
- <form id="form">
-  <input id="input" placeholder="اكتبلي عايز إيه..." autocomplete="off">
+ <form id="chatForm">
+  <input id="question" placeholder="اكتبلي عايز إيه..." autocomplete="off">
   <button class="primary">إرسال</button>
  </form>
 
- <div class="note" id="note">
-  واجهة سُكّرة الأولى · محرك الذكاء الاصطناعي سيتم ربطه لاحقاً
+ <div class="note" id="systemNote">
+  الصوت والإملاء يعتمدان على دعم المتصفح.
+  محرك الذكاء الاصطناعي لم يتم ربطه بعد.
  </div>
 </main>
 
 <script>
+const avatar=document.getElementById('avatar');
 const message=document.getElementById('message');
-const sub=document.getElementById('sub');
+const hint=document.getElementById('hint');
+
+function setTalking(value){
+ avatar.classList.toggle('talking',value);
+}
 
 function speak(text){
- if(!window.speechSynthesis){
-  sub.textContent='الصوت غير مدعوم في المتصفح';
+ if(!('speechSynthesis' in window)){
+  hint.textContent='الصوت غير مدعوم في المتصفح.';
   return;
  }
  speechSynthesis.cancel();
- const utterance=new SpeechSynthesisUtterance(text);
- utterance.lang='ar-EG';
- utterance.rate=.9;
- utterance.pitch=1.05;
- utterance.onstart=()=>sub.textContent='سُكّرة بتتكلم...';
- utterance.onend=()=>sub.textContent='أنا سامعاك، كمل كلامك';
- speechSynthesis.speak(utterance);
+ const voice=new SpeechSynthesisUtterance(text);
+ voice.lang='ar-EG';
+ voice.rate=.92;
+ voice.pitch=1.08;
+ voice.onstart=()=>setTalking(true);
+ voice.onend=()=>setTalking(false);
+ voice.onerror=()=>setTalking(false);
+ speechSynthesis.speak(voice);
 }
-function sayHello(){
+
+function speakGreeting(){
  speak('أهلاً بيك، أنا سُكّرة. أقدر أساعدك إزاي؟');
 }
+
 function stopVoice(){
- if(window.speechSynthesis)speechSynthesis.cancel();
- sub.textContent='تم إيقاف الصوت';
+ if('speechSynthesis' in window)speechSynthesis.cancel();
+ setTalking(false);
+ hint.textContent='تم إيقاف الصوت.';
 }
+
 function listen(){
- const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!Speech){
-  sub.textContent='الإملاء الصوتي غير مدعوم في متصفحك حالياً';
+ const Recognition=window.SpeechRecognition||
+                   window.webkitSpeechRecognition;
+ if(!Recognition){
+  hint.textContent='الإملاء الصوتي غير مدعوم في المتصفح.';
   return;
  }
- const recognition=new Speech();
- recognition.lang='ar-EG';
- recognition.onstart=()=>sub.textContent='سُكّرة بتسمعك...';
- recognition.onresult=e=>{
-  document.getElementById('input').value=e.results[0][0].transcript;
-  sub.textContent='وصل كلامك، اضغط إرسال';
+ const rec=new Recognition();
+ rec.lang='ar-EG';
+ rec.interimResults=false;
+ rec.onstart=()=>{
+  hint.textContent='سُكّرة بتسمعك... اتكلم دلوقتي';
  };
- recognition.onerror=()=>sub.textContent='جرّب تاني أو اكتب رسالتك';
- recognition.start();
+ rec.onresult=e=>{
+  document.getElementById('question').value=
+    e.results[0][0].transcript;
+  hint.textContent='وصل كلامك، اضغط إرسال.';
+ };
+ rec.onerror=()=>{
+  hint.textContent='ماقدرتش أسمعك. جرّب تاني.';
+ };
+ rec.start();
 }
-document.getElementById('form').onsubmit=e=>{
+
+document.getElementById('chatForm').addEventListener('submit',e=>{
  e.preventDefault();
- const value=document.getElementById('input').value.trim();
+ const value=document.getElementById('question').value.trim();
  if(!value)return;
+ stopVoice();
  message.textContent='وصلتني رسالتك ❤️';
- sub.textContent='لسه بنربط عقل سُكّرة علشان تقدر ترد عليك بذكاء.';
- document.getElementById('input').value='';
-};
+ hint.textContent='لسه بنربط عقل سُكّرة علشان تفهم كلامك وترد عليك.';
+ document.getElementById('question').value='';
+});
 </script>
 </body>
 </html>
