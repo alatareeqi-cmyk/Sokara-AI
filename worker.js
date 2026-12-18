@@ -119,8 +119,27 @@ export default {
 const rememberMatch = message.match(
   /^(?:افتكري إن|افتكري ان|احفظي إن|احفظي ان)\s*(.+)$/i
 );
+const forgetMatch = message.match(
+  /^(?:انسي|انسِي|احذفي من ذاكرتك|امسحي من ذاكرتك)\s+(.+)$/i
+);
+      if (forgetMatch) {
+  const all = await getAllMemories(env);
+  const target = forgetMatch[1].trim();
 
-if (rememberMatch) {
+  const found = all.find(item =>
+    item.memory_value.includes(target)
+  );
+
+  if (found) {
+    await env.DB.prepare(
+      "DELETE FROM memories WHERE memory_key = ?"
+    ).bind(found.memory_key).run();
+
+    reply = "حاضر ❤️ نسيت المعلومة اللي طلبتها.";
+  } else {
+    reply = "مش لاقية المعلومة دي في ذاكرتي.";
+  }
+} else if (rememberMatch) {
   const memory = rememberMatch[1].trim();
 const memoryKey = "memory_" + Date.now();
 await saveMemory(env, memoryKey, memory);
