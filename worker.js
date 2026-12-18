@@ -117,7 +117,7 @@ if (rememberMatch) {
   reply = "حاضر ❤️ حفظت المعلومة في ذاكرتي: " + memory;
 } else {
   const savedMemory = await readMemory(env, "general");
-  if (/فاكرة إيه|ماذا تتذكرين/.test(message) && savedMemory) {
+ if (/فاكرة\s*إيه|فاكرة\s*ايه|فاكره\s*ايه|ماذا تتذكرين|إيه اللي حفظتيه/.test(message) && savedMemory) {
     reply = "فاكرة إنك قلتلي: " + savedMemory;
   } else {
     reply = sokaraBrain(message);
