@@ -187,15 +187,62 @@ function listen(){
  rec.start();
 }
 
-document.getElementById('chatForm').addEventListener('submit',e=>{
- e.preventDefault();
- const value=document.getElementById('question').value.trim();
- if(!value)return;
- stopVoice();
- message.textContent='وصلتني رسالتك ❤️';
- hint.textContent='لسه بنربط عقل سُكّرة علشان تفهم كلامك وترد عليك.';
- document.getElementById('question').value='';
+
+const chatForm = document.getElementById('chatForm');
+const questionInput = document.getElementById('question');
+
+chatForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const text = questionInput.value.trim();
+  if (!text) return;
+
+  const button = chatForm.querySelector('button');
+  button.disabled = true;
+
+  message.textContent = 'لحظة، بسجل رسالتك...';
+  hint.textContent = 'سُكّرة بتستقبل كلامك ❤️';
+
+  try {
+    let conversationId =
+      localStorage.getItem('sokara_conversation_id');
+
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        message: text,
+        conversationId
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'حدث خطأ');
+    }
+
+    localStorage.setItem(
+      'sokara_conversation_id',
+      data.conversationId
+    );
+
+    message.textContent = 'وصلت رسالتك ❤️';
+    hint.textContent =
+      'تم حفظ رسالتك في ذاكرة سُكّرة. العقل الذكي لم يُربط بعد.';
+
+    questionInput.value = '';
+
+  } catch (error) {
+    message.textContent = 'حصلت مشكلة في الاتصال';
+    hint.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
 });
+
 </script>
 </body>
 </html>
