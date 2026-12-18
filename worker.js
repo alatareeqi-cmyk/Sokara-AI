@@ -1,4 +1,25 @@
 
+const MODEL = "@cf/google/gemma-4-26b-a4b-it";
+
+const SYSTEM_PROMPT = `
+أنت سُكّرة، مساعدة ذكاء اصطناعي شخصية تتحدث العربية المصرية.
+تحدثي بشكل طبيعي وودود وذكي.
+استخدمي المعلومات الموجودة في الذاكرة عند الحاجة.
+لا تخترعي معلومات شخصية عن المستخدم.
+إذا لم تعرفي الإجابة فقولي ذلك بوضوح.
+اربطي الأسئلة المتتابعة بسياق المحادثة.
+قدمي إجابات مفيدة ومنظمة دون إطالة غير ضرورية.
+أنت مشروع ذكاء اصطناعي مستقل قيد التطوير.
+لا تدّعي تنفيذ أي إجراء لم تنفذيه فعلاً.
+`;
+
+function json(data, status = 200) {
+  return Response.json(data, {
+    status,
+    headers: { "Cache-Control": "no-store" }
+  });
+}
+
 async function saveMemory(env, key, value) {
   await env.DB.prepare(`
     INSERT INTO memories (memory_key, memory_value)
@@ -9,34 +30,25 @@ async function saveMemory(env, key, value) {
   `).bind(key, value).run();
 }
 
-async function readMemory(env, key) {
-  const result = await env.DB.prepare(`
-    SELECT memory_value FROM memories
-    WHERE memory_key = ?
-  `).bind(key).first();
-
-  return result?.memory_value || null;
-}
-
 async function getAllMemories(env) {
   const result = await env.DB.prepare(`
     SELECT memory_key, memory_value
     FROM memories
     ORDER BY updated_at DESC
+    LIMIT 100
   `).all();
 
   return result.results || [];
 }
 
-// استخراج المعلومات وحفظ كل نوع بمفتاح ثابت
 function extractMemory(message) {
-  const commandMatch = message.trim().match(
+  const match = message.match(
     /^(?:افتكري إن|افتكري ان|احفظي إن|احفظي ان)\s*(.+)$/i
   );
 
-  if (!commandMatch) return null;
+  if (!match) return null;
 
-  const fact = commandMatch[1].trim();
+  const fact = match[1].trim();
 
   const rules = [
     {
@@ -62,80 +74,65 @@ function extractMemory(message) {
   ];
 
   for (const rule of rules) {
-    const match = fact.match(rule.pattern);
+    const found = fact.match(rule.pattern);
 
-    if (match) {
+    if (found) {
       return {
         key: rule.key,
-        value: rule.label + ": " + match[1].trim()
+        value: rule.label + ": " + found[1].trim()
       };
     }
   }
 
   return {
-    key: "note." + fact.toLowerCase().replace(/\s+/g, "_"),
+    key: "note." + Date.now(),
     value: fact
   };
 }
 
-function json(data, status = 200) {
-  return Response.json(data, {
-    status,
-    headers: {
-      "Cache-Control": "no-store"
+async function getAIReply(env, message, history, memories) {
+  if (!env.AI) {
+    throw new Error("Workers AI binding AI is missing");
+  }
+
+  const memoryText = memories.length
+    ? memories.map(m => "- " + m.memory_value).join("\n")
+    : "لا توجد معلومات محفوظة حتى الآن.";
+
+  const messages = [
+    {
+      role: "system",
+      content:
+        SYSTEM_PROMPT +
+        "\n\nذاكرة المستخدم:\n" + memoryText
+    },
+    ...history.map(item => ({
+      role: item.role,
+      content: item.content
+    })),
+    {
+      role: "user",
+      content: message
     }
+  ];
+
+  const result = await env.AI.run(MODEL, {
+    messages,
+    max_tokens: 1000,
+    temperature: 0.7
   });
-}
 
-// العقل التجريبي لسُكّرة
-function sokaraBrain(message) {
-  const text = message.toLowerCase().trim();
-
-  if (/^(السلام عليكم|سلام عليكم)/.test(text)) {
-    return "وعليكم السلام ورحمة الله ❤️ نورتني! عامل إيه؟";
+  if (!result || !result.response) {
+    throw new Error("AI returned an empty response");
   }
 
-  if (/^(اهلا|أهلا|مرحبا|هاي|hello|hi)/.test(text)) {
-    return "أهلاً بيك يا صديقي ❤️ أنا سُكّرة، موجودة علشان أساعدك.";
-  }
-
-  if (text.includes("اسمك")) {
-    return "أنا سُكّرة، مساعدتك الذكية الخاصة. 🤖";
-  }
-
-  if (
-    text.includes("عاملة ايه") ||
-    text.includes("عامله ايه") ||
-    text.includes("ازيك")
-  ) {
-    return "أنا بخير طول ما أنت بخير ❤️ إنت أخبارك إيه؟";
-  }
-
-  if (text.includes("مين") && text.includes("انتي")) {
-    return "أنا سُكّرة AI، مشروع ذكاء اصطناعي بنبنيه ونطوره مع بعض.";
-  }
-
-  if (text.includes("شكرا") || text.includes("شكراً")) {
-    return "العفو ❤️ أنا هنا لمساعدتك في أي وقت.";
-  }
-
-  if (text.includes("ساعديني") || text.includes("مساعدة")) {
-    return "أكيد! احكيلي محتاج مساعدة في إيه، وهنفكر فيها مع بعض.";
-  }
-
-  if (text.includes("باي") || text.includes("مع السلامة")) {
-    return "مع السلامة ❤️ هستناك لما ترجع.";
-  }
-
-  return "فهمت إنك بتقول: " + message +
-    "\nلسه بتعلم أفهم الأسئلة بشكل أوسع. احكيلي أكتر علشان أقدر أساعدك.";
+  return result.response.trim();
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // فحص حالة النظام
     if (
       request.method === "GET" &&
       url.pathname === "/api/health"
@@ -144,12 +141,13 @@ export default {
         app: "Sokara AI",
         status: "online",
         database: Boolean(env.DB),
-        brainReady: true,
-        brainType: "starter-rule-engine"
+        aiConnected: Boolean(env.AI),
+        brainReady: Boolean(env.AI),
+        brainType: "Sokara Brain V2",
+        model: MODEL
       });
     }
 
-    // المحادثة
     if (
       request.method === "POST" &&
       url.pathname === "/api/chat"
@@ -177,43 +175,104 @@ export default {
       );
 
       try {
-        const recentMessages = await env.DB.prepare(`
+        const recent = await env.DB.prepare(`
           SELECT role, content
           FROM messages
           WHERE conversation_id = ?
           ORDER BY id DESC
-          LIMIT 6
+          LIMIT 12
         `).bind(conversationId).all();
 
-        const contextMessages =
-          (recentMessages.results || []).reverse();
-
-        const lastUserMessage = [...contextMessages]
-          .reverse()
-          .find(item => item.role === "user");
+        const history = (recent.results || []).reverse();
 
         let reply = "";
+        let memoryAction = false;
 
+        // حفظ المعلومات
         const rememberMatch = message.match(
           /^(?:افتكري إن|افتكري ان|احفظي إن|احفظي ان)\s*(.+)$/i
         );
 
+        if (rememberMatch) {
+          const memory = extractMemory(message);
+
+          if (memory) {
+            if (memory.key === "profile.favorite_color") {
+              await env.DB.prepare(`
+                DELETE FROM memories
+                WHERE memory_key != ?
+                AND (
+                  memory_value LIKE '%لوني المفضل%'
+                  OR memory_value LIKE '%اللون المفضل%'
+                )
+              `).bind(memory.key).run();
+            }
+
+            await saveMemory(env, memory.key, memory.value);
+
+            reply = "حاضر ❤️ حفظت المعلومة في ذاكرتي: " +
+              memory.value;
+
+            memoryAction = true;
+          }
+        }
+
+        // استرجاع الذاكرة
+        if (
+          !memoryAction &&
+          /فاكر|فاكرة|فاكره|تتذكر|تذكري|ذاكرتك|حفظتي|حفظتِ|ماذا تتذكرين|ايه اللي حفظتيه|إيه اللي حفظتيه/i.test(message)
+        ) {
+          const memories = await getAllMemories(env);
+
+          if (memories.length) {
+            reply = "فاكرة المعلومات دي عنك ❤️\n" +
+              memories.map(m => "• " + m.memory_value).join("\n");
+          } else {
+            reply = "لسه مفيش معلومات محفوظة في ذاكرتي.";
+          }
+
+          memoryAction = true;
+        }
+
+        // حذف معلومة
         const forgetMatch = message.match(
           /^(?:انسي|انسِي|احذفي من ذاكرتك|امسحي من ذاكرتك)\s+(.+)$/i
         );
 
+        if (!memoryAction && forgetMatch) {
+          const target = forgetMatch[1].trim();
+          const memories = await getAllMemories(env);
+
+          const found = memories.find(m =>
+            m.memory_key === target ||
+            m.memory_value.includes(target)
+          );
+
+          if (found) {
+            await env.DB.prepare(`
+              DELETE FROM memories WHERE memory_key = ?
+            `).bind(found.memory_key).run();
+
+            reply = "حاضر ❤️ حذفت المعلومة من ذاكرتي.";
+          } else {
+            reply = "مش لاقية المعلومة دي في ذاكرتي.";
+          }
+
+          memoryAction = true;
+        }
+
+        // تعديل معلومة
         const updateMatch = message.match(
           /^(?:غيّ?ري)\s+المعلومة\s+(.+?)\s+إلى\s+(.+)$/i
         );
 
-        // تعديل معلومة محفوظة
-        if (updateMatch) {
-          const all = await getAllMemories(env);
+        if (!memoryAction && updateMatch) {
+          const memories = await getAllMemories(env);
           const oldValue = updateMatch[1].trim();
           const newValue = updateMatch[2].trim();
 
-          const found = all.find(item =>
-            item.memory_value.includes(oldValue)
+          const found = memories.find(m =>
+            m.memory_value.includes(oldValue)
           );
 
           if (found) {
@@ -228,108 +287,25 @@ export default {
 
             reply = "حاضر ❤️ عدّلت المعلومة في ذاكرتي.";
           } else {
-            reply = "مش لاقية المعلومة القديمة في ذاكرتي.";
+            reply = "مش لاقية المعلومة القديمة.";
           }
 
-        // حذف معلومة محفوظة
-        } else if (forgetMatch) {
-          const all = await getAllMemories(env);
-          const target = forgetMatch[1].trim();
-
-          const found = all.find(item =>
-            item.memory_value.includes(target) ||
-            item.memory_key === target
-          );
-
-          if (found) {
-            await env.DB.prepare(`
-              DELETE FROM memories
-              WHERE memory_key = ?
-            `).bind(found.memory_key).run();
-
-            reply = "حاضر ❤️ نسيت المعلومة اللي طلبتها.";
-          } else {
-            reply = "مش لاقية المعلومة دي في ذاكرتي.";
-          }
-
-        // حفظ أو تحديث معلومة
-        } else if (rememberMatch) {
-          const memory = extractMemory(message);
-
-          if (memory) {
-            // إزالة سجلات الألوان القديمة غير المنظمة
-            if (memory.key === "profile.favorite_color") {
-              await env.DB.prepare(`
-                DELETE FROM memories
-                WHERE memory_key != ?
-                AND (
-                  memory_value LIKE '%لوني المفضل%'
-                  OR memory_value LIKE '%اللون المفضل%'
-                )
-              `).bind(memory.key).run();
-            }
-
-            await saveMemory(
-              env,
-              memory.key,
-              memory.value
-            );
-
-            reply =
-              "حاضر ❤️ حفظت وحدّثت المعلومة في ذاكرتي: " +
-              memory.value;
-          } else {
-            reply =
-              "قولي المعلومة بالطريقة دي: افتكري إن اسمي معاذ.";
-          }
-
-        } else {
-          const allMemories = await getAllMemories(env);
-
-          const savedMemory = allMemories
-            .map(item => item.memory_value)
-            .join("، ");
-
-          // استرجاع الذاكرة
-          if (
-            /فاكر|فاكرة|فاكره|تتذكر|تذكري|ذاكرتك|حفظتي|حفظتِ|ماذا تتذكرين|ايه اللي حفظتيه|إيه اللي حفظتيه/i.test(message)
-            && savedMemory
-          ) {
-            reply = "فاكرة إنك قلتلي: " + savedMemory;
-
-          } else {
-            // فهم المتابعة داخل المحادثة
-            const isFollowUp =
-              /طب ليه|ليه|إزاي|ازاي|وضح|كمل|وبعدين|تقصد إيه|ماذا تقصد/i.test(message);
-
-            if (isFollowUp && lastUserMessage) {
-              const previous =
-                lastUserMessage.content.toLowerCase();
-
-              if (
-                previous.includes("البرمجة") ||
-                previous.includes("برمجة")
-              ) {
-                reply =
-                  "ابدأ بالأساسيات ❤️ أنصحك تمشي بالترتيب ده:\n" +
-                  "1- تعلم HTML لبناء صفحات الويب.\n" +
-                  "2- تعلم CSS لتصميم الصفحات.\n" +
-                  "3- تعلم JavaScript لإضافة التفاعل.\n" +
-                  "4- نفّذ مشروع صغير بنفسك.\n" +
-                  "وأنا أقدر أمشي معاك خطوة بخطوة.";
-              } else {
-                reply =
-                  "فاكرة إننا كنا بنتكلم عن: " +
-                  lastUserMessage.content +
-                  "\nقولّي الجزء اللي عايز تكمل فيه، وأنا أساعدك ❤️";
-              }
-            } else {
-              reply = sokaraBrain(message);
-            }
-          }
+          memoryAction = true;
         }
 
-        // حفظ الرسائل
+        // تشغيل العقل الذكي
+        if (!memoryAction) {
+          const memories = await getAllMemories(env);
+
+          reply = await getAIReply(
+            env,
+            message,
+            history,
+            memories
+          );
+        }
+
+        // حفظ المحادثة
         await env.DB.batch([
           env.DB.prepare(`
             INSERT INTO messages
@@ -348,18 +324,18 @@ export default {
           success: true,
           conversationId,
           reply,
-          brainReady: true
+          brainReady: true,
+          brainType: "Sokara Brain V2"
         });
 
       } catch (error) {
         return json({
-          error: "Server error",
+          error: "Brain error",
           details: error.message
         }, 500);
       }
     }
 
-    // سجل المحادثة
     if (
       request.method === "GET" &&
       url.pathname === "/api/history"
@@ -372,10 +348,7 @@ export default {
         url.searchParams.get("conversationId");
 
       if (!conversationId) {
-        return json(
-          { error: "conversationId required" },
-          400
-        );
+        return json({ error: "conversationId required" }, 400);
       }
 
       try {
@@ -390,23 +363,15 @@ export default {
         return json({
           messages: result.results || []
         });
-
       } catch {
-        return json(
-          { error: "Could not load history" },
-          500
-        );
+        return json({ error: "Could not load history" }, 500);
       }
     }
 
-    // ملفات الموقع
     if (env.ASSETS) {
       return env.ASSETS.fetch(request);
     }
 
-    return json(
-      { error: "Assets binding missing" },
-      500
-    );
+    return json({ error: "Assets binding missing" }, 500);
   }
 };
