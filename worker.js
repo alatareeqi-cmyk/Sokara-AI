@@ -210,6 +210,14 @@ if (updateMatch) {
   }
 
 } else if (rememberMatch) {
+  const memory = extractMemory(message);
+
+  if (memory) {
+    await saveMemory(env, memory.key, memory.value);
+    reply = "حاضر ❤️ حدّثت المعلومة في ذاكرتي: " + memory.value;
+  } else {
+    reply = "قولي المعلومة بالطريقة دي: افتكري إن لوني المفضل أزرق.";
+  }
   const memory = rememberMatch[1].trim();
   const memoryKey = "memory_" + Date.now();
 
