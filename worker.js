@@ -125,7 +125,29 @@ const forgetMatch = message.match(
       const updateMatch = message.match(
   /^غيّري المعلومة (.+) إلى (.+)$/i
 );
-      if (forgetMatch) {
+      if (updateMatch) {
+  const all = await getAllMemories(env);
+  const oldValue = updateMatch[1].trim();
+  const newValue = updateMatch[2].trim();
+
+  const found = all.find(item =>
+    item.memory_value.includes(oldValue)
+  );
+
+  if (found) {
+    const updatedValue = found.memory_value.replace(oldValue, newValue);
+
+    await env.DB.prepare(`
+      UPDATE memories
+      SET memory_value = ?, updated_at = datetime('now')
+      WHERE memory_key = ?
+    `).bind(updatedValue, found.memory_key).run();
+
+    reply = "حاضر ❤️ عدّلت المعلومة في ذاكرتي.";
+  } else {
+    reply = "مش لاقية المعلومة القديمة في ذاكرتي.";
+  }
+} else if (forgetMatch) {
   const all = await getAllMemories(env);
   const target = forgetMatch[1].trim();
 
