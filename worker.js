@@ -196,11 +196,28 @@ if (
     /طب ليه|ليه|إزاي|ازاي|وضح|كمل|وبعدين|تقصد إيه|ماذا تقصد/i.test(message);
 
   if (isFollowUp && lastUserMessage) {
+  const previous = lastUserMessage.content.toLowerCase();
+
+  if (
+    previous.includes("البرمجة") ||
+    previous.includes("برمجة")
+  ) {
     reply =
-      "أيوه، فاكرة إننا كنا بنتكلم عن: " +
-      lastUserMessage.content +
-      " ❤️ وضحلي تقصد إيه بالضبط علشان أكمل معاك.";
+      "ابدأ بالأساسيات ❤️ أنصحك تمشي بالترتيب ده:\n" +
+      "1- تعلم HTML لبناء صفحات الويب.\n" +
+      "2- تعلم CSS لتصميم الصفحات.\n" +
+      "3- تعلم JavaScript لإضافة التفاعل.\n" +
+      "4- نفّذ مشروع صغير بنفسك.\n" +
+      "وأنا أقدر أمشي معاك خطوة بخطوة.";
   } else {
+    reply =
+      "فاكرة إننا كنا بنتكلم عن: " +
+      lastUserMessage.content +
+      "\nقولّي الجزء اللي عايز تكمل فيه، وأنا أساعدك ❤️";
+  }
+} else {
+  reply = sokaraBrain(message);
+}
     reply = sokaraBrain(message);
   }
 }
