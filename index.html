@@ -18,16 +18,32 @@ body{
 }
 header{
  display:flex;align-items:center;justify-content:space-between;
- padding:16px 20px;border-bottom:1px solid #304b27
+ padding:12px 16px;border-bottom:1px solid #304b27;position:sticky;top:0;
+ background:#081408ee;backdrop-filter:blur(12px);z-index:5
 }
+.header-actions{display:flex;gap:7px;align-items:center}
+.icon-btn{padding:9px 11px;background:#172719;color:#eaf5df;border:1px solid #55733a;border-radius:11px}
+.drawer-backdrop{position:fixed;inset:0;background:#0009;z-index:10;display:none}
+.drawer-backdrop.open{display:block}
+.drawer{position:absolute;top:0;bottom:0;right:0;width:min(88vw,380px);background:#0d1b0e;border-left:1px solid #668b3b;padding:18px;overflow:auto;box-shadow:-15px 0 45px #0008}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.drawer h3{margin:18px 0 10px;color:#b9ed72;font-size:16px}
+.drawer-list{display:grid;gap:8px}
+.drawer-item{display:flex;gap:8px;align-items:center;background:#172719;border:1px solid #39552c;border-radius:12px;padding:10px;text-align:right;color:#f5f8ed}
+.drawer-item .item-main{flex:1;min-width:0}
+.drawer-item strong,.drawer-item small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawer-item small{color:#aabb9c;font-size:11px;margin-top:4px}
+.danger{background:#3a1d19;color:#ffd8cf;border-color:#754033;padding:8px 10px}
+.drawer-note{font-size:12px;color:#aabb9c;line-height:1.7}
+.chat-log{max-height:48vh;overflow:auto;display:grid;gap:9px;text-align:right}
+.chat-line{padding:10px 12px;border-radius:12px;white-space:pre-wrap;line-height:1.7;font-size:14px}
+.chat-line.user{background:#263b20;border:1px solid #668b3b}
+.chat-line.assistant{background:#101d12;border:1px solid #304b27}
 .brand{font-size:20px;font-weight:bold}
 .brand span{color:#a7e34b}
 .brand small{display:block;color:#a8bb91;font-size:11px;margin-top:4px}
 .status{font-size:11px;color:#b9e77b}
-main{
- width:100%;max-width:650px;margin:auto;
- padding:15px 18px 35px;text-align:center
-}
+main{width:100%;max-width:650px;margin:auto;padding:15px 18px 35px;text-align:center}
 h1{font-size:28px;margin:12px 0 7px}
 .intro{color:#bdcbb0;font-size:14px}
 .avatar-wrap{
@@ -37,378 +53,317 @@ h1{font-size:28px;margin:12px 0 7px}
  box-shadow:0 0 35px #70d51c55,0 0 90px #4eaa1740;
  border:2px solid #8fcf47
 }
-.avatar-wrap img{
- width:100%;height:100%;object-fit:cover;
- object-position:center 35%;
- animation:idle 4s ease-in-out infinite
-}
-@keyframes idle{
- 0%,100%{transform:scale(1)}
- 50%{transform:scale(1.025)}
-}
-.avatar-wrap.talking{
- box-shadow:0 0 45px #a5ff28,0 0 110px #54d81a88;
- animation:glow .45s infinite alternate
-}
+.avatar-wrap img{width:100%;height:100%;object-fit:cover;object-position:center 35%;animation:idle 4s ease-in-out infinite}
+@keyframes idle{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+.avatar-wrap.talking{box-shadow:0 0 45px #a5ff28,0 0 110px #54d81a88;animation:glow .45s infinite alternate}
 @keyframes glow{to{filter:brightness(1.13)}}
-.wave{
- display:flex;align-items:center;justify-content:center;
- gap:5px;height:34px;margin:8px auto
-}
-.wave i{
- display:block;width:4px;height:8px;
- border-radius:5px;background:#a6ed42
-}
+.wave{display:flex;align-items:center;justify-content:center;gap:5px;height:34px;margin:8px auto}
+.wave i{display:block;width:4px;height:8px;border-radius:5px;background:#a6ed42}
 .wave.active i{animation:wave .45s infinite alternate}
 .wave i:nth-child(2n){animation-delay:.12s}
 .wave i:nth-child(3n){animation-delay:.22s}
 @keyframes wave{to{height:29px}}
-.speech{
- background:#172719;border:1px solid #668b3b;
- border-radius:19px;padding:18px 14px;margin:15px 0;
- box-shadow:0 8px 30px #0005;overflow-wrap:anywhere
-}
+.speech{background:#172719;border:1px solid #668b3b;border-radius:19px;padding:18px 14px;margin:15px 0;box-shadow:0 8px 30px #0005;overflow-wrap:anywhere}
 #message{font-size:18px;line-height:1.9;white-space:pre-wrap}
 #hint{display:block;color:#aabb9c;font-size:11px;margin-top:6px}
-.controls{
- display:flex;gap:9px;justify-content:center;flex-wrap:wrap
-}
-button{
- border:1px solid #668b3b;border-radius:13px;
- padding:13px 17px;font-family:inherit;
- font-size:14px;font-weight:bold;cursor:pointer
-}
+.controls{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+button{border:1px solid #668b3b;border-radius:13px;padding:13px 17px;font-family:inherit;font-size:14px;font-weight:bold;cursor:pointer}
 .primary{background:#a8df57;color:#13200b}
 .secondary{background:#1b301b;color:#f5f8ed}
 button:active{transform:scale(.97)}
 button:disabled{opacity:.55;cursor:wait}
 form{display:flex;gap:8px;margin-top:17px}
-input{
- flex:1;min-width:0;padding:14px;border-radius:13px;
- border:1px solid #55733a;background:#172719;
- color:white;font:14px Tahoma;outline:none
-}
-.voice-settings{
- display:flex;justify-content:center;align-items:center;
- gap:8px;flex-wrap:wrap;margin-top:15px;
- color:#b9c9aa;font-size:12px
-}
-select{
- max-width:220px;padding:9px;border-radius:10px;
- background:#172719;color:white;border:1px solid #55733a;
- font-family:Tahoma
-}
-.note{
- font-size:11px;color:#9bac8c;
- line-height:1.8;margin-top:16px
-}
+input{flex:1;min-width:0;padding:14px;border-radius:13px;border:1px solid #55733a;background:#172719;color:white;font:14px Tahoma;outline:none}
+.voice-settings{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-top:15px;color:#b9c9aa;font-size:12px}
+select{max-width:220px;padding:9px;border-radius:10px;background:#172719;color:white;border:1px solid #55733a;font-family:Tahoma}
+.note{font-size:11px;color:#9bac8c;line-height:1.8;margin-top:16px}
 </style>
 </head>
-
 <body>
 <header>
- <div class="brand">Sokara <span>AI</span>
-  <small>سُكّرة · مساعدتك الذكية</small>
+ <div class="brand">Sokara <span>AI</span><small>سُكّرة · مساعدتك الذكية</small></div>
+ <div class="header-actions">
+  <div class="status">● مساحتك الخاصة</div>
+  <button class="icon-btn" id="libraryButton" type="button">☰</button>
  </div>
- <div class="status">● مساحتك الخاصة</div>
 </header>
+
+<div class="drawer-backdrop" id="drawerBackdrop">
+ <aside class="drawer" aria-label="مكتبة سُكّرة">
+  <div class="drawer-head"><strong>مساحة سُكّرة ❤️</strong><button class="icon-btn" id="closeDrawer" type="button">✕</button></div>
+  <button class="primary" id="newChatButton" type="button" style="width:100%">＋ محادثة جديدة</button>
+  <h3>المحادثات السابقة</h3>
+  <div class="drawer-list" id="conversationList"><p class="drawer-note">جاري تحميل المحادثات...</p></div>
+  <h3>ذاكرتي</h3>
+  <p class="drawer-note">المعلومات التي حفظتها سُكّرة عنك. يمكنك حذف أي معلومة بشكل مستقل.</p>
+  <div class="drawer-list" id="memoryList"><p class="drawer-note">جاري تحميل الذاكرة...</p></div>
+ </aside>
+</div>
 
 <main>
  <h1>أهلاً بيك ❤️</h1>
  <p class="intro">أنا سُكّرة، أقدر أساعدك إزاي؟</p>
-
- <div class="avatar-wrap" id="avatar">
-  <img src="sokara-avatar.png" alt="سُكّرة">
- </div>
-
+ <div class="avatar-wrap" id="avatar"><img src="sokara-avatar.png" alt="سُكّرة"></div>
  <div class="wave" id="wave">
-  <i></i><i></i><i></i><i></i><i></i>
-  <i></i><i></i><i></i><i></i><i></i>
-  <i></i><i></i><i></i>
+  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
  </div>
-
  <section class="speech">
-  <div id="message">
-   أهلاً بيك، أنا سُكّرة... أقدر أساعدك إزاي؟
-  </div>
+  <div id="chatLog" class="chat-log" hidden></div>
+  <div id="message">أهلاً بيك، أنا سُكّرة... أقدر أساعدك إزاي؟</div>
   <span id="hint">اكتبلي أو اضغط على المايك واتكلم معايا</span>
  </section>
-
  <div class="controls">
-  <button class="primary" id="speakButton">
-   🔊 اسمعيني
-  </button>
-  <button class="secondary" id="micButton">
-   🎙 اتكلم معايا
-  </button>
-  <button class="secondary" id="stopButton">
-   ⏹ إيقاف
-  </button>
+  <button class="primary" id="speakButton">🔊 اسمعيني</button>
+  <button class="secondary" id="micButton">🎙 اتكلم معايا</button>
+  <button class="secondary" id="stopButton">⏹ إيقاف</button>
  </div>
-
  <div class="voice-settings">
   <label for="voiceSelect">صوت سُكّرة:</label>
-  <select id="voiceSelect">
-   <option value="">الصوت العربي الافتراضي</option>
-  </select>
-  <label>
-   <input type="checkbox" id="autoSpeak" checked>
-   ردّي بالصوت تلقائياً
-  </label>
+  <select id="voiceSelect"><option value="">الصوت العربي الافتراضي</option></select>
+  <label><input type="checkbox" id="autoSpeak" checked> ردّي بالصوت تلقائياً</label>
  </div>
-
  <form id="chatForm">
-  <input id="question"
-   placeholder="اكتبلي عايز إيه..."
-   autocomplete="off">
+  <input id="question" placeholder="اكتبلي عايز إيه..." autocomplete="off">
   <button class="primary" id="sendButton">إرسال</button>
  </form>
-
- <div class="note" id="systemNote">
-  الصوت والتعرف على الكلام يعتمدان على دعم المتصفح والأصوات المثبتة بالجهاز.
- </div>
+ <div class="note" id="systemNote">الصوت والتعرف على الكلام يعتمدان على دعم المتصفح والأصوات المثبتة بالجهاز.</div>
 </main>
 
 <script>
-const avatar = document.getElementById("avatar");
-const wave = document.getElementById("wave");
-const message = document.getElementById("message");
-const hint = document.getElementById("hint");
-const questionInput = document.getElementById("question");
-const chatForm = document.getElementById("chatForm");
-const micButton = document.getElementById("micButton");
-const stopButton = document.getElementById("stopButton");
-const speakButton = document.getElementById("speakButton");
-const voiceSelect = document.getElementById("voiceSelect");
-const autoSpeak = document.getElementById("autoSpeak");
+const avatar=document.getElementById("avatar");
+const wave=document.getElementById("wave");
+const message=document.getElementById("message");
+const hint=document.getElementById("hint");
+const questionInput=document.getElementById("question");
+const chatForm=document.getElementById("chatForm");
+const micButton=document.getElementById("micButton");
+const stopButton=document.getElementById("stopButton");
+const speakButton=document.getElementById("speakButton");
+const voiceSelect=document.getElementById("voiceSelect");
+const autoSpeak=document.getElementById("autoSpeak");
+const drawerBackdrop=document.getElementById("drawerBackdrop");
+const conversationList=document.getElementById("conversationList");
+const memoryList=document.getElementById("memoryList");
+const chatLog=document.getElementById("chatLog");
 
-let recognition = null;
-let listening = false;
-let availableVoices = [];
+let recognition=null;
+let listening=false;
+let availableVoices=[];
 
 function setTalking(value){
  avatar.classList.toggle("talking",value);
  wave.classList.toggle("active",value);
 }
-
 function loadVoices(){
- if(!("speechSynthesis" in window)) return;
-
- availableVoices = speechSynthesis.getVoices();
-
- const previous = voiceSelect.value;
- voiceSelect.innerHTML =
-  '<option value="">الصوت العربي الافتراضي</option>';
-
+ if(!("speechSynthesis" in window))return;
+ availableVoices=speechSynthesis.getVoices();
+ const previous=voiceSelect.value;
+ voiceSelect.innerHTML='<option value="">الصوت العربي الافتراضي</option>';
  availableVoices.forEach((voice,index)=>{
   if(voice.lang.toLowerCase().startsWith("ar")){
-   const option = document.createElement("option");
-   option.value = String(index);
-   option.textContent = voice.name + " (" + voice.lang + ")";
+   const option=document.createElement("option");
+   option.value=String(index);
+   option.textContent=voice.name+" ("+voice.lang+")";
    voiceSelect.appendChild(option);
   }
  });
-
- if(previous) voiceSelect.value = previous;
+ if(previous)voiceSelect.value=previous;
 }
-
 if("speechSynthesis" in window){
  loadVoices();
- speechSynthesis.onvoiceschanged = loadVoices;
+ speechSynthesis.onvoiceschanged=loadVoices;
 }
-
 function speak(text){
  if(!("speechSynthesis" in window)){
-  hint.textContent = "الصوت غير مدعوم في المتصفح.";
+  hint.textContent="الصوت غير مدعوم في المتصفح.";
   return;
  }
-
  speechSynthesis.cancel();
-
- const utterance =
-  new SpeechSynthesisUtterance(text);
-
- utterance.lang = "ar-EG";
- utterance.rate = 0.92;
- utterance.pitch = 1.08;
-
- const selected = voiceSelect.value;
-
- if(selected !== ""){
-  utterance.voice =
-   availableVoices[Number(selected)] || null;
- }else{
-  const arabicVoice = availableVoices.find(v=>
-   v.lang.toLowerCase().startsWith("ar")
-  );
-
-  if(arabicVoice) utterance.voice = arabicVoice;
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang="ar-EG";
+ utterance.rate=0.92;
+ utterance.pitch=1.08;
+ const selected=voiceSelect.value;
+ if(selected!=="")utterance.voice=availableVoices[Number(selected)]||null;
+ else{
+  const arabicVoice=availableVoices.find(v=>v.lang.toLowerCase().startsWith("ar"));
+  if(arabicVoice)utterance.voice=arabicVoice;
  }
-
- utterance.onstart = ()=>{
-  setTalking(true);
-  hint.textContent = "سُكّرة بتتكلم معاك ❤️";
- };
-
- utterance.onend = ()=>{
-  setTalking(false);
-  hint.textContent = "خلصت كلامي، سامعاك ❤️";
- };
-
- utterance.onerror = ()=>{
-  setTalking(false);
-  hint.textContent = "حصلت مشكلة في تشغيل الصوت.";
- };
-
+ utterance.onstart=()=>{setTalking(true);hint.textContent="سُكّرة بتتكلم معاك ❤️";};
+ utterance.onend=()=>{setTalking(false);hint.textContent="خلصت كلامي، سامعاك ❤️";};
+ utterance.onerror=()=>{setTalking(false);hint.textContent="حصلت مشكلة في تشغيل الصوت.";};
  speechSynthesis.speak(utterance);
 }
-
 function stopVoice(){
- if("speechSynthesis" in window){
-  speechSynthesis.cancel();
- }
-
- if(recognition){
-  try{ recognition.abort(); }catch(e){}
- }
-
- listening = false;
+ if("speechSynthesis" in window)speechSynthesis.cancel();
+ if(recognition){try{recognition.abort();}catch(e){}}
+ listening=false;
  setTalking(false);
- hint.textContent = "تم إيقاف الصوت والاستماع.";
+ hint.textContent="تم إيقاف الصوت والاستماع.";
 }
-
-speakButton.addEventListener("click",()=>{
- speak(message.textContent);
-});
-
+speakButton.addEventListener("click",()=>speak(message.textContent));
 stopButton.addEventListener("click",stopVoice);
 
 function startListening(){
- const Recognition =
-  window.SpeechRecognition ||
-  window.webkitSpeechRecognition;
-
- if(!Recognition){
-  hint.textContent =
-   "التعرف على الكلام غير مدعوم. جرّب Chrome أو استخدم الكتابة.";
-  return;
- }
-
- if(listening) return;
-
- if("speechSynthesis" in window){
-  speechSynthesis.cancel();
- }
-
- recognition = new Recognition();
- recognition.lang = "ar-EG";
- recognition.interimResults = false;
- recognition.maxAlternatives = 1;
- recognition.continuous = false;
-
- recognition.onstart = ()=>{
-  listening = true;
-  micButton.textContent = "🔴 جاري الاستماع";
-  setTalking(true);
-  hint.textContent = "سُكّرة بتسمعك... اتكلم دلوقتي";
- };
-
- recognition.onresult = async event=>{
-  const transcript =
-   event.results[0][0].transcript;
-
-  questionInput.value = transcript;
-  hint.textContent = "سمعتك، جاري إرسال كلامك...";
+ const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Recognition){hint.textContent="التعرف على الكلام غير مدعوم. جرّب Chrome أو استخدم الكتابة.";return;}
+ if(listening)return;
+ if("speechSynthesis" in window)speechSynthesis.cancel();
+ recognition=new Recognition();
+ recognition.lang="ar-EG";
+ recognition.interimResults=false;
+ recognition.maxAlternatives=1;
+ recognition.continuous=false;
+ recognition.onstart=()=>{listening=true;micButton.textContent="🔴 جاري الاستماع";setTalking(true);hint.textContent="سُكّرة بتسمعك... اتكلم دلوقتي";};
+ recognition.onresult=async event=>{
+  const transcript=event.results[0][0].transcript;
+  questionInput.value=transcript;
+  hint.textContent="سمعتك، جاري إرسال كلامك...";
   await sendMessage(transcript);
  };
-
- recognition.onerror = event=>{
-  hint.textContent =
-   event.error === "not-allowed"
-    ? "اسمح للمتصفح باستخدام المايك."
-    : "ماقدرتش أسمعك. جرّب تاني.";
+ recognition.onerror=event=>{
+  hint.textContent=event.error==="not-allowed"?"اسمح للمتصفح باستخدام المايك.":"ماقدرتش أسمعك. جرّب تاني.";
  };
-
- recognition.onend = ()=>{
-  listening = false;
-  micButton.textContent = "🎙 اتكلم معايا";
-  setTalking(false);
- };
-
- try{
-  recognition.start();
- }catch(error){
-  hint.textContent = "تعذر تشغيل المايك.";
- }
+ recognition.onend=()=>{listening=false;micButton.textContent="🎙 اتكلم معايا";setTalking(false);};
+ try{recognition.start();}catch(error){hint.textContent="تعذر تشغيل المايك.";}
 }
-
 micButton.addEventListener("click",startListening);
 
-async function sendMessage(text){
- text = String(text || "").trim();
- if(!text) return;
+function openDrawer(){drawerBackdrop.classList.add("open");loadConversations();loadMemories();}
+function closeDrawer(){drawerBackdrop.classList.remove("open");}
+document.getElementById("libraryButton").addEventListener("click",openDrawer);
+document.getElementById("closeDrawer").addEventListener("click",closeDrawer);
+drawerBackdrop.addEventListener("click",event=>{if(event.target===drawerBackdrop)closeDrawer();});
 
- const button =
-  chatForm.querySelector("button");
+function showHistory(rows){
+ chatLog.hidden=false;
+ message.hidden=true;
+ chatLog.innerHTML="";
+ rows.forEach(row=>{
+  const item=document.createElement("div");
+  item.className="chat-line "+(row.role==="user"?"user":"assistant");
+  item.textContent=(row.role==="user"?"أنت: ":"سُكّرة: ")+row.content;
+  chatLog.appendChild(item);
+ });
+ chatLog.scrollTop=chatLog.scrollHeight;
+}
+function showCurrentReply(text){chatLog.hidden=true;message.hidden=false;message.textContent=text;}
 
- button.disabled = true;
- micButton.disabled = true;
-
- message.textContent = "لحظة، سُكّرة بتفكر...";
- hint.textContent = "جاري الاتصال بالعقل الذكي ❤️";
-
+async function loadConversations(){
+ conversationList.innerHTML='<p class="drawer-note">جاري التحميل...</p>';
  try{
-  const conversationId =
-   localStorage.getItem("sokara_conversation_id");
+  const response=await fetch("/api/conversations");
+  const data=await response.json();
+  conversationList.innerHTML="";
+  if(!data.conversations?.length){conversationList.innerHTML='<p class="drawer-note">لسه مفيش محادثات محفوظة.</p>';return;}
+  data.conversations.forEach(item=>{
+   const row=document.createElement("div");row.className="drawer-item";
+   const main=document.createElement("button");main.className="item-main";main.style.cssText="background:none;border:0;color:inherit;text-align:right;padding:0;min-width:0";
+   const title=document.createElement("strong");title.textContent=(item.title||"محادثة جديدة").slice(0,55);
+   const sub=document.createElement("small");sub.textContent=(item.last_message||"").slice(0,75)+" · "+item.message_count+" رسالة";
+   main.append(title,sub);main.addEventListener("click",()=>openConversation(item.conversation_id));
+   const del=document.createElement("button");del.className="danger";del.textContent="حذف";del.title="حذف المحادثة";
+   del.addEventListener("click",()=>deleteConversation(item.conversation_id));
+   row.append(main,del);conversationList.appendChild(row);
+  });
+ }catch(e){conversationList.innerHTML='<p class="drawer-note">تعذر تحميل المحادثات.</p>';}
+}
+async function openConversation(id){
+ try{
+  const response=await fetch("/api/history?conversationId="+encodeURIComponent(id));
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"تعذر التحميل");
+  localStorage.setItem("sokara_conversation_id",id);
+  showHistory(data.messages||[]);hint.textContent="فتحنا محادثتك السابقة ❤️";closeDrawer();
+ }catch(e){hint.textContent=e.message;}
+}
+async function deleteConversation(id){
+ if(!confirm("متأكد إنك عايز تحذف المحادثة دي؟"))return;
+ try{
+  const r=await fetch("/api/conversations/"+encodeURIComponent(id),{method:"DELETE"});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"فشل الحذف");
+  if(localStorage.getItem("sokara_conversation_id")===id)newConversation();
+  loadConversations();
+ }catch(e){alert(e.message);}
+}
+async function loadMemories(){
+ memoryList.innerHTML='<p class="drawer-note">جاري التحميل...</p>';
+ try{
+  const response=await fetch("/api/memories");
+  const data=await response.json();
+  memoryList.innerHTML="";
+  if(!data.memories?.length){memoryList.innerHTML='<p class="drawer-note">الذاكرة لسه فاضية.</p>';return;}
+  data.memories.forEach(item=>{
+   const row=document.createElement("div");row.className="drawer-item";
+   const content=document.createElement("div");content.className="item-main";
+   const value=document.createElement("strong");value.textContent=item.memory_value;
+   const key=document.createElement("small");key.textContent=item.memory_key;
+   content.append(value,key);
+   const del=document.createElement("button");del.className="danger";del.textContent="حذف";
+   del.addEventListener("click",async()=>{
+    if(!confirm("تحذف المعلومة دي من ذاكرة سُكّرة؟"))return;
+    const r=await fetch("/api/memories/"+encodeURIComponent(item.memory_key),{method:"DELETE"});
+    if(r.ok)loadMemories();else alert("تعذر حذف المعلومة");
+   });
+   row.append(content,del);memoryList.appendChild(row);
+  });
+ }catch(e){memoryList.innerHTML='<p class="drawer-note">تعذر تحميل الذاكرة.</p>';}
+}
+function newConversationId(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);}
+function newConversation(){
+ localStorage.setItem("sokara_conversation_id",newConversationId());
+ chatLog.innerHTML="";chatLog.hidden=true;message.hidden=false;
+ message.textContent="أهلاً بيك ❤️ أنا سُكّرة، نبدأ كلامنا من جديد؟";
+ hint.textContent="محادثة جديدة جاهزة.";closeDrawer();questionInput.value="";
+}
+function newChat(){newConversation();}
+document.getElementById("newChatButton").addEventListener("click",newChat);
 
-  const response = await fetch("/api/chat",{
+async function sendMessage(text){
+ text=String(text||"").trim();
+ if(!text)return;
+ const button=chatForm.querySelector("button");
+ button.disabled=true;
+ micButton.disabled=true;
+ message.textContent="لحظة، سُكّرة بتفكر...";
+ hint.textContent="جاري الاتصال بالعقل الذكي ❤️";
+ try{
+  let conversationId=localStorage.getItem("sokara_conversation_id");
+  if(!conversationId){conversationId=newConversationId();localStorage.setItem("sokara_conversation_id",conversationId);}
+  const response=await fetch("/api/chat",{
    method:"POST",
    headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({
-    message:text,
-    conversationId
-   })
+   body:JSON.stringify({message:text,conversationId})
   });
-
-  const data = await response.json();
-
-  if(!response.ok){
-   throw new Error(
-    (data.error || "حدث خطأ") +
-    (data.details ? ": " + data.details : "")
-   );
-  }
-
-  if(!data.reply){
-   throw new Error("سُكّرة لم ترجع إجابة.");
-  }
-
-  localStorage.setItem(
-   "sokara_conversation_id",
-   data.conversationId
-  );
-
-  message.textContent = data.reply;
-  questionInput.value = "";
-  hint.textContent = "سُكّرة ردّت عليك ❤️";
-
-  if(autoSpeak.checked){
-   speak(data.reply);
-  }
-
+  const data=await response.json();
+  if(!response.ok)throw new Error((data.error||"حدث خطأ")+(data.details?": "+data.details:""));
+  if(!data.reply)throw new Error("سُكّرة لم ترجع إجابة.");
+  localStorage.setItem("sokara_conversation_id",data.conversationId);
+  showCurrentReply(data.reply);
+  questionInput.value="";
+  hint.textContent="سُكّرة ردّت عليك ❤️";
+  if(autoSpeak.checked)speak(data.reply);
+  loadConversations();
  }catch(error){
-  message.textContent = "حصلت مشكلة في الاتصال";
-  hint.textContent = error.message;
+  showCurrentReply("حصلت مشكلة في الاتصال");
+  hint.textContent=error.message;
  }finally{
-  button.disabled = false;
-  micButton.disabled = false;
+  button.disabled=false;
+  micButton.disabled=false;
  }
 }
-
 chatForm.addEventListener("submit",async event=>{
  event.preventDefault();
  await sendMessage(questionInput.value);
 });
+(async function restoreLastConversation(){
+ const id=localStorage.getItem("sokara_conversation_id");
+ if(!id)return;
+ try{
+  const response=await fetch("/api/history?conversationId="+encodeURIComponent(id));
+  const data=await response.json();
+  if(response.ok&&data.messages?.length)showHistory(data.messages);
+ }catch(error){}
+})();
 </script>
 </body>
 </html>
