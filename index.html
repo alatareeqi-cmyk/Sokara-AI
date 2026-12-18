@@ -53,9 +53,24 @@ h1{font-size:28px;margin:12px 0 7px}
  box-shadow:0 0 35px #70d51c55,0 0 90px #4eaa1740;
  border:2px solid #8fcf47
 }
-.avatar-wrap img{width:100%;height:100%;object-fit:cover;object-position:center 35%;animation:idle 4s ease-in-out infinite}
-@keyframes idle{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
-.avatar-wrap.talking{box-shadow:0 0 45px #a5ff28,0 0 110px #54d81a88;animation:glow .45s infinite alternate}
+.avatar-wrap img{
+ width:100%;height:100%;object-fit:cover;
+ object-position:center 35%;
+ animation:idle 4s ease-in-out infinite
+}
+.avatar-wrap .speaking-avatar{display:none}
+.avatar-wrap.talking .still-avatar{display:none}
+.avatar-wrap.talking .speaking-avatar{display:block}
+.avatar-wrap.listening{box-shadow:0 0 42px #78e83c,0 0 90px #54d81a77}
+.avatar-wrap.listening .still-avatar{filter:brightness(1.08)}
+@keyframes idle{
+ 0%,100%{transform:scale(1)}
+ 50%{transform:scale(1.025)}
+}
+.avatar-wrap.talking{
+ box-shadow:0 0 45px #a5ff28,0 0 110px #54d81a88;
+ animation:glow .45s infinite alternate
+}
 @keyframes glow{to{filter:brightness(1.13)}}
 .wave{display:flex;align-items:center;justify-content:center;gap:5px;height:34px;margin:8px auto}
 .wave i{display:block;width:4px;height:8px;border-radius:5px;background:#a6ed42}
@@ -103,7 +118,10 @@ select{max-width:220px;padding:9px;border-radius:10px;background:#172719;color:w
 <main>
  <h1>أهلاً بيك ❤️</h1>
  <p class="intro">أنا سُكّرة، أقدر أساعدك إزاي؟</p>
- <div class="avatar-wrap" id="avatar"><img src="sokara-avatar.png" alt="سُكّرة"></div>
+ <div class="avatar-wrap" id="avatar">
+  <img class="still-avatar" src="sokara-avatar.png" alt="سُكّرة">
+  <img class="speaking-avatar" src="sokara-speaking.gif" alt="سُكّرة تتحدث">
+ </div>
  <div class="wave" id="wave">
   <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
  </div>
@@ -189,15 +207,26 @@ function speak(text){
   const arabicVoice=availableVoices.find(v=>v.lang.toLowerCase().startsWith("ar"));
   if(arabicVoice)utterance.voice=arabicVoice;
  }
- utterance.onstart=()=>{setTalking(true);hint.textContent="سُكّرة بتتكلم معاك ❤️";};
- utterance.onend=()=>{setTalking(false);hint.textContent="خلصت كلامي، سامعاك ❤️";};
- utterance.onerror=()=>{setTalking(false);hint.textContent="حصلت مشكلة في تشغيل الصوت.";};
+ utterance.onstart=()=>{
+  avatar.classList.remove("listening");
+  setTalking(true);
+  hint.textContent="سُكّرة بتتكلم معاك ❤️";
+ };
+ utterance.onend=()=>{
+  setTalking(false);
+  hint.textContent="خلصت كلامي، سامعاك ❤️";
+ };
+ utterance.onerror=()=>{
+  setTalking(false);
+  hint.textContent="حصلت مشكلة في تشغيل الصوت.";
+ };
  speechSynthesis.speak(utterance);
 }
 function stopVoice(){
  if("speechSynthesis" in window)speechSynthesis.cancel();
  if(recognition){try{recognition.abort();}catch(e){}}
  listening=false;
+ avatar.classList.remove("listening");
  setTalking(false);
  hint.textContent="تم إيقاف الصوت والاستماع.";
 }
@@ -214,7 +243,14 @@ function startListening(){
  recognition.interimResults=false;
  recognition.maxAlternatives=1;
  recognition.continuous=false;
- recognition.onstart=()=>{listening=true;micButton.textContent="🔴 جاري الاستماع";setTalking(true);hint.textContent="سُكّرة بتسمعك... اتكلم دلوقتي";};
+ recognition.onstart=()=>{
+  listening=true;
+  micButton.textContent="🔴 جاري الاستماع";
+  avatar.classList.add("listening");
+  setTalking(false);
+  wave.classList.add("active");
+  hint.textContent="سُكّرة بتسمعك... اتكلم دلوقتي";
+ };
  recognition.onresult=async event=>{
   const transcript=event.results[0][0].transcript;
   questionInput.value=transcript;
@@ -224,7 +260,12 @@ function startListening(){
  recognition.onerror=event=>{
   hint.textContent=event.error==="not-allowed"?"اسمح للمتصفح باستخدام المايك.":"ماقدرتش أسمعك. جرّب تاني.";
  };
- recognition.onend=()=>{listening=false;micButton.textContent="🎙 اتكلم معايا";setTalking(false);};
+ recognition.onend=()=>{
+  listening=false;
+  micButton.textContent="🎙 اتكلم معايا";
+  avatar.classList.remove("listening");
+  wave.classList.remove("active");
+ };
  try{recognition.start();}catch(error){hint.textContent="تعذر تشغيل المايك.";}
 }
 micButton.addEventListener("click",startListening);
@@ -315,8 +356,7 @@ function newConversation(){
  message.textContent="أهلاً بيك ❤️ أنا سُكّرة، نبدأ كلامنا من جديد؟";
  hint.textContent="محادثة جديدة جاهزة.";closeDrawer();questionInput.value="";
 }
-function newChat(){newConversation();}
-document.getElementById("newChatButton").addEventListener("click",newChat);
+document.getElementById("newChatButton").addEventListener("click",newConversation);
 
 async function sendMessage(text){
  text=String(text||"").trim();
