@@ -1,0 +1,19 @@
+
+{
+  "$schema": "https://schema.com/wrangler",
+  "name": "sokara-ai",
+  "main": "./worker.js",
+  "compatibility_date": "2026-12-18",
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "Sokara-Memory",
+      "database_id": "c0d25874-8475-496b-83b5-498f9b11914b"
+    }
+  ]
+}
