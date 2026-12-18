@@ -229,10 +229,8 @@ chatForm.addEventListener('submit', async (e) => {
       data.conversationId
     );
 
-    message.textContent = 'وصلت رسالتك ❤️';
-    hint.textContent =
-      'تم حفظ رسالتك في ذاكرة سُكّرة. العقل الذكي لم يُربط بعد.';
-
+message.textContent = data.reply;
+    hint.textContent = 'سُكّرة ردّت عليك ❤️';
     questionInput.value = '';
 
   } catch (error) {
