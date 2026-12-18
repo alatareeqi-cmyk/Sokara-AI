@@ -122,6 +122,9 @@ const rememberMatch = message.match(
 const forgetMatch = message.match(
   /^(?:انسي|انسِي|احذفي من ذاكرتك|امسحي من ذاكرتك)\s+(.+)$/i
 );
+      const updateMatch = message.match(
+  /^غيّري المعلومة (.+) إلى (.+)$/i
+);
       if (forgetMatch) {
   const all = await getAllMemories(env);
   const target = forgetMatch[1].trim();
