@@ -234,6 +234,38 @@ input[type=range]{width:100%;accent-color:#a8df57}
  <div class="note" id="systemNote">
   الصوت والتعرف على الكلام يعتمدان على دعم المتصفح والأصوات المثبتة بالجهاز.
  </div>
+
+ <!-- لوحة المهام والوكلاء -->
+ <section id="tasksPanel" class="task-panel task-hidden">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+   <h2>📋 لوحة المهام والوكلاء</h2>
+   <button class="icon-btn" id="closeTasksButton" type="button">✕ إغلاق</button>
+  </div>
+  <p class="task-muted">أنشئ مهمة، اطلب من وكيلة التخطيط تقسيمها، وراجع الخطوات قبل الموافقة على التنفيذ.</p>
+  <h3>＋ مهمة جديدة</h3>
+  <form id="taskForm" class="task-form">
+   <input id="taskTitle" type="text" placeholder="عنوان المهمة" required maxlength="180">
+   <textarea id="taskDescription" placeholder="وصف المهمة والتفاصيل المطلوبة"></textarea>
+   <select id="taskPriority">
+    <option value="normal">أولوية عادية</option>
+    <option value="high">أولوية عالية</option>
+    <option value="low">أولوية منخفضة</option>
+   </select>
+   <button class="primary" id="createTaskButton" type="submit">حفظ المهمة</button>
+  </form>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+   <h3>المهام</h3>
+   <button class="secondary" id="refreshTasksButton" type="button">⟳ تحديث</button>
+  </div>
+  <div id="taskList"><p class="task-muted">اضغط تحديث لعرض المهام.</p></div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+   <h3>الوكلاء المتخصصون</h3>
+   <button class="secondary" id="refreshAgentsButton" type="button">⟳ تحديث</button>
+  </div>
+  <div id="agentList"><p class="task-muted">جاري تحميل الوكلاء...</p></div>
+  <h3>سجل تشغيل الوكلاء</h3>
+  <div id="agentRunList"><p class="task-muted">جاري تحميل السجل...</p></div>
+ </section>
 </main>
 
 <script>
@@ -819,6 +851,7 @@ function taskButton(label, className, action){
 }
 function openTasksPanel(){
  closeDrawer();
+ if(!tasksPanel){hint.textContent="لوحة المهام غير موجودة في هذه النسخة. حدّث ملف index.html.";return;}
  tasksPanel.classList.remove("task-hidden");
  tasksPanel.scrollIntoView({behavior:"smooth",block:"start"});
  loadTasksDashboard();
