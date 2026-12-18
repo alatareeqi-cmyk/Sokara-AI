@@ -123,7 +123,7 @@ const forgetMatch = message.match(
   /^(?:انسي|انسِي|احذفي من ذاكرتك|امسحي من ذاكرتك)\s+(.+)$/i
 );
       const updateMatch = message.match(
-  /^غيّري المعلومة (.+) إلى (.+)$/i
+  /^(?:غيّ?ري)\s+المعلومة\s+(.+?)\s+إلى\s+(.+)$/i
 );
       if (updateMatch) {
   const all = await getAllMemories(env);
