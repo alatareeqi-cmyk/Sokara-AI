@@ -28,11 +28,9 @@ async function getAllMemories(env) {
   return result.results || [];
 }
 
-
+// استخراج المعلومات وحفظ كل نوع بمفتاح ثابت
 function extractMemory(message) {
-  const text = message.trim();
-
-  const commandMatch = text.match(
+  const commandMatch = message.trim().match(
     /^(?:افتكري إن|افتكري ان|احفظي إن|احفظي ان)\s*(.+)$/i
   );
 
@@ -43,7 +41,7 @@ function extractMemory(message) {
   const rules = [
     {
       key: "profile.name",
-      pattern: /^(?:اسمي|اسمي هو)\s+(.+)$/i,
+      pattern: /^(?:اسمي هو|اسمي)\s+(.+)$/i,
       label: "الاسم"
     },
     {
@@ -78,35 +76,6 @@ function extractMemory(message) {
     key: "note." + fact.toLowerCase().replace(/\s+/g, "_"),
     value: fact
   };
-}
-
-  const text = message.trim();
-
-  const colorMatch = text.match(
-    /^(?:افتكري إن|افتكري ان|احفظي إن|احفظي ان)\s*(?:لوني المفضل|اللون المفضل)\s*(?:هو)?\s*(.+)$/i
-  );
-
-  if (colorMatch) {
-    return {
-      key: "profile.favorite_color",
-      value: "اللون المفضل: " + colorMatch[1].trim()
-    };
-  }
-
-  const generalMatch = text.match(
-    /^(?:افتكري إن|افتكري ان|احفظي إن|احفظي ان)\s*(.+)$/i
-  );
-
-  if (generalMatch) {
-    const value = generalMatch[1].trim();
-
-    return {
-      key: "note." + value.toLowerCase().replace(/\s+/g, "_"),
-      value
-    };
-  }
-
-  return null;
 }
 
 function json(data, status = 200) {
@@ -268,7 +237,8 @@ export default {
           const target = forgetMatch[1].trim();
 
           const found = all.find(item =>
-            item.memory_value.includes(target)
+            item.memory_value.includes(target) ||
+            item.memory_key === target
           );
 
           if (found) {
@@ -287,7 +257,7 @@ export default {
           const memory = extractMemory(message);
 
           if (memory) {
-            // إزالة السجلات القديمة الخاصة باللون فقط
+            // إزالة سجلات الألوان القديمة غير المنظمة
             if (memory.key === "profile.favorite_color") {
               await env.DB.prepare(`
                 DELETE FROM memories
@@ -306,11 +276,11 @@ export default {
             );
 
             reply =
-              "حاضر ❤️ حدّثت المعلومة في ذاكرتي: " +
+              "حاضر ❤️ حفظت وحدّثت المعلومة في ذاكرتي: " +
               memory.value;
           } else {
             reply =
-              "قولي المعلومة بالطريقة دي: افتكري إن لوني المفضل أزرق.";
+              "قولي المعلومة بالطريقة دي: افتكري إن اسمي معاذ.";
           }
 
         } else {
@@ -429,7 +399,7 @@ export default {
       }
     }
 
-    // عرض ملفات الموقع
+    // ملفات الموقع
     if (env.ASSETS) {
       return env.ASSETS.fetch(request);
     }
