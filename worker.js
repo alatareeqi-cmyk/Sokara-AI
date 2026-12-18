@@ -114,7 +114,18 @@ export default {
 
       const conversationId =
         String(body.conversationId || crypto.randomUUID());
+const recentMessages = await env.DB.prepare(`
+  SELECT role, content
+  FROM messages
+  WHERE conversation_id = ?
+  ORDER BY id DESC
+  LIMIT 6
+`).bind(conversationId).all();
 
+const contextMessages = (recentMessages.results || []).reverse();
+const lastUserMessage = [...contextMessages]
+  .reverse()
+  .find(item => item.role === "user");
      let reply = "";
 const rememberMatch = message.match(
   /^(?:افتكري إن|افتكري ان|احفظي إن|احفظي ان)\s*(.+)$/i
