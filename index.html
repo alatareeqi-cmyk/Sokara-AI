@@ -10,8 +10,7 @@
 *{box-sizing:border-box}
 body{
  margin:0;background:radial-gradient(ellipse at 50% 35%,#193719,#071007 75%);
- color:#f5f8ed;font-family:Tahoma,Arial,sans-serif;
- min-height:100vh
+ color:#f5f8ed;font-family:Tahoma,Arial,sans-serif;min-height:100vh
 }
 header{
  display:flex;align-items:center;justify-content:space-between;
@@ -21,51 +20,37 @@ header{
 .brand span{color:#a7e34b}
 .brand small{display:block;color:#a8bb91;font-size:11px;margin-top:4px}
 .status{font-size:11px;color:#b9e77b}
-main{
- width:100%;max-width:650px;margin:auto;padding:15px 18px 35px;
- text-align:center
-}
+main{width:100%;max-width:650px;margin:auto;padding:15px 18px 35px;text-align:center}
 h1{font-size:28px;margin:12px 0 7px}
 .intro{color:#bdcbb0;font-size:14px}
 .avatar-wrap{
  position:relative;width:min(88vw,390px);height:min(88vw,390px);
- max-height:390px;margin:18px auto 12px;
- border-radius:50%;overflow:hidden;
- box-shadow:0 0 35px #70d51c55,0 0 90px #4eaa1740;
- border:2px solid #8fcf47
+ max-height:390px;margin:18px auto 12px;border-radius:50%;overflow:hidden;
+ box-shadow:0 0 35px #70d51c55,0 0 90px #4eaa1740;border:2px solid #8fcf47
 }
 .avatar-wrap img{
  width:100%;height:100%;object-fit:cover;object-position:center 35%;
  animation:idle 4s ease-in-out infinite
 }
-@keyframes idle{
- 0%,100%{transform:scale(1)}
- 50%{transform:scale(1.025)}
-}
+@keyframes idle{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
 .avatar-wrap.talking{
  box-shadow:0 0 45px #a5ff28,0 0 110px #54d81a88;
  animation:glow .45s infinite alternate
 }
 @keyframes glow{to{filter:brightness(1.13)}}
-.wave{
- display:flex;align-items:center;justify-content:center;
- gap:5px;height:34px;margin:8px auto
-}
-.wave i{
- display:block;width:4px;height:8px;border-radius:5px;
- background:#a6ed42
-}
+.wave{display:flex;align-items:center;justify-content:center;gap:5px;height:34px;margin:8px auto}
+.wave i{display:block;width:4px;height:8px;border-radius:5px;background:#a6ed42}
 .talking .wave i{animation:wave .45s infinite alternate}
 .wave i:nth-child(2n){animation-delay:.12s}
 .wave i:nth-child(3n){animation-delay:.22s}
 @keyframes wave{to{height:29px}}
 .speech{
- background:#172719;border:1px solid #668b3b;
- border-radius:19px;padding:18px 14px;margin:15px 0;
- box-shadow:0 8px 30px #0005
+ background:#172719;border:1px solid #668b3b;border-radius:19px;
+ padding:18px 14px;margin:15px 0;box-shadow:0 8px 30px #0005;
+ overflow-wrap:anywhere
 }
-#message{font-size:18px;line-height:1.9}
-#hint{display:block;color:#aabb9c;font-size:11px;margin-top:6px}
+#message{font-size:18px;line-height:1.9;white-space:pre-wrap}
+#hint{display:block;color:#aabb9c;font-size:11px;margin-top:6px;overflow-wrap:anywhere}
 .controls{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
 button{
  border:1px solid #668b3b;border-radius:13px;padding:13px 17px;
@@ -74,11 +59,12 @@ button{
 .primary{background:#a8df57;color:#13200b}
 .secondary{background:#1b301b;color:#f5f8ed}
 button:active{transform:scale(.97)}
+button:disabled{opacity:.6;cursor:wait}
 form{display:flex;gap:8px;margin-top:17px}
 input{
  flex:1;min-width:0;padding:14px;border-radius:13px;
- border:1px solid #55733a;background:#172719;
- color:white;font:14px Tahoma;outline:none
+ border:1px solid #55733a;background:#172719;color:white;
+ font:14px Tahoma;outline:none
 }
 .note{font-size:11px;color:#9bac8c;line-height:1.8;margin-top:16px}
 </style>
@@ -123,75 +109,82 @@ input{
  </form>
 
  <div class="note" id="systemNote">
-  الصوت والإملاء يعتمدان على دعم المتصفح.
-  محرك الذكاء الاصطناعي لم يتم ربطه بعد.
+  سُكّرة متصلة بمحرك الذكاء الاصطناعي وذاكرتها الخاصة.
  </div>
 </main>
 
 <script>
-const avatar=document.getElementById('avatar');
-const message=document.getElementById('message');
-const hint=document.getElementById('hint');
+const avatar = document.getElementById('avatar');
+const message = document.getElementById('message');
+const hint = document.getElementById('hint');
 
-function setTalking(value){
- avatar.classList.toggle('talking',value);
+function setTalking(value) {
+  avatar.classList.toggle('talking', value);
 }
 
-function speak(text){
- if(!('speechSynthesis' in window)){
-  hint.textContent='الصوت غير مدعوم في المتصفح.';
-  return;
- }
- speechSynthesis.cancel();
- const voice=new SpeechSynthesisUtterance(text);
- voice.lang='ar-EG';
- voice.rate=.92;
- voice.pitch=1.08;
- voice.onstart=()=>setTalking(true);
- voice.onend=()=>setTalking(false);
- voice.onerror=()=>setTalking(false);
- speechSynthesis.speak(voice);
+function speak(text) {
+  if (!('speechSynthesis' in window)) {
+    hint.textContent = 'الصوت غير مدعوم في المتصفح.';
+    return;
+  }
+
+  speechSynthesis.cancel();
+
+  const voice = new SpeechSynthesisUtterance(text);
+  voice.lang = 'ar-EG';
+  voice.rate = .92;
+  voice.pitch = 1.08;
+  voice.onstart = () => setTalking(true);
+  voice.onend = () => setTalking(false);
+  voice.onerror = () => setTalking(false);
+
+  speechSynthesis.speak(voice);
 }
 
-function speakGreeting(){
- speak('أهلاً بيك، أنا سُكّرة. أقدر أساعدك إزاي؟');
+function speakGreeting() {
+  speak('أهلاً بيك، أنا سُكّرة. أقدر أساعدك إزاي؟');
 }
 
-function stopVoice(){
- if('speechSynthesis' in window)speechSynthesis.cancel();
- setTalking(false);
- hint.textContent='تم إيقاف الصوت.';
+function stopVoice() {
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  setTalking(false);
+  hint.textContent = 'تم إيقاف الصوت.';
 }
 
-function listen(){
- const Recognition=window.SpeechRecognition||
-                   window.webkitSpeechRecognition;
- if(!Recognition){
-  hint.textContent='الإملاء الصوتي غير مدعوم في المتصفح.';
-  return;
- }
- const rec=new Recognition();
- rec.lang='ar-EG';
- rec.interimResults=false;
- rec.onstart=()=>{
-  hint.textContent='سُكّرة بتسمعك... اتكلم دلوقتي';
- };
- rec.onresult=e=>{
-  document.getElementById('question').value=
-    e.results[0][0].transcript;
-  hint.textContent='وصل كلامك، اضغط إرسال.';
- };
- rec.onerror=()=>{
-  hint.textContent='ماقدرتش أسمعك. جرّب تاني.';
- };
- rec.start();
-}
+function listen() {
+  const Recognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
 
+  if (!Recognition) {
+    hint.textContent = 'الإملاء الصوتي غير مدعوم في المتصفح.';
+    return;
+  }
+
+  const rec = new Recognition();
+  rec.lang = 'ar-EG';
+  rec.interimResults = false;
+
+  rec.onstart = () => {
+    hint.textContent = 'سُكّرة بتسمعك... اتكلم دلوقتي';
+  };
+
+  rec.onresult = e => {
+    document.getElementById('question').value =
+      e.results[0][0].transcript;
+    hint.textContent = 'وصل كلامك، اضغط إرسال.';
+  };
+
+  rec.onerror = () => {
+    hint.textContent = 'ماقدرتش أسمعك. جرّب تاني.';
+  };
+
+  rec.start();
+}
 
 const chatForm = document.getElementById('chatForm');
 const questionInput = document.getElementById('question');
 
-chatForm.addEventListener('submit', async (e) => {
+chatForm.addEventListener('submit', async e => {
   e.preventDefault();
 
   const text = questionInput.value.trim();
@@ -200,18 +193,16 @@ chatForm.addEventListener('submit', async (e) => {
   const button = chatForm.querySelector('button');
   button.disabled = true;
 
-  message.textContent = 'لحظة، بسجل رسالتك...';
-  hint.textContent = 'سُكّرة بتستقبل كلامك ❤️';
+  message.textContent = 'لحظة، سُكّرة بتفكر...';
+  hint.textContent = 'جاري الاتصال بالعقل الذكي ❤️';
 
   try {
-    let conversationId =
+    const conversationId =
       localStorage.getItem('sokara_conversation_id');
 
     const response = await fetch('/api/chat', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
+      headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
         message: text,
         conversationId
@@ -221,7 +212,17 @@ chatForm.addEventListener('submit', async (e) => {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || 'حدث خطأ');
+      const details = data.details
+        ? '\nالتفاصيل: ' + data.details
+        : '';
+
+      throw new Error(
+        (data.error || 'حدث خطأ') + details
+      );
+    }
+
+    if (!data.reply) {
+      throw new Error('السيرفر لم يرجع إجابة.');
     }
 
     localStorage.setItem(
@@ -229,18 +230,17 @@ chatForm.addEventListener('submit', async (e) => {
       data.conversationId
     );
 
-message.textContent = data.reply;
+    message.textContent = data.reply;
     hint.textContent = 'سُكّرة ردّت عليك ❤️';
     questionInput.value = '';
 
   } catch (error) {
     message.textContent = 'حصلت مشكلة في الاتصال';
-    hint.textContent = error.message;
+    hint.textContent = error.message || 'خطأ غير معروف';
   } finally {
     button.disabled = false;
   }
 });
-
 </script>
 </body>
 </html>
