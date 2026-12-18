@@ -192,8 +192,18 @@ if (
 ) {
     reply = "فاكرة إنك قلتلي: " + savedMemory;
   } else {
+  const isFollowUp =
+    /طب ليه|ليه|إزاي|ازاي|وضح|كمل|وبعدين|تقصد إيه|ماذا تقصد/i.test(message);
+
+  if (isFollowUp && lastUserMessage) {
+    reply =
+      "أيوه، فاكرة إننا كنا بنتكلم عن: " +
+      lastUserMessage.content +
+      " ❤️ وضحلي تقصد إيه بالضبط علشان أكمل معاك.";
+  } else {
     reply = sokaraBrain(message);
   }
+}
 }
 
       try {
