@@ -136,7 +136,8 @@ const forgetMatch = message.match(
       const updateMatch = message.match(
   /^(?:غيّ?ري)\s+المعلومة\s+(.+?)\s+إلى\s+(.+)$/i
 );
-      if (updateMatch) {
+      
+if (updateMatch) {
   const all = await getAllMemories(env);
   const oldValue = updateMatch[1].trim();
   const newValue = updateMatch[2].trim();
@@ -146,7 +147,8 @@ const forgetMatch = message.match(
   );
 
   if (found) {
-    const updatedValue = found.memory_value.replace(oldValue, newValue);
+    const updatedValue =
+      found.memory_value.replace(oldValue, newValue);
 
     await env.DB.prepare(`
       UPDATE memories
@@ -158,6 +160,7 @@ const forgetMatch = message.match(
   } else {
     reply = "مش لاقية المعلومة القديمة في ذاكرتي.";
   }
+
 } else if (forgetMatch) {
   const all = await getAllMemories(env);
   const target = forgetMatch[1].trim();
@@ -175,53 +178,56 @@ const forgetMatch = message.match(
   } else {
     reply = "مش لاقية المعلومة دي في ذاكرتي.";
   }
+
 } else if (rememberMatch) {
   const memory = rememberMatch[1].trim();
-const memoryKey = "memory_" + Date.now();
-await saveMemory(env, memoryKey, memory);
+  const memoryKey = "memory_" + Date.now();
+
+  await saveMemory(env, memoryKey, memory);
   reply = "حاضر ❤️ حفظت المعلومة في ذاكرتي: " + memory;
+
 } else {
   const allMemories = await getAllMemories(env);
-const savedMemory = allMemories
-  .map(item => item.memory_value)
-  .join("، ");
-
-if (
-  /فاكر|فاكرة|فاكره|تتذكر|تذكري|ذاكرتك|حفظتي|حفظتِ|ماذا تتذكرين|ايه اللي حفظتيه|إيه اللي حفظتيه/i.test(message)
-  && savedMemory
-) {
-    reply = "فاكرة إنك قلتلي: " + savedMemory;
-  } else {
-  const isFollowUp =
-    /طب ليه|ليه|إزاي|ازاي|وضح|كمل|وبعدين|تقصد إيه|ماذا تقصد/i.test(message);
-
-  if (isFollowUp && lastUserMessage) {
-  const previous = lastUserMessage.content.toLowerCase();
+  const savedMemory = allMemories
+    .map(item => item.memory_value)
+    .join("، ");
 
   if (
-    previous.includes("البرمجة") ||
-    previous.includes("برمجة")
+    /فاكر|فاكرة|فاكره|تتذكر|تذكري|ذاكرتك|حفظتي|حفظتِ|ماذا تتذكرين|ايه اللي حفظتيه|إيه اللي حفظتيه/i.test(message)
+    && savedMemory
   ) {
-    reply =
-      "ابدأ بالأساسيات ❤️ أنصحك تمشي بالترتيب ده:\n" +
-      "1- تعلم HTML لبناء صفحات الويب.\n" +
-      "2- تعلم CSS لتصميم الصفحات.\n" +
-      "3- تعلم JavaScript لإضافة التفاعل.\n" +
-      "4- نفّذ مشروع صغير بنفسك.\n" +
-      "وأنا أقدر أمشي معاك خطوة بخطوة.";
+    reply = "فاكرة إنك قلتلي: " + savedMemory;
+
   } else {
-    reply =
-      "فاكرة إننا كنا بنتكلم عن: " +
-      lastUserMessage.content +
-      "\nقولّي الجزء اللي عايز تكمل فيه، وأنا أساعدك ❤️";
+    const isFollowUp =
+      /طب ليه|ليه|إزاي|ازاي|وضح|كمل|وبعدين|تقصد إيه|ماذا تقصد/i.test(message);
+
+    if (isFollowUp && lastUserMessage) {
+      const previous = lastUserMessage.content.toLowerCase();
+
+      if (
+        previous.includes("البرمجة") ||
+        previous.includes("برمجة")
+      ) {
+        reply =
+          "ابدأ بالأساسيات ❤️ أنصحك تمشي بالترتيب ده:\n" +
+          "1- تعلم HTML لبناء صفحات الويب.\n" +
+          "2- تعلم CSS لتصميم الصفحات.\n" +
+          "3- تعلم JavaScript لإضافة التفاعل.\n" +
+          "4- نفّذ مشروع صغير بنفسك.\n" +
+          "وأنا أقدر أمشي معاك خطوة بخطوة.";
+      } else {
+        reply =
+          "فاكرة إننا كنا بنتكلم عن: " +
+          lastUserMessage.content +
+          "\nقولّي الجزء اللي عايز تكمل فيه، وأنا أساعدك ❤️";
+      }
+    } else {
+      reply = sokaraBrain(message);
+    }
   }
-} else {
-  reply = sokaraBrain(message);
 }
-    reply = sokaraBrain(message);
-  }
-}
-}
+
 
       try {
         await env.DB.batch([
