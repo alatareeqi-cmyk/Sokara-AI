@@ -122,11 +122,16 @@ const rememberMatch = message.match(
 
 if (rememberMatch) {
   const memory = rememberMatch[1].trim();
-  await saveMemory(env, "general", memory);
+const memoryKey = "memory_" + Date.now();
+await saveMemory(env, memoryKey, memory);
   reply = "حاضر ❤️ حفظت المعلومة في ذاكرتي: " + memory;
 } else {
-  const savedMemory = await readMemory(env, "general");
- if (
+  const allMemories = await getAllMemories(env);
+const savedMemory = allMemories
+  .map(item => item.memory_value)
+  .join("، ");
+
+if (
   /فاكر|فاكرة|فاكره|تتذكر|تذكري|ذاكرتك|حفظتي|حفظتِ|ماذا تتذكرين|ايه اللي حفظتيه|إيه اللي حفظتيه/i.test(message)
   && savedMemory
 ) {
