@@ -1,6 +1,5 @@
 
 {
-  "$schema": "https://schema.com/wrangler",
   "name": "sokara-ai",
   "main": "./worker.js",
   "compatibility_date": "2026-12-18",
