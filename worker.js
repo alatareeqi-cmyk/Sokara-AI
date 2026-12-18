@@ -1,6 +1,6 @@
 
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
-const BRAIN_VERSION = "Sokara Brain V3";
+const BRAIN_VERSION = "Sokara Brain V4";
 
 const SYSTEM_PROMPT = `
 أنت سُكّرة، مساعدة ذكاء اصطناعي شخصية تتحدث العربية المصرية.
@@ -20,26 +20,20 @@ const SYSTEM_PROMPT = `
 function json(data, status = 200) {
   return Response.json(data, {
     status,
-    headers: {
-      "Cache-Control": "no-store"
-    }
+    headers: { "Cache-Control": "no-store" }
   });
 }
 
 function normalizeText(value) {
   if (typeof value === "string") return value;
-
   if (Array.isArray(value)) {
-    return value.map(item => {
-      if (typeof item === "string") return item;
-      return item?.text || item?.content || "";
-    }).join("\n");
+    return value.map(item =>
+      typeof item === "string" ? item : item?.text || item?.content || ""
+    ).join("\n");
   }
-
   if (value && typeof value === "object") {
     return value.text || value.content || "";
   }
-
   return "";
 }
 
@@ -64,7 +58,6 @@ async function getAllMemories(env) {
     ORDER BY updated_at DESC
     LIMIT 100
   `).all();
-
   return result.results || [];
 }
 
@@ -82,11 +75,9 @@ function extractMemory(message) {
   const match = message.match(
     /^(?:افتكري إن|افتكري ان|احفظي إن|احفظي ان)\s*(.+)$/i
   );
-
   if (!match) return null;
 
   const fact = match[1].trim();
-
   const rules = [
     {
       key: "profile.name",
@@ -117,7 +108,6 @@ function extractMemory(message) {
 
   for (const rule of rules) {
     const found = fact.match(rule.pattern);
-
     if (found) {
       return {
         key: rule.key,
@@ -149,48 +139,58 @@ async function getConversationHistory(env, conversationId) {
 }
 
 async function getPreviousConversationContext(env, conversationId) {
-  const result = await env.DB.prepare(`
-    SELECT conversation_id, role, content, created_at
+  const conversations = await env.DB.prepare(`
+    SELECT conversation_id, MAX(id) AS last_id
     FROM messages
     WHERE conversation_id != ?
-    ORDER BY id DESC
-    LIMIT 12
+    GROUP BY conversation_id
+    ORDER BY last_id DESC
+    LIMIT 3
   `).bind(conversationId).all();
 
-  const messages = (result.results || []).reverse();
+  const ids = (conversations.results || []).map(
+    row => row.conversation_id
+  );
 
-  if (!messages.length) {
-    return "لا توجد محادثات سابقة متاحة.";
+  if (!ids.length) return "لا توجد محادثات سابقة متاحة.";
+
+  const sections = [];
+
+  for (const id of ids) {
+    const result = await env.DB.prepare(`
+      SELECT role, content, created_at
+      FROM messages
+      WHERE conversation_id = ?
+      ORDER BY id DESC
+      LIMIT 10
+    `).bind(id).all();
+
+    const messages = (result.results || []).reverse();
+    if (!messages.length) continue;
+
+    sections.push(
+      "محادثة سابقة:\n" +
+      messages.map(item =>
+        (item.role === "user" ? "المستخدم" : "سُكّرة") +
+        ": " + item.content
+      ).join("\n")
+    );
   }
 
-  return messages.map(item => {
-    const speaker = item.role === "user"
-      ? "المستخدم"
-      : "سُكّرة";
-
-    return speaker + ": " + item.content;
-  }).join("\n");
+  return sections.join("\n\n") || "لا توجد محادثات سابقة متاحة.";
 }
 
 // ================================
 // تشغيل نموذج الذكاء الاصطناعي
 // ================================
 
-async function getAIReply(
-  env,
-  message,
-  history,
-  memories,
-  previousContext
-) {
+async function getAIReply(env, message, history, memories, previousContext) {
   if (!env.AI) {
     throw new Error("Workers AI binding AI is missing");
   }
 
   const memoryText = memories.length
-    ? memories.map(item =>
-        "- " + item.memory_value
-      ).join("\n")
+    ? memories.map(item => "- " + item.memory_value).join("\n")
     : "لا توجد معلومات محفوظة.";
 
   const systemContent =
@@ -202,49 +202,32 @@ async function getAIReply(
     "\n\nاستخدمي هذه المعلومات عند ارتباطها بالسؤال الحالي، ولا تعتبري كل محادثة قديمة موضوعاً للسؤال الحالي.";
 
   const messages = [
-    {
-      role: "system",
-      content: systemContent
-    },
+    { role: "system", content: systemContent },
     ...history.map(item => ({
       role: item.role,
       content: item.content
     })),
-    {
-      role: "user",
-      content: message
-    }
+    { role: "user", content: message }
   ];
 
   const result = await env.AI.run(MODEL, {
     messages,
     max_tokens: 1200,
     temperature: 0.7,
-    chat_template_kwargs: {
-      enable_thinking: false
-    }
+    chat_template_kwargs: { enable_thinking: false }
   });
 
   let answer = "";
 
   if (result?.choices?.length) {
-    answer = normalizeText(
-      result.choices[0]?.message?.content
-    );
+    answer = normalizeText(result.choices[0]?.message?.content);
   }
-
-  if (!answer) {
-    answer = normalizeText(result?.response);
-  }
-
-  if (!answer) {
-    answer = normalizeText(result?.output_text);
-  }
+  if (!answer) answer = normalizeText(result?.response);
+  if (!answer) answer = normalizeText(result?.output_text);
 
   if (!answer.trim()) {
     throw new Error(
-      "AI returned no text: " +
-      JSON.stringify(result).slice(0, 1800)
+      "AI returned no text: " + JSON.stringify(result).slice(0, 1800)
     );
   }
 
@@ -255,29 +238,22 @@ async function getAIReply(
 // حفظ الرسائل
 // ================================
 
-async function saveConversation(
-  env,
-  conversationId,
-  userMessage,
-  assistantMessage
-) {
+async function saveConversation(env, conversationId, userMessage, assistantMessage) {
   await env.DB.batch([
     env.DB.prepare(`
-      INSERT INTO messages
-      (conversation_id, role, content)
+      INSERT INTO messages (conversation_id, role, content)
       VALUES (?, 'user', ?)
     `).bind(conversationId, userMessage),
 
     env.DB.prepare(`
-      INSERT INTO messages
-      (conversation_id, role, content)
+      INSERT INTO messages (conversation_id, role, content)
       VALUES (?, 'assistant', ?)
     `).bind(conversationId, assistantMessage)
   ]);
 }
 
 // ================================
-// معالجة أوامر الذاكرة
+// أوامر الذاكرة
 // ================================
 
 async function handleMemoryCommand(env, message) {
@@ -287,7 +263,6 @@ async function handleMemoryCommand(env, message) {
 
   if (rememberMatch) {
     const memory = extractMemory(message);
-
     if (!memory) {
       return {
         handled: true,
@@ -295,64 +270,41 @@ async function handleMemoryCommand(env, message) {
       };
     }
 
-    await saveMemory(
-      env,
-      memory.key,
-      memory.value
-    );
-
+    await saveMemory(env, memory.key, memory.value);
     return {
       handled: true,
-      reply: "حاضر ❤️ حفظت المعلومة في ذاكرتي:\n" +
-        memory.value
+      reply: "حاضر ❤️ حفظت المعلومة في ذاكرتي:\n" + memory.value
     };
   }
 
-  // عرض الذاكرة
-  if (
-    /^(?:فاكرة إيه|فاكرة ايه|إيه اللي فاكره|ايه اللي فاكره|ماذا تتذكرين|اعرضي ذاكرتك|اعرضي المعلومات المحفوظة|إيه اللي حفظتيه|ايه اللي حفظتيه)\s*[؟?]*$/i.test(message)
-  ) {
+  if (/^(?:فاكرة إيه|فاكرة ايه|إيه اللي فاكره|ايه اللي فاكره|ماذا تتذكرين|اعرضي ذاكرتك|اعرضي المعلومات المحفوظة|إيه اللي حفظتيه|ايه اللي حفظتيه)\s*[؟?]*$/i.test(message)) {
     const memories = await getAllMemories(env);
-
     return {
       handled: true,
       reply: memories.length
         ? "دي المعلومات اللي فاكرها عنك ❤️\n\n" +
-          memories.map(item =>
-            "• " + item.memory_value
-          ).join("\n")
+          memories.map(item => "• " + item.memory_value).join("\n")
         : "لسه مفيش معلومات محفوظة في ذاكرتي."
     };
   }
 
-  // حذف معلومة
   const forgetMatch = message.match(
     /^(?:انسي|انسِي|احذفي من ذاكرتك|امسحي من ذاكرتك)\s+(.+)$/i
   );
 
   if (forgetMatch) {
-    const target = forgetMatch[1].trim();
-    const found = await findMemory(env, target);
-
+    const found = await findMemory(env, forgetMatch[1].trim());
     if (!found) {
-      return {
-        handled: true,
-        reply: "مش لاقية المعلومة دي في ذاكرتي."
-      };
+      return { handled: true, reply: "مش لاقية المعلومة دي في ذاكرتي." };
     }
 
-    await env.DB.prepare(`
-      DELETE FROM memories
-      WHERE memory_key = ?
-    `).bind(found.memory_key).run();
+    await env.DB.prepare(
+      "DELETE FROM memories WHERE memory_key = ?"
+    ).bind(found.memory_key).run();
 
-    return {
-      handled: true,
-      reply: "حاضر ❤️ حذفت المعلومة من ذاكرتي."
-    };
+    return { handled: true, reply: "حاضر ❤️ حذفت المعلومة من ذاكرتي." };
   }
 
-  // تعديل معلومة
   const updateMatch = message.match(
     /^(?:غيّ?ري|عدّلي|عدلي)\s+المعلومة\s+(.+?)\s+إلى\s+(.+)$/i
   );
@@ -360,14 +312,10 @@ async function handleMemoryCommand(env, message) {
   if (updateMatch) {
     const oldValue = updateMatch[1].trim();
     const newValue = updateMatch[2].trim();
-
     const found = await findMemory(env, oldValue);
 
     if (!found) {
-      return {
-        handled: true,
-        reply: "مش لاقية المعلومة القديمة في ذاكرتي."
-      };
+      return { handled: true, reply: "مش لاقية المعلومة القديمة في ذاكرتي." };
     }
 
     let updatedValue;
@@ -381,37 +329,24 @@ async function handleMemoryCommand(env, message) {
         "profile.work": "العمل"
       };
 
-      updatedValue =
-        (labels[found.memory_key] || "المعلومة") +
-        ": " + newValue;
+      updatedValue = (labels[found.memory_key] || "المعلومة") + ": " + newValue;
     } else {
-      updatedValue = found.memory_value.replace(
-        oldValue,
-        newValue
-      );
+      updatedValue = found.memory_value.replace(oldValue, newValue);
     }
 
     await env.DB.prepare(`
       UPDATE memories
-      SET memory_value = ?,
-          updated_at = datetime('now')
+      SET memory_value = ?, updated_at = datetime('now')
       WHERE memory_key = ?
-    `).bind(
-      updatedValue,
-      found.memory_key
-    ).run();
+    `).bind(updatedValue, found.memory_key).run();
 
     return {
       handled: true,
-      reply: "حاضر ❤️ عدّلت المعلومة في ذاكرتي:\n" +
-        updatedValue
+      reply: "حاضر ❤️ عدّلت المعلومة في ذاكرتي:\n" + updatedValue
     };
   }
 
-  return {
-    handled: false,
-    reply: ""
-  };
+  return { handled: false, reply: "" };
 }
 
 // ================================
@@ -422,11 +357,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // فحص النظام
-    if (
-      request.method === "GET" &&
-      url.pathname === "/api/health"
-    ) {
+    if (request.method === "GET" && url.pathname === "/api/health") {
       return json({
         app: "Sokara AI",
         status: "online",
@@ -439,38 +370,27 @@ export default {
           longTermMemory: true,
           conversationHistory: true,
           crossConversationContext: true,
-          memoryManagement: true
+          memoryManagement: true,
+          conversationLibrary: true,
+          individualMemoryDeletion: true
         }
       });
     }
 
-    // المحادثة
-    if (
-      request.method === "POST" &&
-      url.pathname === "/api/chat"
-    ) {
-      if (!env.DB) {
-        return json({
-          error: "Database not connected"
-        }, 503);
-      }
+    // إرسال رسالة
+    if (request.method === "POST" && url.pathname === "/api/chat") {
+      if (!env.DB) return json({ error: "Database not connected" }, 503);
 
       let body;
-
       try {
         body = await request.json();
       } catch {
-        return json({
-          error: "Invalid JSON"
-        }, 400);
+        return json({ error: "Invalid JSON" }, 400);
       }
 
       const message = String(body.message || "").trim();
-
       if (!message || message.length > 4000) {
-        return json({
-          error: "Invalid message"
-        }, 400);
+        return json({ error: "Invalid message" }, 400);
       }
 
       const conversationId = String(
@@ -478,56 +398,29 @@ export default {
       );
 
       if (conversationId.length > 100) {
-        return json({
-          error: "Invalid conversationId"
-        }, 400);
+        return json({ error: "Invalid conversationId" }, 400);
       }
 
       try {
-        // قراءة سياق المحادثة الحالية
-        const history = await getConversationHistory(
-          env,
-          conversationId
-        );
-
-        // أوامر الذاكرة
-        const memoryResult = await handleMemoryCommand(
-          env,
-          message
-        );
+        const history = await getConversationHistory(env, conversationId);
+        const memoryResult = await handleMemoryCommand(env, message);
 
         let reply;
 
         if (memoryResult.handled) {
           reply = memoryResult.reply;
         } else {
-          // تحميل الذاكرة والمحادثات السابقة
-          const [memories, previousContext] =
-            await Promise.all([
-              getAllMemories(env),
-              getPreviousConversationContext(
-                env,
-                conversationId
-              )
-            ]);
+          const [memories, previousContext] = await Promise.all([
+            getAllMemories(env),
+            getPreviousConversationContext(env, conversationId)
+          ]);
 
-          // تشغيل الذكاء الاصطناعي
           reply = await getAIReply(
-            env,
-            message,
-            history,
-            memories,
-            previousContext
+            env, message, history, memories, previousContext
           );
         }
 
-        // تخزين المحادثة
-        await saveConversation(
-          env,
-          conversationId,
-          message,
-          reply
-        );
+        await saveConversation(env, conversationId, message, reply);
 
         return json({
           success: true,
@@ -536,7 +429,6 @@ export default {
           brainReady: true,
           brainType: BRAIN_VERSION
         });
-
       } catch (error) {
         return json({
           error: "Brain error",
@@ -546,23 +438,12 @@ export default {
     }
 
     // سجل محادثة محددة
-    if (
-      request.method === "GET" &&
-      url.pathname === "/api/history"
-    ) {
-      if (!env.DB) {
-        return json({
-          error: "Database not connected"
-        }, 503);
-      }
+    if (request.method === "GET" && url.pathname === "/api/history") {
+      if (!env.DB) return json({ error: "Database not connected" }, 503);
 
-      const conversationId =
-        url.searchParams.get("conversationId");
-
+      const conversationId = url.searchParams.get("conversationId");
       if (!conversationId) {
-        return json({
-          error: "conversationId required"
-        }, 400);
+        return json({ error: "conversationId required" }, 400);
       }
 
       try {
@@ -578,7 +459,6 @@ export default {
           conversationId,
           messages: result.results || []
         });
-
       } catch (error) {
         return json({
           error: "Could not load history",
@@ -588,19 +468,11 @@ export default {
     }
 
     // عرض الذاكرة
-    if (
-      request.method === "GET" &&
-      url.pathname === "/api/memories"
-    ) {
-      if (!env.DB) {
-        return json({
-          error: "Database not connected"
-        }, 503);
-      }
+    if (request.method === "GET" && url.pathname === "/api/memories") {
+      if (!env.DB) return json({ error: "Database not connected" }, 503);
 
       try {
         const memories = await getAllMemories(env);
-
         return json({
           success: true,
           count: memories.length,
@@ -614,45 +486,114 @@ export default {
       }
     }
 
-    // حذف كل الذاكرة بطلب صريح
-    if (
-      request.method === "POST" &&
-      url.pathname === "/api/memories/clear"
-    ) {
-      if (!env.DB) {
-        return json({
-          error: "Database not connected"
-        }, 503);
-      }
+    // حذف معلومة واحدة
+    const memoryDeleteMatch = url.pathname.match(/^\/api\/memories\/([^/]+)$/);
+    if (request.method === "DELETE" && memoryDeleteMatch) {
+      if (!env.DB) return json({ error: "Database not connected" }, 503);
 
-      let body;
-
+      const memoryKey = decodeURIComponent(memoryDeleteMatch[1]);
       try {
-        body = await request.json();
-      } catch {
-        return json({
-          error: "Invalid JSON"
-        }, 400);
-      }
-
-      if (body.confirm !== "DELETE_ALL_MEMORIES") {
-        return json({
-          error: "Confirmation required"
-        }, 400);
-      }
-
-      try {
-        await env.DB.prepare(
-          "DELETE FROM memories"
-        ).run();
+        const result = await env.DB.prepare(
+          "DELETE FROM memories WHERE memory_key = ?"
+        ).bind(memoryKey).run();
 
         return json({
           success: true,
-          message: "All memories deleted"
+          deleted: result.meta?.changes || 0
         });
       } catch (error) {
         return json({
+          error: "Could not delete memory",
+          details: error.message
+        }, 500);
+      }
+    }
+
+    // حذف كل الذاكرة بتأكيد صريح
+    if (request.method === "POST" && url.pathname === "/api/memories/clear") {
+      if (!env.DB) return json({ error: "Database not connected" }, 503);
+
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: "Invalid JSON" }, 400);
+      }
+
+      if (body.confirm !== "DELETE_ALL_MEMORIES") {
+        return json({ error: "Confirmation required" }, 400);
+      }
+
+      try {
+        await env.DB.prepare("DELETE FROM memories").run();
+        return json({ success: true, message: "All memories deleted" });
+      } catch (error) {
+        return json({
           error: "Could not clear memories",
+          details: error.message
+        }, 500);
+      }
+    }
+
+    // قائمة المحادثات
+    if (request.method === "GET" && url.pathname === "/api/conversations") {
+      if (!env.DB) return json({ error: "Database not connected" }, 503);
+
+      try {
+        const result = await env.DB.prepare(`
+          SELECT
+            conversation_id,
+            MIN(CASE WHEN role = 'user' THEN content END) AS title,
+            (
+              SELECT m2.content
+              FROM messages m2
+              WHERE m2.conversation_id = messages.conversation_id
+              ORDER BY m2.id DESC
+              LIMIT 1
+            ) AS last_message,
+            COUNT(*) AS message_count,
+            MAX(created_at) AS updated_at,
+            MAX(id) AS last_id
+          FROM messages
+          GROUP BY conversation_id
+          ORDER BY last_id DESC
+          LIMIT 50
+        `).all();
+
+        return json({
+          success: true,
+          conversations: result.results || []
+        });
+      } catch (error) {
+        return json({
+          error: "Could not load conversations",
+          details: error.message
+        }, 500);
+      }
+    }
+
+    // حذف محادثة واحدة
+    const conversationDeleteMatch = url.pathname.match(
+      /^\/api\/conversations\/([^/]+)$/
+    );
+
+    if (request.method === "DELETE" && conversationDeleteMatch) {
+      if (!env.DB) return json({ error: "Database not connected" }, 503);
+
+      const conversationId = decodeURIComponent(conversationDeleteMatch[1]);
+
+      try {
+        const result = await env.DB.prepare(
+          "DELETE FROM messages WHERE conversation_id = ?"
+        ).bind(conversationId).run();
+
+        return json({
+          success: true,
+          deleted: result.meta?.changes || 0
+        });
+      } catch (error) {
+        return json({
+          error: "Could not delete conversation",
           details: error.message
         }, 500);
       }
@@ -663,8 +604,6 @@ export default {
       return env.ASSETS.fetch(request);
     }
 
-    return json({
-      error: "Assets binding missing"
-    }, 500);
+    return json({ error: "Assets binding missing" }, 500);
   }
 };
