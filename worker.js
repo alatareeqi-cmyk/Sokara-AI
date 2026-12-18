@@ -6,10 +6,9 @@ const SYSTEM_PROMPT = `
 تحدثي بشكل طبيعي وودود وذكي.
 استخدمي المعلومات الموجودة في الذاكرة عند الحاجة.
 لا تخترعي معلومات شخصية عن المستخدم.
-إذا لم تعرفي الإجابة فقولي ذلك بوضوح.
 اربطي الأسئلة المتتابعة بسياق المحادثة.
-قدمي إجابات مفيدة ومنظمة دون إطالة غير ضرورية.
-أنت مشروع ذكاء اصطناعي مستقل قيد التطوير.
+قدمي إجابات مفيدة ومنظمة.
+إذا لم تعرفي الإجابة فقولي ذلك بوضوح.
 لا تدّعي تنفيذ أي إجراء لم تنفذيه فعلاً.
 `;
 
@@ -90,6 +89,7 @@ function extractMemory(message) {
   };
 }
 
+// تشغيل عقل سُكّرة V2
 async function getAIReply(env, message, history, memories) {
   if (!env.AI) {
     throw new Error("Workers AI binding AI is missing");
@@ -97,13 +97,12 @@ async function getAIReply(env, message, history, memories) {
 
   const memoryText = memories.length
     ? memories.map(m => "- " + m.memory_value).join("\n")
-    : "لا توجد معلومات محفوظة حتى الآن.";
+    : "لا توجد معلومات محفوظة.";
 
   const messages = [
     {
       role: "system",
-      content:
-        SYSTEM_PROMPT +
+      content: SYSTEM_PROMPT +
         "\n\nذاكرة المستخدم:\n" + memoryText
     },
     ...history.map(item => ({
@@ -118,21 +117,46 @@ async function getAIReply(env, message, history, memories) {
 
   const result = await env.AI.run(MODEL, {
     messages,
-    max_tokens: 1000,
-    temperature: 0.7
+    max_completion_tokens: 1000,
+    temperature: 0.7,
+    chat_template_kwargs: {
+      enable_thinking: false
+    }
   });
 
-  if (!result || !result.response) {
-    throw new Error("AI returned an empty response");
+  // قراءة صيغة Gemma 4 الحديثة
+  let answer =
+    result?.choices?.[0]?.message?.content;
+
+  // دعم الصيغة القديمة احتياطياً
+  if (!answer) {
+    answer = result?.response;
   }
 
-  return result.response.trim();
+  // التعامل مع المحتوى النصي متعدد الأجزاء
+  if (Array.isArray(answer)) {
+    answer = answer
+      .map(part => typeof part === "string"
+        ? part
+        : part.text || "")
+      .join("\n");
+  }
+
+  if (typeof answer !== "string" || !answer.trim()) {
+    throw new Error(
+      "AI returned no text. Raw result: " +
+      JSON.stringify(result).slice(0, 1500)
+    );
+  }
+
+  return answer.trim();
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // فحص النظام
     if (
       request.method === "GET" &&
       url.pathname === "/api/health"
@@ -148,12 +172,15 @@ export default {
       });
     }
 
+    // المحادثة
     if (
       request.method === "POST" &&
       url.pathname === "/api/chat"
     ) {
       if (!env.DB) {
-        return json({ error: "Database not connected" }, 503);
+        return json({
+          error: "Database not connected"
+        }, 503);
       }
 
       let body;
@@ -161,13 +188,17 @@ export default {
       try {
         body = await request.json();
       } catch {
-        return json({ error: "Invalid JSON" }, 400);
+        return json({
+          error: "Invalid JSON"
+        }, 400);
       }
 
       const message = String(body.message || "").trim();
 
       if (!message || message.length > 4000) {
-        return json({ error: "Invalid message" }, 400);
+        return json({
+          error: "Invalid message"
+        }, 400);
       }
 
       const conversationId = String(
@@ -183,7 +214,8 @@ export default {
           LIMIT 12
         `).bind(conversationId).all();
 
-        const history = (recent.results || []).reverse();
+        const history =
+          (recent.results || []).reverse();
 
         let reply = "";
         let memoryAction = false;
@@ -208,9 +240,14 @@ export default {
               `).bind(memory.key).run();
             }
 
-            await saveMemory(env, memory.key, memory.value);
+            await saveMemory(
+              env,
+              memory.key,
+              memory.value
+            );
 
-            reply = "حاضر ❤️ حفظت المعلومة في ذاكرتي: " +
+            reply =
+              "حاضر ❤️ حفظت المعلومة في ذاكرتي: " +
               memory.value;
 
             memoryAction = true;
@@ -224,12 +261,10 @@ export default {
         ) {
           const memories = await getAllMemories(env);
 
-          if (memories.length) {
-            reply = "فاكرة المعلومات دي عنك ❤️\n" +
-              memories.map(m => "• " + m.memory_value).join("\n");
-          } else {
-            reply = "لسه مفيش معلومات محفوظة في ذاكرتي.";
-          }
+          reply = memories.length
+            ? "فاكرة المعلومات دي عنك ❤️\n" +
+              memories.map(m => "• " + m.memory_value).join("\n")
+            : "لسه مفيش معلومات محفوظة في ذاكرتي.";
 
           memoryAction = true;
         }
@@ -250,7 +285,8 @@ export default {
 
           if (found) {
             await env.DB.prepare(`
-              DELETE FROM memories WHERE memory_key = ?
+              DELETE FROM memories
+              WHERE memory_key = ?
             `).bind(found.memory_key).run();
 
             reply = "حاضر ❤️ حذفت المعلومة من ذاكرتي.";
@@ -281,9 +317,13 @@ export default {
 
             await env.DB.prepare(`
               UPDATE memories
-              SET memory_value = ?, updated_at = datetime('now')
+              SET memory_value = ?,
+                  updated_at = datetime('now')
               WHERE memory_key = ?
-            `).bind(updatedValue, found.memory_key).run();
+            `).bind(
+              updatedValue,
+              found.memory_key
+            ).run();
 
             reply = "حاضر ❤️ عدّلت المعلومة في ذاكرتي.";
           } else {
@@ -293,7 +333,7 @@ export default {
           memoryAction = true;
         }
 
-        // تشغيل العقل الذكي
+        // تشغيل الذكاء الاصطناعي
         if (!memoryAction) {
           const memories = await getAllMemories(env);
 
@@ -336,19 +376,24 @@ export default {
       }
     }
 
+    // سجل المحادثات
     if (
       request.method === "GET" &&
       url.pathname === "/api/history"
     ) {
       if (!env.DB) {
-        return json({ error: "Database not connected" }, 503);
+        return json({
+          error: "Database not connected"
+        }, 503);
       }
 
       const conversationId =
         url.searchParams.get("conversationId");
 
       if (!conversationId) {
-        return json({ error: "conversationId required" }, 400);
+        return json({
+          error: "conversationId required"
+        }, 400);
       }
 
       try {
@@ -364,14 +409,19 @@ export default {
           messages: result.results || []
         });
       } catch {
-        return json({ error: "Could not load history" }, 500);
+        return json({
+          error: "Could not load history"
+        }, 500);
       }
     }
 
+    // ملفات الواجهة
     if (env.ASSETS) {
       return env.ASSETS.fetch(request);
     }
 
-    return json({ error: "Assets binding missing" }, 500);
+    return json({
+      error: "Assets binding missing"
+    }, 500);
   }
 };
