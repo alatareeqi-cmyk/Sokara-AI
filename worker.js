@@ -1,26 +1,79 @@
 
+function json(data, status = 200) {
+  return Response.json(data, {
+    status,
+    headers: {
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
+// أول عقل تجريبي لسُكّرة
+function sokaraBrain(message) {
+  const text = message.toLowerCase().trim();
+
+  if (/^(السلام عليكم|سلام عليكم)/.test(text)) {
+    return "وعليكم السلام ورحمة الله ❤️ نورتني! عامل إيه؟";
+  }
+
+  if (/^(اهلا|أهلا|مرحبا|هاي|hello|hi)/.test(text)) {
+    return "أهلاً بيك يا صديقي ❤️ أنا سُكّرة، موجودة علشان أساعدك.";
+  }
+
+  if (text.includes("اسمك")) {
+    return "أنا سُكّرة، مساعدتك الذكية الخاصة. 🤖";
+  }
+
+  if (text.includes("عاملة ايه") ||
+      text.includes("عامله ايه") ||
+      text.includes("ازيك")) {
+    return "أنا بخير طول ما أنت بخير ❤️ إنت أخبارك إيه؟";
+  }
+
+  if (text.includes("مين") && text.includes("انتي")) {
+    return "أنا سُكّرة AI، مشروع ذكاء اصطناعي بنبنيه ونطوره مع بعض.";
+  }
+
+  if (text.includes("شكرا") || text.includes("شكراً")) {
+    return "العفو ❤️ أنا هنا لمساعدتك في أي وقت.";
+  }
+
+  if (text.includes("ساعديني") || text.includes("مساعدة")) {
+    return "أكيد! احكيلي محتاج مساعدة في إيه، وهنفكر فيها مع بعض.";
+  }
+
+  if (text.includes("باي") || text.includes("مع السلامة")) {
+    return "مع السلامة ❤️ هستناك لما ترجع.";
+  }
+
+  return "فهمت إنك بتقول: " + message +
+    "\nلسه بتعلم أفهم الأسئلة بشكل أوسع. احكيلي أكتر علشان أقدر أساعدك.";
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    const json = (data, status = 200) =>
-      Response.json(data, { status });
-
-    if (url.pathname === "/api/health" && request.method === "GET") {
+    if (request.method === "GET" &&
+        url.pathname === "/api/health") {
       return json({
         app: "Sokara AI",
         status: "online",
         database: Boolean(env.DB),
-        brainReady: false
+        brainReady: true,
+        brainType: "starter-rule-engine"
       });
     }
 
-    if (url.pathname === "/api/chat" && request.method === "POST") {
+    if (request.method === "POST" &&
+        url.pathname === "/api/chat") {
+
       if (!env.DB) {
         return json({ error: "Database not connected" }, 503);
       }
 
       let body;
+
       try {
         body = await request.json();
       } catch {
@@ -30,41 +83,56 @@ export default {
       const message = String(body.message || "").trim();
 
       if (!message || message.length > 4000) {
-        return json({ error: "Message is required (max 4000 characters)" }, 400);
+        return json({ error: "Invalid message" }, 400);
       }
 
       const conversationId =
         String(body.conversationId || crypto.randomUUID());
 
+      const reply = sokaraBrain(message);
+
       try {
-        await env.DB.prepare(`
-          INSERT INTO messages
-          (conversation_id, role, content)
-          VALUES (?, 'user', ?)
-        `).bind(conversationId, message).run();
+        await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO messages
+            (conversation_id, role, content)
+            VALUES (?, 'user', ?)
+          `).bind(conversationId, message),
+
+          env.DB.prepare(`
+            INSERT INTO messages
+            (conversation_id, role, content)
+            VALUES (?, 'assistant', ?)
+          `).bind(conversationId, reply)
+        ]);
 
         return json({
           success: true,
           conversationId,
-          received: true,
-          brainReady: false,
-          reply: null,
-          message: "تم حفظ رسالتك. محرك الذكاء الاصطناعي لم يُربط بعد."
+          reply,
+          brainReady: true
         });
-      } catch {
-        return json({ error: "Could not save message" }, 500);
+
+      } catch (error) {
+        return json({
+          error: "Database error",
+          details: error.message
+        }, 500);
       }
     }
 
-    if (url.pathname === "/api/history" && request.method === "GET") {
+    if (request.method === "GET" &&
+        url.pathname === "/api/history") {
+
       if (!env.DB) {
         return json({ error: "Database not connected" }, 503);
       }
 
-      const conversationId = url.searchParams.get("conversationId");
+      const conversationId =
+        url.searchParams.get("conversationId");
 
       if (!conversationId) {
-        return json({ error: "conversationId is required" }, 400);
+        return json({ error: "conversationId required" }, 400);
       }
 
       try {
@@ -77,6 +145,7 @@ export default {
         `).bind(conversationId).all();
 
         return json({ messages: result.results });
+
       } catch {
         return json({ error: "Could not load history" }, 500);
       }
@@ -86,6 +155,6 @@ export default {
       return env.ASSETS.fetch(request);
     }
 
-    return json({ error: "Assets binding is missing" }, 500);
+    return json({ error: "Assets binding missing" }, 500);
   }
 };
