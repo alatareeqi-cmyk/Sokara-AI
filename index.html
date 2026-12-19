@@ -188,24 +188,25 @@ input[type=range]{width:100%;accent-color:#a8df57}
  </div>
 
  <section class="voice-panel">
-  <h3>🎙 إعدادات صوت سُكّرة</h3>
+  <h3>🎙 صوت سُكّرة المستنسخ</h3>
+  <p class="drawer-note">سُكّرة تستخدم الصوت الذي جهزناه من العينة الصوتية، مع صوت الجهاز كخيار احتياطي عند تعذر الاتصال.</p>
   <div class="voice-row">
    <div class="voice-select-wrap">
-    <label for="voiceSelect">اختاري صوت سُكّرة من الأصوات المتاحة:</label>
+    <label for="voiceSelect">الصوت الاحتياطي من الجهاز:</label>
     <select id="voiceSelect">
      <option value="auto">أفضل صوت عربي متاح تلقائياً</option>
     </select>
    </div>
   </div>
   <div class="voice-row">
-   <label for="rateControl">سرعة الكلام</label>
+   <label for="rateControl">سرعة الصوت الاحتياطي</label>
    <div class="range-wrap">
     <input id="rateControl" type="range" min="0.75" max="1.15" step="0.05" value="0.92">
    </div>
    <span class="voice-value" id="rateValue">0.92</span>
   </div>
   <div class="voice-row">
-   <label for="pitchControl">نعومة النبرة</label>
+   <label for="pitchControl">نبرة الصوت الاحتياطي</label>
    <div class="range-wrap">
     <input id="pitchControl" type="range" min="0.8" max="1.4" step="0.05" value="1.12">
    </div>
@@ -293,6 +294,7 @@ const chatLog = document.getElementById("chatLog");
 let recognition = null;
 let listening = false;
 let availableVoices = [];
+let currentVoiceAudio = null;
 
 const VOICE_KEY = "sokara_voice_uri";
 const RATE_KEY = "sokara_voice_rate";
@@ -428,55 +430,68 @@ document.getElementById("refreshVoicesButton").addEventListener("click",()=>{
  hint.textContent = "تم تحديث قائمة الأصوات المتاحة.";
 });
 
-function speak(text){
- if(!("speechSynthesis" in window)){
-  hint.textContent = "الصوت غير مدعوم في المتصفح.";
-  return;
- }
-
+async function speak(text){
  const spokenText = String(text || "").trim();
  if(!spokenText) return;
 
- speechSynthesis.cancel();
-
- const utterance = new SpeechSynthesisUtterance(spokenText);
- utterance.lang = "ar-EG";
- utterance.rate = Number(rateControl.value);
- utterance.pitch = Number(pitchControl.value);
-
- let selectedVoice = null;
-
- if(voiceSelect.value !== "auto"){
-  selectedVoice = availableVoices.find(
-   v=>v.voiceURI === voiceSelect.value
-  );
+ if(currentVoiceAudio){
+  currentVoiceAudio.pause();
+  currentVoiceAudio.src = "";
+  currentVoiceAudio = null;
  }
+ if("speechSynthesis" in window) speechSynthesis.cancel();
 
- if(!selectedVoice){
-  selectedVoice = getPreferredVoice();
- }
+ setTalking(true);
+ hint.textContent = "سُكّرة بتحضّر صوتها ❤️";
 
- if(selectedVoice){
-  utterance.voice = selectedVoice;
-  utterance.lang = selectedVoice.lang || "ar-EG";
- }
+ try{
+  const response = await fetch("/api/voice",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({text:spokenText})
+  });
+  if(!response.ok){
+   let detail = "تعذر تشغيل الصوت المستنسخ";
+   try{const data=await response.json();detail=data.error || detail;}catch(e){}
+   throw new Error(detail);
+  }
 
- utterance.onstart = ()=>{
-  setTalking(true);
-  hint.textContent = "سُكّرة بتتكلم معاك ❤️";
- };
-
- utterance.onend = ()=>{
+  const audioBlob = await response.blob();
+  if(!audioBlob.size) throw new Error("ملف الصوت المستلم فارغ");
+  const audioUrl = URL.createObjectURL(audioBlob);
+  const audio = new Audio(audioUrl);
+  currentVoiceAudio = audio;
+  audio.onended = ()=>{
+   URL.revokeObjectURL(audioUrl);
+   currentVoiceAudio = null;
+   setTalking(false);
+   hint.textContent = "خلصت كلامي، سامعاك ❤️";
+  };
+  audio.onerror = ()=>{
+   URL.revokeObjectURL(audioUrl);
+   currentVoiceAudio = null;
+   setTalking(false);
+   hint.textContent = "وصل ملف الصوت لكن تعذر تشغيله.";
+  };
+  await audio.play();
+  hint.textContent = "سُكّرة بتتكلم بصوتها ❤️";
+ }catch(error){
   setTalking(false);
-  hint.textContent = "خلصت كلامي، سامعاك ❤️";
- };
-
- utterance.onerror = ()=>{
-  setTalking(false);
-  hint.textContent = "حصلت مشكلة في تشغيل الصوت.";
- };
-
- speechSynthesis.speak(utterance);
+  hint.textContent = "الصوت المستنسخ غير متاح حالياً: " + error.message;
+  // إبقاء المحادثة متاحة مع صوت الجهاز كحل احتياطي.
+  if("speechSynthesis" in window){
+   const utterance = new SpeechSynthesisUtterance(spokenText);
+   utterance.lang = "ar-EG";
+   utterance.rate = Number(rateControl.value);
+   utterance.pitch = Number(pitchControl.value);
+   const selected = getPreferredVoice();
+   if(selected) utterance.voice = selected;
+   utterance.onstart = ()=>setTalking(true);
+   utterance.onend = ()=>setTalking(false);
+   utterance.onerror = ()=>setTalking(false);
+   speechSynthesis.speak(utterance);
+  }
+ }
 }
 
 document.getElementById("testVoiceButton").addEventListener("click",()=>{
@@ -485,6 +500,11 @@ document.getElementById("testVoiceButton").addEventListener("click",()=>{
 });
 
 function stopVoice(){
+ if(currentVoiceAudio){
+  currentVoiceAudio.pause();
+  currentVoiceAudio.src = "";
+  currentVoiceAudio = null;
+ }
  if("speechSynthesis" in window) speechSynthesis.cancel();
 
  if(recognition){

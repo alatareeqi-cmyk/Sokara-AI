@@ -783,6 +783,95 @@ export default {
       return json({ error: "Database not connected" }, 503);
     }
 
+    // توليد صوت سُكّرة عبر خدمة VoiceTut/Gradio الخارجية
+    if (method === "POST" && path === "/api/voice") {
+      const origin = request.headers.get("Origin");
+      if (origin && origin !== url.origin) {
+        return json({ error: "Origin not allowed" }, 403);
+      }
+
+      let body;
+      try { body = await request.json(); }
+      catch { return json({ error: "Invalid JSON" }, 400); }
+
+      const text = String(body.text || "").trim();
+      if (!text || text.length > 1500) {
+        return json({ error: "Text must be between 1 and 1500 characters" }, 400);
+      }
+
+      const voiceBase = String(env.SOKARA_VOICE_URL ||
+        "https://e87b1106e2021e9887.gradio.live").replace(/\/$/, "");
+
+      try {
+        const start = await fetch(voiceBase + "/gradio_api/call/speak", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ data: [text] })
+        });
+        if (!start.ok) {
+          const detail = await start.text();
+          return json({ error: "Voice service rejected the request", details: detail.slice(0, 500) }, 502);
+        }
+
+        const startData = await start.json();
+        if (!startData.event_id) {
+          return json({ error: "Voice service did not return an event ID", details: startData }, 502);
+        }
+
+        const resultResponse = await fetch(
+          voiceBase + "/gradio_api/call/speak/" + encodeURIComponent(startData.event_id),
+          { headers: { "Accept": "text/event-stream" } }
+        );
+        if (!resultResponse.ok) {
+          return json({ error: "Could not retrieve generated voice", status: resultResponse.status }, 502);
+        }
+
+        const streamText = await resultResponse.text();
+        const dataLines = streamText.split(/\r?\n/)
+          .filter(line => line.startsWith("data:"))
+          .map(line => line.slice(5).trim())
+          .filter(Boolean);
+        let resultData = null;
+        for (const line of dataLines) {
+          try { resultData = JSON.parse(line); } catch {}
+        }
+        if (!Array.isArray(resultData) || !resultData.length) {
+          return json({ error: "Voice generation returned no audio", details: streamText.slice(-700) }, 502);
+        }
+
+        const audioInfo = resultData.find(item => item && typeof item === "object" &&
+          (item.url || item.path));
+        if (!audioInfo) {
+          return json({ error: "Audio file path was not returned", details: resultData }, 502);
+        }
+
+        let audioUrl = audioInfo.url || audioInfo.path;
+        if (/^\//.test(audioUrl)) {
+          if (audioUrl.startsWith("/tmp/") || audioUrl.startsWith("/var/")) {
+            audioUrl = voiceBase + "/gradio_api/file=" + encodeURIComponent(audioUrl);
+          } else {
+            audioUrl = voiceBase + audioUrl;
+          }
+        }
+        const audioResponse = await fetch(audioUrl);
+        if (!audioResponse.ok) {
+          return json({ error: "Could not download generated audio", status: audioResponse.status }, 502);
+        }
+
+        return new Response(audioResponse.body, {
+          status: 200,
+          headers: {
+            "Content-Type": audioResponse.headers.get("Content-Type") || "audio/wav",
+            "Cache-Control": "no-store",
+            "Content-Disposition": "inline; filename= sokara-voice.wav"
+          }
+        });
+      } catch (error) {
+        console.error("Sokara voice error:", error);
+        return json({ error: "Voice service connection failed", details: error.message }, 502);
+      }
+    }
+
     // صحة النظام
     if (method === "GET" && path === "/api/health") {
       let tablesReady = false;
