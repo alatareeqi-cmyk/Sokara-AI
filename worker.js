@@ -779,6 +779,24 @@ export default {
       });
     }
 
+    // فحص اتصال خدمة الصوت الخارجية بدون الاعتماد على قاعدة البيانات
+    if (method === "GET" && path === "/api/voice/health") {
+      const voiceBase = String(env.SOKARA_VOICE_URL ||
+        "https://e87b1106e2021e9887.gradio.live").trim().replace(/\/$/, "");
+      try {
+        const check = await fetch(voiceBase + "/", { headers: { "Accept": "text/html" } });
+        return json({
+          ok: check.ok,
+          voice_service_status: check.status,
+          voice_service_url: voiceBase,
+          message: check.ok ? "Voice service is reachable" : "Voice service returned HTTP " + check.status
+        }, check.ok ? 200 : 502);
+      } catch (error) {
+        return json({ ok: false, voice_service_url: voiceBase,
+          error: "تعذر الوصول لخدمة الصوت. افتح جلسة Colab وشغّل Gradio من جديد. " + error.message }, 502);
+      }
+    }
+
     // توليد صوت سُكّرة عبر خدمة VoiceTut/Gradio الخارجية
     if (method === "POST" && path === "/api/voice") {
       const origin = request.headers.get("Origin");
@@ -796,22 +814,22 @@ export default {
       }
 
       const voiceBase = String(env.SOKARA_VOICE_URL ||
-        "https://e87b1106e2021e9887.gradio.live").replace(/\/$/, "");
+        "https://e87b1106e2021e9887.gradio.live").trim().replace(/\/$/, "");
 
       try {
         const start = await fetch(voiceBase + "/gradio_api/call/speak", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
           body: JSON.stringify({ data: [text] })
         });
+        const startText = await start.text();
+        let startData;
+        try { startData = JSON.parse(startText); } catch { startData = null; }
         if (!start.ok) {
-          const detail = await start.text();
-          return json({ error: "Voice service rejected the request", details: detail.slice(0, 500) }, 502);
+          return json({ error: "فشل بدء توليد الصوت (HTTP " + start.status + "): " + startText.slice(0, 350) }, 502);
         }
-
-        const startData = await start.json();
-        if (!startData.event_id) {
-          return json({ error: "Voice service did not return an event ID", details: startData }, 502);
+        if (!startData?.event_id) {
+          return json({ error: "خدمة الصوت لم تُرجع event_id. تأكد أن واجهة Colab تعمل وأن اسم API هو speak. الرد: " + startText.slice(0, 350) }, 502);
         }
 
         const resultResponse = await fetch(
@@ -819,52 +837,77 @@ export default {
           { headers: { "Accept": "text/event-stream" } }
         );
         if (!resultResponse.ok) {
-          return json({ error: "Could not retrieve generated voice", status: resultResponse.status }, 502);
+          const detail = await resultResponse.text();
+          return json({ error: "فشل استلام نتيجة الصوت (HTTP " + resultResponse.status + "): " + detail.slice(0, 350) }, 502);
         }
 
         const streamText = await resultResponse.text();
-        const dataLines = streamText.split(/\r?\n/)
-          .filter(line => line.startsWith("data:"))
-          .map(line => line.slice(5).trim())
-          .filter(Boolean);
         let resultData = null;
-        for (const line of dataLines) {
-          try { resultData = JSON.parse(line); } catch {}
+        // Gradio يعيد النتيجة داخل data: في SSE، وقد يرسل أكثر من حدث.
+        for (const line of streamText.split(/\r?\n/)) {
+          if (!line.startsWith("data:")) continue;
+          const payload = line.slice(5).trim();
+          if (!payload || payload === "null") continue;
+          try { resultData = JSON.parse(payload); } catch {}
         }
-        if (!Array.isArray(resultData) || !resultData.length) {
-          return json({ error: "Voice generation returned no audio", details: streamText.slice(-700) }, 502);
+        if (!resultData) {
+          return json({ error: "انتهى توليد الصوت بدون نتيجة مفهومة من Gradio: " + streamText.slice(-450) }, 502);
         }
 
-        const audioInfo = resultData.find(item => item && typeof item === "object" &&
-          (item.url || item.path));
+        // دعم أشكال Gradio المختلفة: array أو object أو FileData متداخل.
+        const queue = Array.isArray(resultData) ? [...resultData] : [resultData];
+        let audioInfo = null;
+        while (queue.length && !audioInfo) {
+          const item = queue.shift();
+          if (!item || typeof item !== "object") continue;
+          if (typeof item.url === "string" || typeof item.path === "string") {
+            audioInfo = item;
+            break;
+          }
+          if (Array.isArray(item)) queue.push(...item);
+          else for (const value of Object.values(item)) {
+            if (value && typeof value === "object") queue.push(value);
+          }
+        }
         if (!audioInfo) {
-          return json({ error: "Audio file path was not returned", details: resultData }, 502);
+          return json({ error: "Gradio أكمل الطلب لكنه لم يُرجع ملف صوت. النتيجة: " + JSON.stringify(resultData).slice(0, 450) }, 502);
         }
 
         let audioUrl = audioInfo.url || audioInfo.path;
-        if (/^\//.test(audioUrl)) {
-          if (audioUrl.startsWith("/tmp/") || audioUrl.startsWith("/var/")) {
-            audioUrl = voiceBase + "/gradio_api/file=" + encodeURIComponent(audioUrl);
-          } else {
+        if (!/^https?:\/\//i.test(audioUrl)) {
+          if (audioUrl.startsWith("/gradio_api/file=") || audioUrl.startsWith("/file=")) {
             audioUrl = voiceBase + audioUrl;
+          } else if (audioUrl.startsWith("/")) {
+            // لا نُشفّر الشرطات في مسار الملف؛ Gradio يتوقع المسار كما هو.
+            audioUrl = voiceBase + "/gradio_api/file=" + audioUrl;
+          } else {
+            audioUrl = voiceBase + "/gradio_api/file=" + audioUrl;
           }
         }
+
         const audioResponse = await fetch(audioUrl);
         if (!audioResponse.ok) {
-          return json({ error: "Could not download generated audio", status: audioResponse.status }, 502);
+          const detail = await audioResponse.text();
+          return json({ error: "تم إنشاء الصوت لكن تعذر تنزيل الملف (HTTP " + audioResponse.status + "): " + detail.slice(0, 300) }, 502);
+        }
+        const contentType = audioResponse.headers.get("Content-Type") || "audio/wav";
+        if (!contentType.includes("audio") && !contentType.includes("octet-stream")) {
+          const detail = await audioResponse.text();
+          return json({ error: "الرابط أعاد محتوى غير صوتي (" + contentType + "): " + detail.slice(0, 250) }, 502);
         }
 
         return new Response(audioResponse.body, {
           status: 200,
           headers: {
-            "Content-Type": audioResponse.headers.get("Content-Type") || "audio/wav",
+            "Content-Type": contentType,
             "Cache-Control": "no-store",
-            "Content-Disposition": "inline; filename= sokara-voice.wav"
+            "Content-Disposition": "inline; filename=sokara-voice.wav",
+            "Access-Control-Allow-Origin": url.origin
           }
         });
       } catch (error) {
         console.error("Sokara voice error:", error);
-        return json({ error: "Voice service connection failed", details: error.message }, 502);
+        return json({ error: "خطأ في الاتصال بخدمة الصوت: " + error.message }, 502);
       }
     }
 
