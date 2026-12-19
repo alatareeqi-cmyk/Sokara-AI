@@ -779,10 +779,6 @@ export default {
       });
     }
 
-    if (!env.DB && path.startsWith("/api/")) {
-      return json({ error: "Database not connected" }, 503);
-    }
-
     // توليد صوت سُكّرة عبر خدمة VoiceTut/Gradio الخارجية
     if (method === "POST" && path === "/api/voice") {
       const origin = request.headers.get("Origin");
@@ -870,6 +866,10 @@ export default {
         console.error("Sokara voice error:", error);
         return json({ error: "Voice service connection failed", details: error.message }, 502);
       }
+    }
+
+    if (!env.DB && path.startsWith("/api/")) {
+      return json({ error: "Database not connected" }, 503);
     }
 
     // صحة النظام
