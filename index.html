@@ -307,6 +307,20 @@ input[type=range]{width:100%;accent-color:#a8df57}
    </form>
    <div id="cyberScanResults" aria-live="polite"><p class="task-muted">نتائج الفحص ستظهر هنا.</p></div>
   </div>
+  <div class="task-card" id="wifiSecurityCard">
+   <strong>📶 Sokara WiFi Security Lab</strong>
+   <p class="task-muted">أدخلي بيانات شبكة تملكها أو لديك تصريح صريح لاختبارها. قبل كل تقييم ستطلب سُكّرة موافقتك على الشبكة المحددة.</p>
+   <form id="wifiAuditForm" class="task-form">
+    <input id="wifiSsid" type="text" maxlength="64" placeholder="اسم الشبكة (SSID)" required>
+    <input id="wifiBssid" type="text" maxlength="17" placeholder="عنوان الشبكة BSSID / MAC (اختياري)" pattern="^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$">
+    <select id="wifiEncryption"><option value="unknown">نوع التشفير غير معروف</option><option value="WPA3">WPA3</option><option value="WPA2">WPA2</option><option value="WPA">WPA</option><option value="WEP">WEP</option><option value="open">مفتوحة بدون كلمة مرور</option></select>
+    <label class="task-muted"><input id="wifiOwnership" type="checkbox" required> أؤكد أن هذه الشبكة ملكي أو لدي إذن واضح من مالكها لإجراء تقييم أمني.</label>
+    <label class="task-muted"><input id="wifiApproval" type="checkbox" required> أوافق الآن على إجراء تقييم أمني دفاعي لهذه الشبكة المحددة فقط.</label>
+    <button class="primary" id="wifiAuditButton" type="submit">🔐 اطلبي موافقتي وابدئي التقييم</button>
+   </form>
+   <div id="wifiAuditResults" aria-live="polite"><p class="task-muted">لم يبدأ أي فحص بعد.</p></div>
+   <p class="task-muted">ملاحظة تقنية: صفحة الويب على الهاتف لا تملك صلاحية مسح موجات Wi-Fi أو اختبار كلمة مرور الشبكة مباشرة. هذه المرحلة تقدم تقييمًا دفاعيًا للبيانات التي تدخلينها؛ الفحص اللاسلكي الفعلي يحتاج تطبيق Android محليًا بصلاحيات النظام وأدوات اختبار مخصصة.</p>
+  </div>
   <div class="task-card">
    <strong>🧠 تحليل الكود واكتشاف المخاطر</strong>
    <p class="task-muted">الصقي جزءاً من الكود لتحليله بحثاً عن أخطاء أمنية مع اقتراح إصلاحات. لا يتم تشغيل الكود.</p>
@@ -1056,6 +1070,33 @@ document.getElementById("cyberScanForm").addEventListener("submit",async event=>
  }catch(error){cyberResult(out,"لم يكتمل الفحص",error.message,"bad");}
  finally{button.disabled=false;button.textContent="▶ ابدئي الفحص الأمني";}
 });
+// تقييم دفاعي لشبكة Wi-Fi مع موافقة صريحة لكل شبكة وكل تشغيل.
+document.getElementById("wifiAuditForm").addEventListener("submit", event=>{
+ event.preventDefault();
+ const ssid=document.getElementById("wifiSsid").value.trim();
+ const bssid=document.getElementById("wifiBssid").value.trim();
+ const encryption=document.getElementById("wifiEncryption").value;
+ const out=document.getElementById("wifiAuditResults");
+ if(!ssid || !document.getElementById("wifiOwnership").checked || !document.getElementById("wifiApproval").checked){
+  cyberResult(out,"لم يتم بدء التقييم","يلزم تحديد الشبكة وتأكيد الملكية/التصريح والموافقة على هذا التقييم.","bad"); return;
+ }
+ const approved=window.confirm(`تأكيد الإذن لسُكّرة\n\nالشبكة: ${ssid}\nالمعرّف: ${bssid || "غير محدد"}\n\nستنفذ سُكّرة تقييمًا دفاعيًا للبيانات المدخلة فقط. لن تحاول الاتصال بالشبكة أو تخمين كلمة المرور أو تجاوز حمايتها. هل تمنحين الإذن الآن؟`);
+ if(!approved){ cyberResult(out,"تم إلغاء العملية","لم يتم تنفيذ أي فحص."); return; }
+ const findings=[];
+ if(encryption==="WEP" || encryption==="WPA") findings.push("التشفير قديم وضعيف: حدّثي إعدادات الراوتر إلى WPA3 أو WPA2-AES.");
+ else if(encryption==="open") findings.push("الشبكة مفتوحة: فعّلي تشفير WPA2-AES أو WPA3 واستخدمي كلمة مرور قوية.");
+ else if(encryption==="WPA2") findings.push("WPA2 مقبول عند استخدام AES فقط؛ تحققي من تعطيل TKIP وWPS.");
+ else if(encryption==="WPA3") findings.push("WPA3 خيار قوي؛ حدّثي الراوتر واستخدمي كلمة مرور فريدة.");
+ else findings.push("نوع التشفير غير معروف؛ راجعي صفحة إدارة الراوتر للتحقق منه.");
+ findings.push("استخدمي كلمة مرور طويلة وفريدة لشبكة Wi-Fi.");
+ findings.push("عطّلي WPS، وحدّثي برنامج الراوتر، وغيّري كلمة مرور لوحة الإدارة الافتراضية.");
+ findings.push("راجعي قائمة الأجهزة المتصلة من تطبيق/لوحة الراوتر واحذفي الأجهزة غير المعروفة.");
+ findings.push("أنشئي شبكة ضيوف منفصلة للأجهزة غير الموثوقة.");
+ cyberResult(out,"اكتمل التقييم الدفاعي الأولي",[`الشبكة: ${ssid}`,`BSSID: ${bssid || "لم يُدخل"}`,`التشفير المُدخل: ${encryption}`,"","التوصيات:",...findings.map((x,i)=>`${i+1}. ${x}`),"","هذا تقييم إرشادي للبيانات المدخلة، وليس مسحًا لاسلكيًا فعليًا أو اختبار اختراق."] .join("\n"));
+ document.getElementById("wifiOwnership").checked=false;
+ document.getElementById("wifiApproval").checked=false;
+});
+
 document.getElementById("cyberCodeForm").addEventListener("submit",async event=>{
  event.preventDefault();
  const button=document.getElementById("cyberCodeButton"),out=document.getElementById("cyberCodeResults");
