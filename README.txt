@@ -20,3 +20,11 @@ Important:
 - This package does not run SQL migrations or deploy to Cloudflare.
 - The D1 tables used by this Worker must already exist. Keep the existing messages and memories tables.
 - Scheduled tasks are stored in D1; automatic execution still requires a Cloudflare Cron Trigger implementation/configuration.
+
+
+Sokara Cyber Lab:
+Set CYBER_SCAN_TOKEN as a Worker Secret (at least 24 random characters).
+Set CYBER_ALLOWED_HOSTS as a comma-separated exact hostname allowlist.
+Only HTTPS passive header checks are performed; no port scans or exploit attempts.
+Code analysis is AI-assisted and does not execute submitted code.
+See README.md for full setup and API details.

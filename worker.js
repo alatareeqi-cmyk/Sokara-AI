@@ -933,6 +933,129 @@ async function handleLearningCommand(env, message) {
   return { handled: false, reply: "" };
 }
 
+
+// =====================================
+// Sokara Cyber Lab — أدوات دفاعية محدودة
+// =====================================
+function cyberAuthorized(request, env) {
+  const configured = String(env.CYBER_SCAN_TOKEN || "");
+  const supplied = String(request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  return configured.length >= 24 && supplied.length === configured.length && supplied === configured;
+}
+
+function cyberAllowedHosts(env) {
+  return String(env.CYBER_ALLOWED_HOSTS || "")
+    .split(",").map(host => host.trim().toLowerCase()).filter(Boolean);
+}
+
+function isPublicHostname(hostname) {
+  const host = String(hostname || "").toLowerCase().replace(/\.$/, "");
+  if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) return false;
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes(":")) return false;
+  if (!host.includes(".") || !/^[a-z0-9.-]+$/.test(host)) return false;
+  return true;
+}
+
+async function readLimitedBody(response, limit = 65536) {
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (total < limit) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const part = value.slice(0, limit - total);
+      chunks.push(part); total += part.byteLength;
+      if (total >= limit) break;
+    }
+  } finally {
+    try { await reader.cancel(); } catch {}
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { merged.set(chunk, offset); offset += chunk.byteLength; }
+  return new TextDecoder().decode(merged);
+}
+
+async function runCyberWebScan(request, env) {
+  if (!cyberAuthorized(request, env)) return json({ error: "رمز المختبر غير صحيح أو لم يتم ضبطه في Cloudflare." }, 401);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "بيانات الطلب غير صالحة." }, 400); }
+  if (body.authorized !== true) return json({ error: "يلزم تأكيد ملكية النطاق أو وجود تصريح مكتوب." }, 403);
+
+  let target;
+  try { target = new URL(String(body.target || "")); } catch { return json({ error: "أدخلي رابط HTTPS صحيحاً." }, 400); }
+  if (target.protocol !== "https:" || target.port && target.port !== "443" || target.username || target.password || target.search || target.hash || target.pathname !== "/") {
+    return json({ error: "لأمان الفحص، أدخلي أصل النطاق فقط بصيغة https://example.com دون مسار أو بيانات دخول." }, 400);
+  }
+  const hostname = target.hostname.toLowerCase();
+  const allowed = cyberAllowedHosts(env);
+  if (!isPublicHostname(hostname) || !allowed.includes(hostname)) {
+    return json({ error: "هذا النطاق غير موجود في قائمة النطاقات المصرح بها CYBER_ALLOWED_HOSTS." }, 403);
+  }
+
+  const findings = [];
+  const add = (severity, title, detail, recommendation) => findings.push({ severity, title, detail, recommendation });
+  let response;
+  try {
+    response = await fetch(target.origin + "/", {
+      method: "GET", redirect: "manual", signal: AbortSignal.timeout(10000),
+      headers: { "User-Agent": "Sokara-CyberLab/1.0 (authorized passive security configuration audit)", "Range": "bytes=0-65535", "Accept": "text/html,application/xhtml+xml,application/json;q=0.8,*/*;q=0.2" }
+    });
+  } catch (error) {
+    return json({ error: "تعذر الاتصال الآمن بالموقع.", details: error.message }, 502);
+  }
+  if (response.status >= 300 && response.status < 400) {
+    const location = response.headers.get("Location") || "";
+    let redirectHost = "";
+    try { redirectHost = new URL(location, target).hostname.toLowerCase(); } catch {}
+    if (!allowed.includes(redirectHost)) return json({ error: "الموقع يحوّل إلى نطاق آخر غير مصرح به؛ أضيفي النطاق بعد التحقق من ملكيته ثم أعيدي الفحص." }, 400);
+    return json({ error: "الموقع يعيد توجيهاً. افحصي رابط HTTPS النهائي بعد إضافته لقائمة النطاقات المصرح بها." }, 400);
+  }
+
+  const h = response.headers;
+  const checks = [
+    ["strict-transport-security", "HSTS غير موجود", "لا يظهر ترويس HSTS.", "فعّلي Strict-Transport-Security بعد التأكد من عمل HTTPS على جميع النطاقات الفرعية.", "medium"],
+    ["content-security-policy", "سياسة CSP غير موجودة", "لا تظهر سياسة Content-Security-Policy.", "أضيفي سياسة CSP مناسبة وابدئي بوضع Report-Only قبل فرضها.", "medium"],
+    ["x-content-type-options", "حماية MIME غير موجودة", "لا تظهر X-Content-Type-Options.", "أضيفي X-Content-Type-Options: nosniff.", "low"],
+    ["referrer-policy", "سياسة Referrer غير موجودة", "لا تظهر Referrer-Policy.", "استخدمي strict-origin-when-cross-origin أو سياسة أشد حسب التطبيق.", "low"],
+    ["permissions-policy", "سياسة صلاحيات المتصفح غير موجودة", "لا تظهر Permissions-Policy.", "حددي ميزات المتصفح التي يحتاجها التطبيق فقط.", "low"]
+  ];
+  for (const [header, title, detail, recommendation, severity] of checks) {
+    if (!h.get(header)) add(severity, title, detail, recommendation);
+  }
+  if (!h.get("x-frame-options") && !h.get("content-security-policy")?.toLowerCase().includes("frame-ancestors")) {
+    add("medium", "حماية تضمين الصفحات غير واضحة", "لا يظهر X-Frame-Options أو frame-ancestors في CSP.", "حددي frame-ancestors في CSP لمنع تضمين الصفحات غير المصرح به.");
+  }
+  const cookies = h.get("set-cookie") || "";
+  if (cookies && !/\bsecure\b/i.test(cookies)) add("medium", "ملفات الارتباط دون Secure", "إحدى ملفات الارتباط الظاهرة لا تتضمن Secure.", "أضيفي Secure وHttpOnly وSameSite مناسباً لملفات الجلسات.");
+  if (cookies && !/\bhttponly\b/i.test(cookies)) add("medium", "ملفات الارتباط دون HttpOnly", "ترويس Set-Cookie لا تعرض HttpOnly.", "فعّلي HttpOnly لملفات الجلسات التي لا تحتاج وصول JavaScript.");
+  if (h.get("server") || h.get("x-powered-by")) add("low", "معلومات تقنية مكشوفة", "ترويسات الاستجابة تكشف معلومات عن الخادم أو التقنية.", "قللي تفاصيل Server وX-Powered-By إن أمكن.");
+  if (response.status >= 500) add("high", "الخادم أعاد خطأ داخلياً", `استجابة HTTP ${response.status}.`, "راجعي سجلات الخادم وراقبي الأخطاء دون كشف تفاصيلها للزوار.");
+  if (response.status >= 400 && response.status < 500) add("info", "استجابة تتطلب مراجعة", `استجابة HTTP ${response.status}.`, "تحققي أن الصفحة الرئيسية العامة يفترض أن تكون متاحة.");
+  if (!findings.length) add("info", "لم تُرصد مشكلات في الفحوص المحدودة", "اجتاز الموقع فحوص الترويسات الأساسية التي تنفذها هذه النسخة.", "هذا ليس إثباتاً لخلو الموقع من الثغرات؛ تابعي مراجعة الكود والإعدادات واختبارات أعمق بتصريح.");
+  const weights = { high: 25, medium: 12, low: 5, info: 0 };
+  const score = Math.max(0, 100 - findings.reduce((sum, item) => sum + (weights[item.severity] || 0), 0));
+  await logActivity(env, "cyber_passive_scan", "domain", hostname, { score, findingCount: findings.length });
+  return json({ success: true, target: target.origin, status: response.status, score, checkedAt: new Date().toISOString(), findings });
+}
+
+async function analyzeCyberCode(request, env) {
+  if (!cyberAuthorized(request, env)) return json({ error: "رمز المختبر غير صحيح أو لم يتم ضبطه في Cloudflare." }, 401);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "بيانات الطلب غير صالحة." }, 400); }
+  const code = String(body.code || "");
+  const language = String(body.language || "Other").slice(0, 40);
+  if (!code.trim() || code.length > 16000) return json({ error: "الكود مطلوب وبحد أقصى 16000 حرف." }, 400);
+  const report = await callAI(env, [
+    { role: "system", content: "أنتِ محللة أمن تطبيقات. حللي الكود المقدم تحليلاً دفاعياً فقط. لا تشغلي الكود ولا تنفذي أي اتصال شبكي. ابحثي عن ثغرات وأخطاء تحقق وصلاحيات وأسرار مكشوفة وحقن ومدخلات غير موثوقة. لا تفترضي وجود ثغرة دون دليل من النص. رتبي النتائج حسب الخطورة، اذكري المقطع أو النمط الدال، الأثر، الإصلاح المقترح، واختبارات تحقق آمنة. إذا لم توجد أدلة كافية فقولي ذلك. لا تعيدي طباعة أسرار محتملة؛ اكتفي بتحديد موضعها." },
+    { role: "user", content: `لغة البرمجة: ${language}\nحللي هذا الكود دون تشغيله:\n\n${code}` }
+  ], { maxTokens: 1500, temperature: 0.2 });
+  await logActivity(env, "cyber_code_analysis", "code", null, { language, chars: code.length });
+  return json({ success: true, report });
+}
+
 // =====================================
 // API
 // =====================================
@@ -952,6 +1075,16 @@ export default {
           "Access-Control-Allow-Headers": "Content-Type,Authorization"
         }
       });
+    }
+
+    if (method === "POST" && path === "/api/cyber/scan") {
+      try { return await runCyberWebScan(request, env); }
+      catch (error) { return json({ error: "Cyber scan failed", details: error.message }, 500); }
+    }
+
+    if (method === "POST" && path === "/api/cyber/analyze-code") {
+      try { return await analyzeCyberCode(request, env); }
+      catch (error) { return json({ error: "Code analysis failed", details: error.message }, 500); }
     }
 
     // المحادثة

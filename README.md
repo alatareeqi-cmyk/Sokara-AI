@@ -80,3 +80,34 @@ The browser voice features depend on device and browser support.
 Conversation and memory APIs currently require appropriate server-side access protection before exposing the service publicly.
 
 Sokara AI V2 – Personal AI Assistant.
+
+
+## Sokara Cyber Lab (الدفاع السيبراني واختبار الأمان)
+
+تتضمن الواجهة وحدة Cyber Lab لفحص إعدادات أمان المواقع المصرح بها وتحليل الكود دون تشغيله.
+
+### إعدادات Cloudflare المطلوبة
+
+اضبط متغيراً سرياً باسم `CYBER_SCAN_TOKEN` بقيمة عشوائية قوية لا تقل عن 24 حرفاً، ثم أضف قائمة النطاقات المسموح بفحصها في متغير `CYBER_ALLOWED_HOSTS` بصيغة أسماء مضيفين مفصولة بفواصل، مثل:
+
+`example.com,www.example.com`
+
+- `CYBER_SCAN_TOKEN` يجب إضافته كـ Secret في إعدادات Worker أو باستخدام `wrangler secret put CYBER_SCAN_TOKEN`.
+- `CYBER_ALLOWED_HOSTS` يضاف كـ Variable في إعدادات Worker أو داخل `vars` في إعدادات Wrangler.
+- أضف فقط نطاقات تملكها أو لديك تصريح مكتوب بفحصها.
+- رمز المختبر يطلب داخل الواجهة ولا يتم حفظه في المتصفح.
+
+### حدود الفحص
+
+- فحص سلبي لترويسات HTTP الأمنية على HTTPS فقط.
+- النطاق يجب أن يطابق القائمة المسموح بها حرفياً؛ لا يقبل عناوين IP أو localhost أو المنافذ غير القياسية أو المسارات.
+- لا يتبع التحويلات إلى نطاقات أخرى، ولا ينفذ فحص منافذ أو تخمين كلمات مرور أو استغلالاً تلقائياً.
+- تحليل الكود يتم بواسطة نموذج الذكاء الاصطناعي دون تشغيل الكود.
+- الدرجة المعروضة مؤشر أولي لإعدادات الترويسات وليست شهادة أمنية أو إثباتاً لخلو الموقع من الثغرات.
+
+### API الجديدة
+
+- `POST /api/cyber/scan` — فحص إعدادات الأمان للنطاق المصرح به.
+- `POST /api/cyber/analyze-code` — تحليل الكود بحثاً عن مخاطر أمنية دون تشغيله.
+
+كلا المسارين يتطلبان `Authorization: Bearer <CYBER_SCAN_TOKEN>`.

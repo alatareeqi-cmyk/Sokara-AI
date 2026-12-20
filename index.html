@@ -142,6 +142,7 @@ input[type=range]{width:100%;accent-color:#a8df57}
   <small>سُكّرة · مساعدتك الذكية</small>
  </div>
  <div class="header-actions">
+  <div class="status">● مساحتك الخاصة</div>
   <button class="icon-btn" id="libraryButton" type="button">☰</button>
  </div>
 </header>
@@ -198,6 +199,7 @@ input[type=range]{width:100%;accent-color:#a8df57}
 
   <button class="primary" id="newChatButton" type="button" style="width:100%">＋ محادثة جديدة</button>
   <button class="secondary" id="openTasksButton" type="button" style="width:100%;margin-top:9px">📋 لوحة المهام والوكلاء</button>
+  <button class="secondary" id="openCyberButton" type="button" style="width:100%;margin-top:9px">🛡️ مختبر الأمن السيبراني</button>
   <h3>المحادثات السابقة</h3>
   <div class="drawer-list" id="conversationList">
    <p class="drawer-note">جاري تحميل المحادثات...</p>
@@ -281,6 +283,41 @@ input[type=range]{width:100%;accent-color:#a8df57}
   <div id="agentList"><p class="task-muted">جاري تحميل الوكلاء...</p></div>
   <h3>سجل تشغيل الوكلاء</h3>
   <div id="agentRunList"><p class="task-muted">جاري تحميل السجل...</p></div>
+ </section>
+
+ <!-- مختبر الأمن السيبراني -->
+ <section id="cyberPanel" class="task-panel task-hidden">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+   <h2>🛡️ Sokara Cyber Lab</h2>
+   <button class="icon-btn" id="closeCyberButton" type="button">✕ إغلاق</button>
+  </div>
+  <p class="task-muted">مختبر للهجوم الأخلاقي والدفاع: فحص إعدادات المواقع المصرّح بها، وتحليل الكود بحثاً عن مؤشرات الثغرات.</p>
+  <div class="task-card">
+   <strong>🔐 تصريح الوصول</strong>
+   <p class="task-muted">يلزم ضبط CYBER_SCAN_TOKEN وCYBER_ALLOWED_HOSTS في Cloudflare. رمز الفحص يُستخدم لهذه الجلسة فقط ولا يُحفظ.</p>
+   <input id="cyberToken" type="password" autocomplete="off" placeholder="رمز مختبر الأمن (CYBER_SCAN_TOKEN)" style="width:100%;margin-top:8px">
+  </div>
+  <div class="task-card">
+   <strong>🌐 فحص أمني للموقع</strong>
+   <p class="task-muted">فحص سلبي وآمن عبر HTTPS لإعدادات الاستجابة الأمنية فقط. لا يجري تخمين كلمات مرور أو استغلال ثغرات أو فحص منافذ.</p>
+   <form id="cyberScanForm" class="task-form">
+    <input id="cyberTarget" type="url" inputmode="url" placeholder="https://your-domain.com" required maxlength="240">
+    <label class="task-muted"><input id="cyberAuthorized" type="checkbox" required> أؤكد أنني مالك هذا النطاق أو لدي تصريح مكتوب بفحصه.</label>
+    <button class="primary" id="cyberScanButton" type="submit">▶ ابدئي الفحص الأمني</button>
+   </form>
+   <div id="cyberScanResults" aria-live="polite"><p class="task-muted">نتائج الفحص ستظهر هنا.</p></div>
+  </div>
+  <div class="task-card">
+   <strong>🧠 تحليل الكود واكتشاف المخاطر</strong>
+   <p class="task-muted">الصقي جزءاً من الكود لتحليله بحثاً عن أخطاء أمنية مع اقتراح إصلاحات. لا يتم تشغيل الكود.</p>
+   <form id="cyberCodeForm" class="task-form">
+    <select id="cyberLanguage"><option>JavaScript</option><option>HTML</option><option>PHP</option><option>Python</option><option>SQL</option><option>Other</option></select>
+    <textarea id="cyberCode" placeholder="الصقي الكود هنا..." required maxlength="16000" style="min-height:170px;direction:ltr;text-align:left"></textarea>
+    <button class="secondary" id="cyberCodeButton" type="submit">🔎 حلّلي الكود</button>
+   </form>
+   <div id="cyberCodeResults" aria-live="polite"><p class="task-muted">تقرير تحليل الكود سيظهر هنا.</p></div>
+  </div>
+  <p class="drawer-note">حدود السلامة: لا يوجد فحص عشوائي لعناوين الإنترنت أو تنفيذ استغلال تلقائي. أي إصلاح أو تغيير على نظام حي يحتاج مراجعتك وموافقتك.</p>
  </section>
 </main>
 
@@ -979,6 +1016,56 @@ async function deleteTask(id){
  try{await taskApi(`/api/tasks/${encodeURIComponent(id)}`,{method:"DELETE"});await loadTasksDashboard();}
  catch(e){alert("تعذر حذف المهمة: "+e.message);}
 }
+
+
+// =====================================
+// Sokara Cyber Lab — فحص دفاعي مصرح به
+// =====================================
+const cyberPanel = document.getElementById("cyberPanel");
+const cyberTokenInput = document.getElementById("cyberToken");
+function openCyberPanel(){
+ closeDrawer();
+ document.getElementById("tasksPanel")?.classList.add("task-hidden");
+ cyberPanel.classList.remove("task-hidden");
+ cyberPanel.scrollIntoView({behavior:"smooth",block:"start"});
+}
+document.getElementById("openCyberButton").addEventListener("click",openCyberPanel);
+document.getElementById("closeCyberButton").addEventListener("click",()=>cyberPanel.classList.add("task-hidden"));
+async function cyberApi(path, body){
+ const token=cyberTokenInput.value.trim();
+ if(!token) throw new Error("أدخلي رمز المختبر أولاً.");
+ const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(body)});
+ const data=await response.json().catch(()=>({error:"استجابة غير مفهومة من الخادم"}));
+ if(!response.ok) throw new Error(data.details||data.error||"تعذر تنفيذ الطلب");
+ return data;
+}
+function cyberResult(container, heading, content, tone="normal"){
+ container.replaceChildren();
+ const title=document.createElement("strong");title.textContent=heading;container.append(title);
+ const body=document.createElement("pre");body.textContent=content;body.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;direction:rtl;text-align:right;font:13px/1.8 Tahoma;color:"+(tone==="bad"?"#ffd2c8":"#d9e8ce")+";margin:10px 0 0";container.append(body);
+}
+document.getElementById("cyberScanForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const button=document.getElementById("cyberScanButton"), out=document.getElementById("cyberScanResults");
+ button.disabled=true;button.textContent="جاري الفحص...";
+ cyberResult(out,"سُكّرة تفحص الموقع","يتم التحقق من النطاق وإعدادات الحماية...");
+ try{
+  const data=await cyberApi("/api/cyber/scan",{target:document.getElementById("cyberTarget").value.trim(),authorized:document.getElementById("cyberAuthorized").checked});
+  const lines=[`النطاق: ${data.target}`,`النتيجة: ${data.score}/100`,`وقت الفحص: ${data.checkedAt}`,"",...(data.findings||[]).map((f,i)=>`${i+1}. [${f.severity}] ${f.title}\n   ${f.detail}\n   التوصية: ${f.recommendation}`)];
+  cyberResult(out,"اكتمل الفحص الأمني",lines.join("\n"),data.score<60?"bad":"normal");
+ }catch(error){cyberResult(out,"لم يكتمل الفحص",error.message,"bad");}
+ finally{button.disabled=false;button.textContent="▶ ابدئي الفحص الأمني";}
+});
+document.getElementById("cyberCodeForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const button=document.getElementById("cyberCodeButton"),out=document.getElementById("cyberCodeResults");
+ button.disabled=true;button.textContent="جاري التحليل...";
+ try{
+  const data=await cyberApi("/api/cyber/analyze-code",{language:document.getElementById("cyberLanguage").value,code:document.getElementById("cyberCode").value});
+  cyberResult(out,"تقرير سُكّرة الأمني",data.report||"لم يتم إرجاع تقرير.");
+ }catch(error){cyberResult(out,"تعذر تحليل الكود",error.message,"bad");}
+ finally{button.disabled=false;button.textContent="🔎 حلّلي الكود";}
+});
 
 </script>
 </body>
