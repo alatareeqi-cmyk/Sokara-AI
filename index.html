@@ -142,17 +142,60 @@ input[type=range]{width:100%;accent-color:#a8df57}
   <small>سُكّرة · مساعدتك الذكية</small>
  </div>
  <div class="header-actions">
-  <div class="status">● مساحتك الخاصة</div>
   <button class="icon-btn" id="libraryButton" type="button">☰</button>
  </div>
 </header>
 
 <div class="drawer-backdrop" id="drawerBackdrop">
- <aside class="drawer" aria-label="مكتبة سُكّرة">
+ <aside class="drawer" aria-label="القائمة الجانبية لسُكّرة">
   <div class="drawer-head">
    <strong>مساحة سُكّرة ❤️</strong>
    <button class="icon-btn" id="closeDrawer" type="button">✕</button>
   </div>
+  <div class="drawer-note" style="padding:10px 12px;border:1px solid #39552c;border-radius:12px;background:#122214">
+   <span style="color:#b9ed72">●</span> مساحتك الخاصة
+  </div>
+  <h3>الإعدادات</h3>
+ <section class="voice-panel">
+  <h3>🎙 صوت سُكّرة</h3>
+  <p class="drawer-note">سُكّرة تستخدم الصوت العربي المتاح على جهازك أو متصفحك.</p>
+  <div class="voice-row">
+   <div class="voice-select-wrap">
+    <label for="voiceSelect">الصوت المستخدم:</label>
+    <select id="voiceSelect">
+     <option value="auto">أفضل صوت عربي متاح تلقائياً</option>
+    </select>
+   </div>
+  </div>
+  <div class="voice-row">
+   <label for="rateControl">سرعة الصوت</label>
+   <div class="range-wrap">
+    <input id="rateControl" type="range" min="0.75" max="1.15" step="0.05" value="0.92">
+   </div>
+   <span class="voice-value" id="rateValue">0.92</span>
+  </div>
+  <div class="voice-row">
+   <label for="pitchControl">نبرة الصوت</label>
+   <div class="range-wrap">
+    <input id="pitchControl" type="range" min="0.8" max="1.4" step="0.05" value="1.12">
+   </div>
+   <span class="voice-value" id="pitchValue">1.12</span>
+  </div>
+  <div class="voice-actions">
+   <button class="primary" id="testVoiceButton" type="button">▶ تجربة الصوت</button>
+   <button class="secondary" id="refreshVoicesButton" type="button">⟳ تحديث الأصوات</button>
+  </div>
+  <div class="voice-row">
+   <label>
+    <input type="checkbox" id="autoSpeak" checked>
+    ردّي بالصوت تلقائياً
+   </label>
+  </div>
+  <p class="drawer-note" id="voiceInfo">
+   اختاري الصوت وجربيه. اختيارك بيتحفظ على الجهاز.
+  </p>
+ </section>
+
   <button class="primary" id="newChatButton" type="button" style="width:100%">＋ محادثة جديدة</button>
   <button class="secondary" id="openTasksButton" type="button" style="width:100%;margin-top:9px">📋 لوحة المهام والوكلاء</button>
   <h3>المحادثات السابقة</h3>
@@ -194,45 +237,6 @@ input[type=range]{width:100%;accent-color:#a8df57}
   <button class="secondary" id="stopButton">⏹ إيقاف</button>
  </div>
 
- <section class="voice-panel">
-  <h3>🎙 صوت سُكّرة</h3>
-  <p class="drawer-note">سُكّرة تستخدم الصوت العربي المتاح على جهازك أو متصفحك.</p>
-  <div class="voice-row">
-   <div class="voice-select-wrap">
-    <label for="voiceSelect">الصوت المستخدم:</label>
-    <select id="voiceSelect">
-     <option value="auto">أفضل صوت عربي متاح تلقائياً</option>
-    </select>
-   </div>
-  </div>
-  <div class="voice-row">
-   <label for="rateControl">سرعة الصوت</label>
-   <div class="range-wrap">
-    <input id="rateControl" type="range" min="0.75" max="1.15" step="0.05" value="0.92">
-   </div>
-   <span class="voice-value" id="rateValue">0.92</span>
-  </div>
-  <div class="voice-row">
-   <label for="pitchControl">نبرة الصوت</label>
-   <div class="range-wrap">
-    <input id="pitchControl" type="range" min="0.8" max="1.4" step="0.05" value="1.12">
-   </div>
-   <span class="voice-value" id="pitchValue">1.12</span>
-  </div>
-  <div class="voice-actions">
-   <button class="primary" id="testVoiceButton" type="button">▶ تجربة الصوت</button>
-   <button class="secondary" id="refreshVoicesButton" type="button">⟳ تحديث الأصوات</button>
-  </div>
-  <div class="voice-row">
-   <label>
-    <input type="checkbox" id="autoSpeak" checked>
-    ردّي بالصوت تلقائياً
-   </label>
-  </div>
-  <p class="drawer-note" id="voiceInfo">
-   اختاري الصوت وجربيه. اختيارك بيتحفظ على الجهاز.
-  </p>
- </section>
 
  <div class="execution-mode">
   <label><input type="checkbox" id="advancedMode"> <span>⚡ وضع التنفيذ المتقدم</span></label>
