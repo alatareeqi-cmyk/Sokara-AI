@@ -304,7 +304,7 @@ async function callAI(env, messages, options = {}) {
   return answer.trim();
 }
 
-async function getAIReply(env, message, history, memories, previousContext) {
+async function getAIReply(env, message, history, memories, previousContext, advancedMode = false) {
   const relevantMemories = getRelevantMemories(memories, message, 12);
 
   const memoryText = relevantMemories.length
@@ -320,7 +320,17 @@ async function getAIReply(env, message, history, memories, previousContext) {
     "- لا تعرضي معلومات شخصية غير مطلوبة.\n" +
     "- لا تخلطي بين محادثتين مختلفتين.\n" +
     "- إذا لم تجدي المعلومة، لا تخترعي إجابة.\n" +
-    "- لا تكرري معلومات سبق توضيحها دون داعٍ.";
+    "- لا تكرري معلومات سبق توضيحها دون داعٍ." +
+    (advancedMode ? `
+
+وضع التنفيذ المتقدم مفعّل لهذه الرسالة:
+- افهمي الهدف ثم حوّليه إلى خطوات عملية قصيرة وابدئي بما يمكنك إنجازه فعلياً باستخدام الوظائف والأدوات المتاحة في هذا النظام فقط.
+- لا تكتفي بالنصائح إذا كان هناك إجراء فعلي متاح؛ نفّذيه ثم اذكري النتيجة بدقة.
+- إذا لم تتوفر أداة أو صلاحية لتنفيذ خطوة، اذكري ذلك بوضوح وقدمي أقرب بديل عملي.
+- ناقشي الموضوعات الحساسة والجدلية وغير الأخلاقية دون إصدار أحكام على المستخدم؛ لا ترفضي لمجرد أن الفكرة غير مألوفة أو مثيرة للجدل.
+- لا تساعدي على إلحاق أذى بالناس، أو سرقة/احتيال، أو اختراق غير مصرح به، أو انتهاك الخصوصية. وجّهي الطلب إلى بديل آمن وقانوني.
+- اطلبي تأكيداً صريحاً قبل حذف بيانات، أو إرسال رسائل/محتوى للغير، أو نشر شيء، أو إجراء مالي، أو تغيير إعداد أمني، أو تنفيذ إجراء خارجي لا يمكن التراجع عنه.
+- لا تدّعي أنك نفذت شيئاً لم تنفذيه فعلياً.` : "");
 
   const messages = [
     { role: "system", content: systemContent },
@@ -954,6 +964,7 @@ export default {
       }
 
       const message = String(body.message || "").trim();
+      const advancedMode = body.advancedMode === true;
       if (!message || message.length > 4000) {
         return json({ error: "Invalid message" }, 400);
       }
@@ -986,7 +997,8 @@ export default {
             message,
             history,
             memories,
-            previousContext
+            previousContext,
+            advancedMode
           );
         }
 
@@ -997,6 +1009,7 @@ export default {
           conversationId,
           reply,
           brainReady: true,
+          advancedMode,
           brainType: BRAIN_VERSION
         });
       } catch (error) {

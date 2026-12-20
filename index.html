@@ -91,6 +91,10 @@
   </section>
  </details>
 
+ <div class="execution-mode">
+  <label><input type="checkbox" id="advancedMode"> <span>⚡ وضع التنفيذ المتقدم</span></label>
+  <small id="advancedModeHint">يحوّل طلبك لخطة عملية ويستخدم الوظائف المتاحة عند الحاجة.</small>
+ </div>
  <form id="chatForm" class="composer">
   <input id="question" placeholder="اكتب رسالتك هنا..." autocomplete="off">
   <button class="primary send-button" id="sendButton" type="submit">إرسال ➤</button>
@@ -619,7 +623,7 @@ async function sendMessage(text){
   const response = await fetch("/api/chat",{
    method:"POST",
    headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({message:text,conversationId})
+   body:JSON.stringify({message:text,conversationId,advancedMode:!!document.getElementById("advancedMode")?.checked})
   });
 
   const data = await response.json();
