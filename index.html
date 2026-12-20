@@ -133,6 +133,19 @@ input[type=range]{width:100%;accent-color:#a8df57}
 .execution-mode small{font-size:10px;color:#8fa184;line-height:1.5;text-align:left}
 .execution-mode:has(input:checked){border-color:#9bd94c;background:#18321b;box-shadow:0 0 18px #7acb2a22}
 
+
+/* Sokara code viewer */
+.code-card{direction:ltr;text-align:left;margin:12px 0;border:1px solid #54783a;border-radius:13px;overflow:hidden;background:#07100a;min-width:0}
+.code-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;background:#172719;border-bottom:1px solid #38552c}
+.code-language{color:#c8ed9a;font:12px Tahoma,Arial,sans-serif;overflow-wrap:anywhere}
+.code-actions{display:flex;gap:6px;flex-wrap:wrap}
+.code-action{padding:7px 10px;border-radius:8px;font:12px Tahoma,Arial,sans-serif;background:#294322;color:#f5f8ed;border:1px solid #668b3b}
+.code-action.download{background:#a8df57;color:#13200b}
+.code-card pre{margin:0;padding:13px;overflow:auto;max-height:58vh;white-space:pre;direction:ltr;text-align:left;color:#e4f2d8;font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2}
+.code-card code{font:inherit}
+.chat-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.code-hint{font-size:11px;color:#aabb9c;margin:7px 2px}
+
 </style>
 </head>
 <body>
@@ -248,6 +261,7 @@ input[type=range]{width:100%;accent-color:#a8df57}
   <input id="question" placeholder="اكتبلي عايز إيه..." autocomplete="off">
   <button class="primary" id="sendButton">إرسال</button>
  </form>
+ <div class="code-hint">💻 الأكواد هتظهر في مربعات منفصلة مع أزرار النسخ وتحميل الملف.</div>
 
  <div class="note" id="systemNote">
   الصوت والتعرف على الكلام يعتمدان على دعم المتصفح والأصوات المثبتة بالجهاز.
@@ -626,25 +640,65 @@ drawerBackdrop.addEventListener("click",event=>{
  if(event.target === drawerBackdrop) closeDrawer();
 });
 
-function showHistory(rows){
- chatLog.hidden = false;
- message.hidden = true;
- chatLog.innerHTML = "";
 
- rows.forEach(row=>{
-  const item = document.createElement("div");
-  item.className = "chat-line " + (row.role === "user" ? "user" : "assistant");
-  item.textContent = (row.role === "user" ? "أنت: " : "سُكّرة: ") + row.content;
-  chatLog.appendChild(item);
- });
-
- chatLog.scrollTop = chatLog.scrollHeight;
+function extensionForLanguage(language){
+ const map={js:"js",javascript:"js",ts:"ts",typescript:"ts",html:"html",css:"css",python:"py",py:"py",json:"json",sql:"sql",bash:"sh",sh:"sh",shell:"sh",java:"java",c:"c",cpp:"cpp",csharp:"cs",cs:"cs",php:"php",go:"go",rust:"rs",ruby:"rb",yaml:"yml",yml:"yml",xml:"xml",markdown:"md",md:"md",txt:"txt"};
+ return map[String(language||"").toLowerCase()]||"txt";
 }
-
+function safeFileName(name,fallback){
+ return (String(name||fallback).replace(/[\\/:*?"<>|]/g,"_").replace(/\.\./g,"_").trim()||fallback).slice(0,100);
+}
+async function copyCode(text,button){
+ try{
+  if(navigator.clipboard&&window.isSecureContext) await navigator.clipboard.writeText(text);
+  else{
+   const area=document.createElement("textarea"); area.value=text;
+   area.style.position="fixed";area.style.opacity="0";document.body.appendChild(area);
+   area.select();const ok=document.execCommand("copy");area.remove();
+   if(!ok)throw new Error("copy failed");
+  }
+  const old=button.textContent;button.textContent="تم النسخ ✓";setTimeout(()=>button.textContent=old,1500);
+ }catch(error){button.textContent="تعذر النسخ";}
+}
+function downloadCode(text,filename){
+ const blob=new Blob([text],{type:"text/plain;charset=utf-8"});
+ const url=URL.createObjectURL(blob);const link=document.createElement("a");
+ link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function appendRichMessage(container,content){
+ const source=String(content||"");const fence=/```([^\n`]*)\n([\s\S]*?)```/g;
+ let last=0,match,index=0;
+ while((match=fence.exec(source))){
+  if(match.index>last){const p=document.createElement("div");p.className="chat-text";p.textContent=source.slice(last,match.index);container.appendChild(p);}
+  index++;const info=match[1].trim();
+  const lang=(info.match(/^([a-zA-Z0-9_+#.-]+)/)||[])[1]||"code";
+  const fm=info.match(/(?:filename|file)\s*=\s*["']?([^\s"']+)/i)||info.match(/^[a-zA-Z0-9_+#.-]+\s+([^\s]+)/);
+  const filename=safeFileName(fm?.[1],`sokara-code-${index}.${extensionForLanguage(lang)}`);
+  const code=match[2].replace(/\n$/,"");
+  const card=document.createElement("section");card.className="code-card";
+  const bar=document.createElement("div");bar.className="code-toolbar";
+  const label=document.createElement("span");label.className="code-language";label.textContent=lang+" · "+filename;
+  const actions=document.createElement("div");actions.className="code-actions";
+  const copy=document.createElement("button");copy.type="button";copy.className="code-action";copy.textContent="نسخ الكود";copy.addEventListener("click",()=>copyCode(code,copy));
+  const dl=document.createElement("button");dl.type="button";dl.className="code-action download";dl.textContent="تحميل الملف";dl.addEventListener("click",()=>downloadCode(code,filename));
+  actions.append(copy,dl);bar.append(label,actions);
+  const pre=document.createElement("pre");const codeEl=document.createElement("code");codeEl.textContent=code;pre.appendChild(codeEl);
+  card.append(bar,pre);container.appendChild(card);last=fence.lastIndex;
+ }
+ if(last<source.length||index===0){const p=document.createElement("div");p.className="chat-text";p.textContent=source.slice(last);container.appendChild(p);}
+}
+function showHistory(rows){
+ chatLog.hidden=false;message.hidden=true;chatLog.innerHTML="";
+ rows.forEach(row=>{
+  const item=document.createElement("div");item.className="chat-line "+(row.role==="user"?"user":"assistant");
+  const prefix=document.createElement("strong");prefix.textContent=row.role==="user"?"أنت: ":"سُكّرة: ";
+  item.appendChild(prefix);appendRichMessage(item,row.content);chatLog.appendChild(item);
+ });
+ chatLog.scrollTop=chatLog.scrollHeight;
+}
 function showCurrentReply(text){
- chatLog.hidden = true;
- message.hidden = false;
- message.textContent = text;
+ chatLog.hidden=true;message.hidden=false;message.innerHTML="";appendRichMessage(message,text);
 }
 
 async function loadConversations(){
