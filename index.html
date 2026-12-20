@@ -93,6 +93,33 @@ input{
  background:#172719;color:white;font:14px Tahoma;outline:none
 }
 form input{flex:1}
+.voice-settings{
+ margin:12px 0;
+ border:1px solid #334c2c;
+ border-radius:14px;
+ background:#101f13;
+ overflow:hidden;
+}
+.voice-settings summary{
+ padding:12px 14px;
+ color:#b9ed72;
+ font-size:13px;
+ font-weight:bold;
+ cursor:pointer;
+ list-style:none;
+}
+.voice-settings summary::-webkit-details-marker{display:none}
+.voice-settings summary:after{content:"＋";float:left;color:#b9ed72}
+.voice-settings[open] summary:after{content:"−"}
+.voice-settings .voice-panel{
+ margin:0;
+ padding:12px;
+ border:0;
+ border-top:1px solid #334c2c;
+ border-radius:0;
+ background:transparent;
+ text-align:right
+}
 .voice-panel{
  margin:17px 0;padding:15px;background:#122214;
  border:1px solid #476333;border-radius:17px;text-align:right
@@ -187,9 +214,11 @@ input[type=range]{width:100%;accent-color:#a8df57}
   <button class="secondary" id="stopButton">⏹ إيقاف</button>
  </div>
 
- <section class="voice-panel">
+ <details class="voice-settings">
+  <summary>⚙️ إعدادات الصوت</summary>
+  <section class="voice-panel">
   <h3>🎙 صوت سُكّرة المستنسخ</h3>
-  <p class="drawer-note">سُكّرة تستخدم الصوت الذي جهزناه من العينة الصوتية، مع صوت الجهاز كخيار احتياطي عند تعذر الاتصال.</p>
+  <p class="drawer-note">اختاري الصوت وطريقة الرد. الإعدادات المتقدمة مخفية لتسهيل الشاشة.</p>
   <div class="voice-row">
    <div class="voice-select-wrap">
     <label for="voiceSelect">الصوت الاحتياطي من الجهاز:</label>
@@ -225,7 +254,8 @@ input[type=range]{width:100%;accent-color:#a8df57}
   <p class="drawer-note" id="voiceInfo">
    اختاري الصوت وجربيه. اختيارك بيتحفظ على الجهاز.
   </p>
- </section>
+  </section>
+ </details>
 
  <form id="chatForm">
   <input id="question" placeholder="اكتبلي عايز إيه..." autocomplete="off">
@@ -233,7 +263,7 @@ input[type=range]{width:100%;accent-color:#a8df57}
  </form>
 
  <div class="note" id="systemNote">
-  الصوت والتعرف على الكلام يعتمدان على دعم المتصفح والأصوات المثبتة بالجهاز.
+  اكتبي رسالتك أو استخدمي الميكروفون للتحدث مع سُكّرة.
  </div>
 
  <!-- لوحة المهام والوكلاء -->
