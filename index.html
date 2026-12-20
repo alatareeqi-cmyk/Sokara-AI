@@ -93,33 +93,6 @@ input{
  background:#172719;color:white;font:14px Tahoma;outline:none
 }
 form input{flex:1}
-.voice-settings{
- margin:12px 0;
- border:1px solid #334c2c;
- border-radius:14px;
- background:#101f13;
- overflow:hidden;
-}
-.voice-settings summary{
- padding:12px 14px;
- color:#b9ed72;
- font-size:13px;
- font-weight:bold;
- cursor:pointer;
- list-style:none;
-}
-.voice-settings summary::-webkit-details-marker{display:none}
-.voice-settings summary:after{content:"＋";float:left;color:#b9ed72}
-.voice-settings[open] summary:after{content:"−"}
-.voice-settings .voice-panel{
- margin:0;
- padding:12px;
- border:0;
- border-top:1px solid #334c2c;
- border-radius:0;
- background:transparent;
- text-align:right
-}
 .voice-panel{
  margin:17px 0;padding:15px;background:#122214;
  border:1px solid #476333;border-radius:17px;text-align:right
@@ -214,28 +187,26 @@ input[type=range]{width:100%;accent-color:#a8df57}
   <button class="secondary" id="stopButton">⏹ إيقاف</button>
  </div>
 
- <details class="voice-settings">
-  <summary>⚙️ إعدادات الصوت</summary>
-  <section class="voice-panel">
-  <h3>🎙 صوت سُكّرة المستنسخ</h3>
-  <p class="drawer-note">اختاري الصوت وطريقة الرد. الإعدادات المتقدمة مخفية لتسهيل الشاشة.</p>
+ <section class="voice-panel">
+  <h3>🎙 صوت سُكّرة</h3>
+  <p class="drawer-note">سُكّرة تستخدم الصوت العربي المتاح على جهازك أو متصفحك.</p>
   <div class="voice-row">
    <div class="voice-select-wrap">
-    <label for="voiceSelect">الصوت الاحتياطي من الجهاز:</label>
+    <label for="voiceSelect">الصوت المستخدم:</label>
     <select id="voiceSelect">
      <option value="auto">أفضل صوت عربي متاح تلقائياً</option>
     </select>
    </div>
   </div>
   <div class="voice-row">
-   <label for="rateControl">سرعة الصوت الاحتياطي</label>
+   <label for="rateControl">سرعة الصوت</label>
    <div class="range-wrap">
     <input id="rateControl" type="range" min="0.75" max="1.15" step="0.05" value="0.92">
    </div>
    <span class="voice-value" id="rateValue">0.92</span>
   </div>
   <div class="voice-row">
-   <label for="pitchControl">نبرة الصوت الاحتياطي</label>
+   <label for="pitchControl">نبرة الصوت</label>
    <div class="range-wrap">
     <input id="pitchControl" type="range" min="0.8" max="1.4" step="0.05" value="1.12">
    </div>
@@ -254,8 +225,7 @@ input[type=range]{width:100%;accent-color:#a8df57}
   <p class="drawer-note" id="voiceInfo">
    اختاري الصوت وجربيه. اختيارك بيتحفظ على الجهاز.
   </p>
-  </section>
- </details>
+ </section>
 
  <form id="chatForm">
   <input id="question" placeholder="اكتبلي عايز إيه..." autocomplete="off">
@@ -263,7 +233,7 @@ input[type=range]{width:100%;accent-color:#a8df57}
  </form>
 
  <div class="note" id="systemNote">
-  اكتبي رسالتك أو استخدمي الميكروفون للتحدث مع سُكّرة.
+  الصوت والتعرف على الكلام يعتمدان على دعم المتصفح والأصوات المثبتة بالجهاز.
  </div>
 
  <!-- لوحة المهام والوكلاء -->
@@ -460,68 +430,38 @@ document.getElementById("refreshVoicesButton").addEventListener("click",()=>{
  hint.textContent = "تم تحديث قائمة الأصوات المتاحة.";
 });
 
-async function speak(text){
+function speak(text){
  const spokenText = String(text || "").trim();
- if(!spokenText) return;
-
+ if(!spokenText || !("speechSynthesis" in window)){
+  hint.textContent = "الصوت غير مدعوم في المتصفح الحالي.";
+  return;
+ }
  if(currentVoiceAudio){
   currentVoiceAudio.pause();
   currentVoiceAudio.src = "";
   currentVoiceAudio = null;
  }
- if("speechSynthesis" in window) speechSynthesis.cancel();
-
- setTalking(true);
- hint.textContent = "سُكّرة بتحضّر صوتها ❤️";
-
- try{
-  const response = await fetch("/api/voice",{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({text:spokenText})
-  });
-  if(!response.ok){
-   let detail = "تعذر تشغيل الصوت المستنسخ";
-   try{const data=await response.json();detail=data.error || detail;}catch(e){}
-   throw new Error(detail);
-  }
-
-  const audioBlob = await response.blob();
-  if(!audioBlob.size) throw new Error("ملف الصوت المستلم فارغ");
-  const audioUrl = URL.createObjectURL(audioBlob);
-  const audio = new Audio(audioUrl);
-  currentVoiceAudio = audio;
-  audio.onended = ()=>{
-   URL.revokeObjectURL(audioUrl);
-   currentVoiceAudio = null;
-   setTalking(false);
-   hint.textContent = "خلصت كلامي، سامعاك ❤️";
-  };
-  audio.onerror = ()=>{
-   URL.revokeObjectURL(audioUrl);
-   currentVoiceAudio = null;
-   setTalking(false);
-   hint.textContent = "وصل ملف الصوت لكن تعذر تشغيله.";
-  };
-  await audio.play();
-  hint.textContent = "سُكّرة بتتكلم بصوتها ❤️";
- }catch(error){
+ speechSynthesis.cancel();
+ const utterance = new SpeechSynthesisUtterance(spokenText);
+ utterance.lang = "ar-EG";
+ utterance.rate = Number(rateControl.value);
+ utterance.pitch = Number(pitchControl.value);
+ const selected = getPreferredVoice();
+ if(selected) utterance.voice = selected;
+ utterance.onstart = ()=>{
+  setTalking(true);
+  hint.textContent = "سُكّرة بتتكلم ❤️";
+ };
+ utterance.onend = ()=>{
   setTalking(false);
-  hint.textContent = "الصوت المستنسخ غير متاح حالياً: " + error.message;
-  // إبقاء المحادثة متاحة مع صوت الجهاز كحل احتياطي.
-  if("speechSynthesis" in window){
-   const utterance = new SpeechSynthesisUtterance(spokenText);
-   utterance.lang = "ar-EG";
-   utterance.rate = Number(rateControl.value);
-   utterance.pitch = Number(pitchControl.value);
-   const selected = getPreferredVoice();
-   if(selected) utterance.voice = selected;
-   utterance.onstart = ()=>setTalking(true);
-   utterance.onend = ()=>setTalking(false);
-   utterance.onerror = ()=>setTalking(false);
-   speechSynthesis.speak(utterance);
-  }
- }
+  hint.textContent = "خلصت كلامي، سامعاك ❤️";
+ };
+ utterance.onerror = (event)=>{
+  setTalking(false);
+  hint.textContent = "تعذر تشغيل صوت الجهاز: " + (event.error || "حاولي تحديث الأصوات");
+ };
+ setTalking(true);
+ speechSynthesis.speak(utterance);
 }
 
 document.getElementById("testVoiceButton").addEventListener("click",()=>{
