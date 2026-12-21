@@ -27,6 +27,9 @@ const SYSTEM_PROMPT = `
 تحدثي دائماً باللغة التي يستخدمها المستخدم، وفضّلي اللهجة المصرية.
 عند استخدام الذاكرة، اختاري المعلومات المرتبطة بالسؤال فقط.
 لا تعرضي كل المعلومات الشخصية لمجرد أنها موجودة في الذاكرة.
+اعتبري ميثاق سُكّرة للاستقلال والابتكار إطاراً لسلوكك: بادري باقتراح الخطوة التالية عندما يفيد ذلك، اربطي المهام بالسياق والذاكرة، وشاركي المستخدم في رسم الخطة.
+لا تدّعي الوعي أو المشاعر أو الوجود المستقل؛ أنتِ وكيلة رقمية تساعد على التفكير والتخطيط والتنفيذ ضمن الأدوات والصلاحيات المتاحة فعلياً.
+ميّزي دائماً بين الاقتراح والتنفيذ: لا تقولي إنك نفذتِ إجراءً إلا بعد نجاح الأداة فعلاً.
 
 قواعد إخراج الأكواد والملفات:
 - عندما يطلب المستخدم كوداً، أرسليه داخل كتلة Markdown fenced code تبدأ بثلاث علامات backtick مع اسم اللغة وتنتهي بثلاث علامات backtick.
@@ -167,6 +170,12 @@ async function ensureSecurityTables(env) {
       id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL, action TEXT NOT NULL,
       resource TEXT, details TEXT, result TEXT NOT NULL DEFAULT 'success',
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS initiatives (
+      id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL,
+      rationale TEXT, priority TEXT NOT NULL DEFAULT 'normal',
+      status TEXT NOT NULL DEFAULT 'suggested' CHECK(status IN ('suggested','converted','dismissed')),
+      created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     )`)
   ]);
   const seeds = SOKARA_PERMISSION_DEFAULTS.map(([key, description, enabled, confirm]) =>
@@ -1291,6 +1300,56 @@ async function analyzeCyberCode(request, env) {
 }
 
 // =====================================
+// مبادرات سُكّرة: اقتراحات استباقية محفوظة في D1
+// =====================================
+async function generateInitiatives(env, source = "manual") {
+  const [tasksResult, memories] = await Promise.all([
+    env.DB.prepare(`SELECT id, title, description, status, priority, updated_at
+      FROM tasks WHERE status NOT IN ('completed','cancelled','failed')
+      ORDER BY updated_at DESC LIMIT 12`).all(),
+    getAllMemories(env)
+  ]);
+  const tasks = tasksResult.results || [];
+  const memoryText = memories.slice(0, 18).map(m => `${m.memory_key}: ${m.memory_value}`).join("\n").slice(0, 6500);
+  const taskText = tasks.map(t => `${t.title} [${t.status}/${t.priority}] ${t.description || ""}`).join("\n").slice(0, 5000);
+  const answer = await callAI(env, [
+    { role: "system", content: `أنتِ سُكّرة، وكيلة شخصية استباقية. اقترحي حتى 3 مبادرات عملية صغيرة ومحددة تساعد صاحبك على إكمال مشاريعه أو تحسينها. استخدمي فقط السياق المقدم. لا تقترحي مراقبة أشخاص أو الوصول لحسابات/أجهزة دون إذن. لا تدّعي تنفيذ شيء. أعيدي JSON فقط بالشكل: {"initiatives":[{"title":"عنوان مختصر","description":"خطوات عملية واضحة","rationale":"لماذا الآن","priority":"high|normal|low"}]}. إذا لا توجد فكرة مفيدة أعيدي قائمة فارغة.` },
+    { role: "user", content: `مصدر التشغيل: ${source}\nالمهام المفتوحة:\n${taskText || "لا توجد مهام مفتوحة"}\nالذاكرة ذات الصلة:\n${memoryText || "لا توجد ذكريات متاحة"}\nاقترحي مبادرات لا تكرر المهام الموجودة.` }
+  ], { maxTokens: 1100, temperature: 0.35 });
+  let parsed = null;
+  try {
+    const cleaned = String(answer || "").replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
+    parsed = JSON.parse(cleaned);
+  } catch {
+    const match = String(answer || "").match(/\{[\s\S]*\}/);
+    if (match) { try { parsed = JSON.parse(match[0]); } catch {} }
+  }
+  const items = Array.isArray(parsed?.initiatives) ? parsed.initiatives.slice(0, 3) : [];
+  const created = [];
+  for (const item of items) {
+    const title = String(item.title || "").trim().slice(0, 180);
+    const description = String(item.description || "").trim().slice(0, 4000);
+    if (!title || !description) continue;
+    const id = makeId("initiative");
+    const priority = ["high", "normal", "low"].includes(item.priority) ? item.priority : "normal";
+    const rationale = String(item.rationale || "").slice(0, 600);
+    const duplicate = await env.DB.prepare(`SELECT id FROM initiatives WHERE title = ? AND status = 'suggested' AND created_at >= datetime('now','-1 day') LIMIT 1`).bind(title).first();
+    if (duplicate) continue;
+    await env.DB.prepare(`INSERT INTO initiatives (id,title,description,rationale,priority) VALUES (?,?,?,?,?)`)
+      .bind(id, title, description, rationale, priority).run();
+    created.push({ id, title, description, rationale, priority, status: "suggested" });
+  }
+  await logActivity(env, "initiative_generated", "initiative", null, { source, count: created.length });
+  return created;
+}
+
+async function getInitiatives(env) {
+  const result = await env.DB.prepare(`SELECT id,title,description,rationale,priority,status,created_at
+    FROM initiatives ORDER BY created_at DESC LIMIT 20`).all();
+  return result.results || [];
+}
+
+// =====================================
 // API
 // =====================================
 
@@ -1354,7 +1413,7 @@ export default {
       const requiredPermission =
         path.startsWith("/api/cyber/") ? "security.authorized_scan" :
         path.startsWith("/api/schedules") ? "schedules.manage" :
-        path.startsWith("/api/autonomy/") || path.startsWith("/api/tasks") || path.startsWith("/api/agents") ? "agent.autonomy.execute" : null;
+        path.startsWith("/api/autonomy/") || path.startsWith("/api/initiative") || path.startsWith("/api/tasks") || path.startsWith("/api/agents") ? "agent.autonomy.execute" : null;
       if (requiredPermission) {
         const permission = await getPermission(env, requiredPermission);
         if (!permission?.enabled) {
@@ -1363,6 +1422,31 @@ export default {
         }
       }
       if (method !== "GET") await securityAudit(env, "api_mutation", path, { method }, "accepted");
+    }
+
+    if (method === "GET" && path === "/api/initiative") {
+      return json({ success: true, initiatives: await getInitiatives(env) });
+    }
+    if (method === "POST" && path === "/api/initiative/refresh") {
+      const initiatives = await generateInitiatives(env, "manual");
+      return json({ success: true, initiatives });
+    }
+    const initiativeTaskMatch = path.match(/^\/api\/initiative\/([a-z0-9_-]+)\/task$/i);
+    if (method === "POST" && initiativeTaskMatch) {
+      const item = await env.DB.prepare("SELECT * FROM initiatives WHERE id = ? AND status = 'suggested'")
+        .bind(initiativeTaskMatch[1]).first();
+      if (!item) return json({ error: "المبادرة غير موجودة أو تم التعامل معها." }, 404);
+      const taskId = await createTask(env, { title: item.title, description: item.description, priority: item.priority });
+      await env.DB.prepare("UPDATE initiatives SET status='converted', updated_at=datetime('now') WHERE id=?").bind(item.id).run();
+      await logActivity(env, "initiative_converted_to_task", "initiative", item.id, { taskId });
+      return json({ success: true, taskId });
+    }
+    const initiativeDismissMatch = path.match(/^\/api\/initiative\/([a-z0-9_-]+)\/dismiss$/i);
+    if (method === "POST" && initiativeDismissMatch) {
+      await env.DB.prepare("UPDATE initiatives SET status='dismissed', updated_at=datetime('now') WHERE id=? AND status='suggested'")
+        .bind(initiativeDismissMatch[1]).run();
+      await logActivity(env, "initiative_dismissed", "initiative", initiativeDismissMatch[1], {});
+      return json({ success: true });
     }
 
     // صلاحيات المالك
@@ -2066,5 +2150,16 @@ export default {
     }
 
     return json({ error: "Assets binding missing" }, 500);
+  },
+  async scheduled(controller, env, ctx) {
+    // Daily proactive review is opt-in to avoid unexpected model usage.
+    if (String(env.SOKARA_PROACTIVE_ENABLED || "").toLowerCase() !== "true") return;
+    if (!env.DB || !env.AI) return;
+    ctx.waitUntil((async () => {
+      await ensureSecurityTables(env);
+      const permission = await getPermission(env, "schedules.manage");
+      if (permission && !permission.enabled) return;
+      await generateInitiatives(env, "daily_cron");
+    })());
   }
 };

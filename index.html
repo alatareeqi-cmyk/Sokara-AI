@@ -121,6 +121,7 @@ input[type=range]{width:100%;accent-color:#a8df57}
 .task-card strong{display:block;color:#f5f8ed;margin-bottom:6px}
 .task-meta,.task-muted{font-size:12px;color:#aabb9c;line-height:1.7}
 .task-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.task-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .task-actions button{padding:9px 11px;font-size:12px}
 .task-step{border-right:3px solid #8fcf47;padding:7px 10px;margin:8px 0;background:#102012;border-radius:8px}
 .task-status{display:inline-block;padding:3px 8px;border-radius:20px;background:#294222;color:#c9f58d;font-size:11px;margin:3px}
@@ -398,6 +399,16 @@ input[type=range]{width:100%;accent-color:#a8df57}
    <button class="icon-btn" id="closeTasksButton" type="button">✕ إغلاق</button>
   </div>
   <p class="task-muted">أنشئ مهمة، اطلب من وكيلة التخطيط تقسيمها، وراجع الخطوات قبل الموافقة على التنفيذ.</p>
+  <div class="task-card" id="initiativeCenter" style="border:1px solid #79c75b;background:linear-gradient(145deg,#102719,#0a160f)">
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+    <strong>🌱 مركز مبادرات سُكّرة</strong>
+    <span class="task-muted">ميثاقها: تفكير ومبادرة وتعلّم وتنفيذ صادق ضمن الصلاحيات.</span>
+    <button class="secondary" id="refreshInitiativesButton" type="button">✨ اقترحي الخطوة التالية</button>
+   </div>
+   <p class="task-muted">تراجع سُكّرة المهام المفتوحة والذكريات ذات الصلة، وتقترح مبادرات جديدة. لا تتحول أي مبادرة إلى مهمة إلا باختيارك.</p>
+   <div id="initiativeList" aria-live="polite"><p class="task-muted">اضغط «اقترحي الخطوة التالية» لبدء أول مراجعة استباقية.</p></div>
+   <small class="task-muted">الاستباق اليومي التلقائي متاح اختياريًا بعد تفعيل SOKARA_PROACTIVE_ENABLED في Cloudflare.</small>
+  </div>
   <h3>＋ مهمة جديدة</h3>
   <form id="taskForm" class="task-form">
    <input id="taskTitle" type="text" placeholder="عنوان المهمة" required maxlength="180">
@@ -1109,6 +1120,30 @@ async function taskApi(url, options={}){
  if(!response.ok) throw new Error(data.details || data.message || data.error || "حصل خطأ في الطلب");
  return data;
 }
+async function loadInitiatives(generate=false){
+ const host=document.getElementById("initiativeList"); if(!host)return;
+ host.replaceChildren(taskElement("p",generate?"سُكّرة بتراجع المهام والذاكرة...":"جاري تحميل المبادرات...","task-muted"));
+ try{
+  const data=generate?await taskApi("/api/initiative/refresh",{method:"POST",body:"{}"}):await taskApi("/api/initiative");
+  const items=generate?data.initiatives:(data.initiatives||[]).filter(x=>x.status==="suggested");
+  host.replaceChildren();
+  if(!items.length){host.append(taskElement("p",generate?"مفيش اقتراح جديد مفيد دلوقتي. هتراجع سُكّرة تاني لما تطلب منها.":"لا توجد مبادرات معلقة حاليًا.","task-muted"));return;}
+  items.forEach(item=>{
+   const card=taskElement("div",undefined,"task-card");
+   const head=taskElement("div",undefined,"task-row");
+   head.append(taskElement("strong",item.title));
+   head.append(taskElement("span",item.priority==="high"?"أولوية عالية":item.priority==="low"?"أولوية منخفضة":"أولوية عادية","task-muted"));
+   card.append(head,taskElement("p",item.description,"task-muted"));
+   if(item.rationale)card.append(taskElement("small","ليه دلوقتي؟ "+item.rationale,"task-muted"));
+   const actions=taskElement("div",undefined,"task-actions");
+   actions.append(taskButton("حوّليها لمهمة", "primary",async()=>{try{await taskApi(`/api/initiative/${encodeURIComponent(item.id)}/task`,{method:"POST",body:"{}"});await loadInitiatives(false);await loadTasks();}catch(e){alert(e.message);}}));
+   actions.append(taskButton("تجاهل", "secondary",async()=>{try{await taskApi(`/api/initiative/${encodeURIComponent(item.id)}/dismiss`,{method:"POST",body:"{}"});await loadInitiatives(false);}catch(e){alert(e.message);}}));
+   card.append(actions);host.append(card);
+  });
+ }catch(error){host.replaceChildren(taskElement("p","تعذر تحميل المبادرات: "+error.message,"task-muted"));}
+}
+document.getElementById("refreshInitiativesButton")?.addEventListener("click",()=>loadInitiatives(true));
+
 function taskElement(tag, text, className){
  const el=document.createElement(tag);
  if(text!==undefined) el.textContent=text;
@@ -1133,7 +1168,7 @@ document.getElementById("refreshAgentsButton").addEventListener("click",loadAgen
 
 async function loadTasksDashboard(){
  taskList.replaceChildren(taskElement("p","جاري تحميل المهام...","task-muted"));
- await Promise.all([loadTasks(),loadAgents(),loadAgentRuns()]);
+ await Promise.all([loadTasks(),loadAgents(),loadAgentRuns(),loadInitiatives(false)]);
 }
 async function loadTasks(){
  try{

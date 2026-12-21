@@ -47,3 +47,13 @@
 
 ## حدود المرحلة الأولى
 توجيه النماذج ومراجعة الجودة الذاتية لا يعنيان بعدُ تنفيذ عمليات فعلية على الملفات. ما زالت أدوات الملفات والاختبارات والنشر تحتاج إلى محرك أدوات ومساحة عمل معزولة في المرحلتين 2 و3. لا يتم أي نشر تلقائي.
+
+
+## Phase 6 — Initiative engine and manifesto behavior
+
+- Added owner-authenticated `/api/initiative` dashboard API.
+- Added `/api/initiative/refresh` to review open tasks and saved memories and propose up to three practical next steps.
+- Suggestions are stored in D1, deduplicated for 24 hours by title, auditable, and can be converted into tasks only after the owner chooses.
+- Added dismiss and convert-to-task actions in the mobile task dashboard.
+- Added a daily Cloudflare Cron Trigger at 07:00 Cairo time. It is deliberately opt-in: set `SOKARA_PROACTIVE_ENABLED=true` as a Worker variable to allow daily AI suggestions. Without that variable, scheduled invocations do not call AI.
+- This phase does not provide unrestricted background access to the phone, arbitrary file-system access, or external service control. Those require separately connected tools and explicit device/account permissions.

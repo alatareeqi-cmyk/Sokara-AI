@@ -45,3 +45,11 @@ See README.md for full setup and API details.
 3) إنشاء الصور والفيديو بالذكاء الاصطناعي يحتاج ربط مزود توليد منفصل ومفاتيح API محفوظة كـ Secrets؛ لم يتم الادعاء بتوليد وسائط دون هذا الربط.
 4) لا يمكن إلغاء أذونات Android أو ضوابط الأمان الخاصة بالنظام.
 5) تم رفع إصدار كاش Service Worker إلى v12 لتحديث الملفات على الهاتف.
+
+
+PHASE 6 — AUTONOMOUS INITIATIVE ENGINE
+- The task dashboard now includes Sokara Initiative Center.
+- Press "اقترحي الخطوة التالية" to review open tasks and saved memories and create up to 3 suggestions.
+- Suggestions are stored in D1 and can be converted into tasks or dismissed by the owner.
+- A daily cron runs at 07:00 Cairo time but does not call AI unless SOKARA_PROACTIVE_ENABLED is set to true in Worker variables.
+- Keep the existing DB binding, AI binding, and SOKARA_OWNER_TOKEN secret. No database reset is needed; the new initiatives table is created automatically on authenticated API use.
