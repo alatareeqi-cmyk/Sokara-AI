@@ -179,11 +179,16 @@ async function ensureSecurityTables(env) {
 }
 
 async function constantTimeTokenMatch(expected, supplied) {
-  if (!expected || expected.length < 32 || !supplied || supplied.length !== expected.length) return false;
+  // Cloudflare Secrets are compared after trimming accidental leading/trailing whitespace.
+  // Never log or return either token.
+  const normalizedExpected = String(expected || "").trim();
+  const normalizedSupplied = String(supplied || "").trim();
+  if (normalizedExpected.length < 32 || !normalizedSupplied ||
+      normalizedSupplied.length !== normalizedExpected.length) return false;
   const enc = new TextEncoder();
   const [a, b] = await Promise.all([
-    crypto.subtle.digest("SHA-256", enc.encode(expected)),
-    crypto.subtle.digest("SHA-256", enc.encode(supplied))
+    crypto.subtle.digest("SHA-256", enc.encode(normalizedExpected)),
+    crypto.subtle.digest("SHA-256", enc.encode(normalizedSupplied))
   ]);
   const aa = new Uint8Array(a), bb = new Uint8Array(b);
   let diff = 0;
@@ -210,7 +215,7 @@ async function signOwnerSession(secret, expiresAt) {
 }
 
 async function validOwnerSession(request, env) {
-  const expected = String(env.SOKARA_OWNER_TOKEN || "");
+  const expected = String(env.SOKARA_OWNER_TOKEN || "").trim();
   const value = readCookie(request, "sokara_owner_session");
   const [expiryText, suppliedSignature, extra] = value.split(".");
   if (!expected || expected.length < 32 || !expiryText || !suppliedSignature || extra !== undefined) return false;
@@ -224,7 +229,7 @@ async function validOwnerSession(request, env) {
 }
 
 async function ownerAuthenticated(request, env) {
-  const expected = String(env.SOKARA_OWNER_TOKEN || "");
+  const expected = String(env.SOKARA_OWNER_TOKEN || "").trim();
   const supplied = String(request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (await constantTimeTokenMatch(expected, supplied)) return true;
   return validOwnerSession(request, env);
@@ -1307,9 +1312,12 @@ export default {
     }
 
     if (path === "/api/auth/status" && method === "GET") {
-      return json({ success: true, ownerTokenRequired: true,
-        configured: String(env.SOKARA_OWNER_TOKEN || "").length >= 32,
-        message: "يلزم إعداد SOKARA_OWNER_TOKEN كـ Secret بطول 32 حرفاً على الأقل." });
+      const configured = String(env.SOKARA_OWNER_TOKEN || "").trim().length >= 32;
+      return json({ success: true, ownerTokenRequired: true, configured,
+        message: configured
+          ? "سر المالك متاح داخل هذا الـ Worker."
+          : "سر المالك غير متاح أو أقصر من 32 حرفاً. راجع Secret في بيئة Production ثم أعد النشر." },
+        200, { "Cache-Control": "no-store" });
     }
 
     if (path === "/api/auth/login" && method === "POST") {
