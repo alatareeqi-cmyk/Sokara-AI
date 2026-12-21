@@ -157,12 +157,10 @@ input[type=range]{width:100%;accent-color:#a8df57}
 <style>
 
 /* Sokara cinematic intro v3 */
-#sokaraIntro{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;
+#sokaraIntro{position:fixed;inset:0;z-index:99999;display:none;place-items:center;overflow:hidden;
 background:radial-gradient(ellipse at 50% 48%,#103817 0%,#061309 48%,#010502 100%);color:#f5ffe9;
 transition:opacity .55s ease,visibility .55s ease}
 #sokaraIntro.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
-#sokaraIntro.intro-failsafe{animation:introFailsafe 0.7s ease 8s forwards}
-@keyframes introFailsafe{to{opacity:0;visibility:hidden;pointer-events:none}}
 #sokaraIntro .intro-grid{position:absolute;inset:-30%;opacity:.16;background-image:linear-gradient(#59ff7b22 1px,transparent 1px),linear-gradient(90deg,#59ff7b22 1px,transparent 1px);background-size:42px 42px;transform:perspective(500px) rotateX(58deg) scale(1.7);animation:introGrid 5s linear infinite}
 #sokaraIntro .intro-particles{position:absolute;inset:0;background-image:radial-gradient(circle,#5aff80 0 1.5px,transparent 2px);background-size:95px 95px;opacity:.32;animation:introParticles 8s linear infinite}
 #sokaraIntro .intro-skip{position:absolute;top:calc(14px + env(safe-area-inset-top));left:16px;z-index:5;border:1px solid #6a9e5b;color:#eaffdf;background:#08180dcc;border-radius:999px;padding:9px 17px;font:14px Tahoma,Arial}
@@ -215,31 +213,30 @@ font:600 clamp(17px,4.7vw,21px) Tahoma,Arial;color:#edffe6;opacity:0;transform:t
   </div>
 </div>
 <script>
-/* Intro controller: starts immediately and always releases the app. */
+/* Intro controller: app-first fallback; splash is visible only when this script runs. */
 (function () {
   var intro = document.getElementById("sokaraIntro");
   if (!intro) return;
-  intro.classList.add("intro-failsafe");
   var finished = false;
+  var releaseTimer = 0;
   function finishIntro() {
     if (finished) return;
     finished = true;
+    if (releaseTimer) window.clearTimeout(releaseTimer);
     intro.classList.add("is-leaving");
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
     window.setTimeout(function () {
       if (intro && intro.parentNode) intro.parentNode.removeChild(intro);
-    }, 600);
+    }, 580);
   }
+  // Show the cinematic layer only after JS has successfully started.
+  intro.style.display = "grid";
   var skip = document.getElementById("sokaraIntroSkip");
-  if (skip) skip.addEventListener("click", finishIntro);
-  // Failsafe timer is independent of image loading, voice availability, and app initialization.
-  window.setTimeout(finishIntro, 5200);
-  window.addEventListener("error", function () {
-    window.setTimeout(finishIntro, 800);
-  }, { once: true });
-  window.addEventListener("unhandledrejection", function () {
-    window.setTimeout(finishIntro, 800);
-  }, { once: true });
+  if (skip) skip.addEventListener("click", finishIntro, { once: true });
+  // Hard release independent of media, animation, speech, and app initialization.
+  releaseTimer = window.setTimeout(finishIntro, 4800);
+  window.addEventListener("error", function () { finishIntro(); }, { once: true });
+  window.addEventListener("unhandledrejection", function () { finishIntro(); }, { once: true });
   window.setTimeout(function () {
     if (finished) return;
     try {
@@ -250,7 +247,7 @@ font:600 clamp(17px,4.7vw,21px) Tahoma,Arial;color:#edffe6;opacity:0;transform:t
         window.speechSynthesis.speak(u);
       }
     } catch (e) {}
-  }, 2100);
+  }, 1600);
 })();
 </script>
 <script>
