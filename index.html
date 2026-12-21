@@ -148,6 +148,71 @@ input[type=range]{width:100%;accent-color:#a8df57}
 .chat-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .code-hint{font-size:11px;color:#aabb9c;margin:7px 2px}
 
+
+/* === Sokara character visibility correction ===
+   Keep the animated speaking character centered behind the conversation.
+   Conversation text/cards remain layered above the character. */
+.avatar-wrap{
+  position:fixed!important;
+  z-index:1!important;
+  inset:62px 0 108px!important;
+  width:100%!important;
+  height:auto!important;
+  max-height:none!important;
+  margin:0!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  overflow:hidden!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  opacity:.82!important;
+  pointer-events:none!important;
+}
+.avatar-wrap:after{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:2;
+  pointer-events:none;
+  background:linear-gradient(180deg,rgba(1,10,7,.08) 0%,rgba(1,10,7,.12) 42%,rgba(1,10,7,.55) 100%);
+}
+.avatar-wrap img{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:contain!important;
+  object-position:center center!important;
+  border:0!important;
+  border-radius:0!important;
+}
+.avatar-wrap .still-avatar{display:none!important}
+.avatar-wrap .speaking-avatar{display:block!important}
+.avatar-wrap.talking .still-avatar,
+.avatar-wrap.talking .speaking-avatar{display:block!important}
+main{position:relative!important;z-index:3!important}
+main>h1, main>.intro, .wave, .speech, .controls, .execution-mode, .code-hint, .note{
+  position:relative;
+  z-index:4;
+}
+.speech{
+  background:rgba(3,15,11,.48)!important;
+  border:1px solid rgba(106,220,150,.18)!important;
+  border-radius:18px!important;
+  backdrop-filter:blur(5px)!important;
+  -webkit-backdrop-filter:blur(5px)!important;
+}
+#chatLog{position:relative;z-index:5}
+#chatForm{z-index:20!important}
+@media(max-width:430px){
+  .avatar-wrap{inset:62px 0 104px!important;opacity:.78!important}
+}
+
 </style>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#071407">
