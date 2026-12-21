@@ -39,10 +39,10 @@ const SYSTEM_PROMPT = `
 - إذا كان الطلب كبيراً على حدود الإخراج، قسّميه إلى ملفات أو أجزاء مرقمة بوضوح، واذكري ما لم يكتمل.
 `;
 
-function json(data, status = 200) {
+function json(data, status = 200, extraHeaders = {}) {
   return Response.json(data, {
     status,
-    headers: { "Cache-Control": "no-store" }
+    headers: { "Cache-Control": "no-store", ...extraHeaders }
   });
 }
 
@@ -191,10 +191,43 @@ async function constantTimeTokenMatch(expected, supplied) {
   return diff === 0;
 }
 
+function readCookie(request, name) {
+  const header = request.headers.get("Cookie") || "";
+  for (const part of header.split(";")) {
+    const index = part.indexOf("=");
+    if (index < 0) continue;
+    if (part.slice(0, index).trim() === name) return part.slice(index + 1).trim();
+  }
+  return "";
+}
+
+async function signOwnerSession(secret, expiresAt) {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode("sokara-owner:" + expiresAt));
+  return btoa(String.fromCharCode(...new Uint8Array(signature))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+async function validOwnerSession(request, env) {
+  const expected = String(env.SOKARA_OWNER_TOKEN || "");
+  const value = readCookie(request, "sokara_owner_session");
+  const [expiryText, suppliedSignature, extra] = value.split(".");
+  if (!expected || expected.length < 32 || !expiryText || !suppliedSignature || extra !== undefined) return false;
+  const expiresAt = Number(expiryText);
+  if (!Number.isSafeInteger(expiresAt) || expiresAt <= Math.floor(Date.now() / 1000)) return false;
+  const expectedSignature = await signOwnerSession(expected, expiresAt);
+  if (expectedSignature.length !== suppliedSignature.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expectedSignature.length; i++) diff |= expectedSignature.charCodeAt(i) ^ suppliedSignature.charCodeAt(i);
+  return diff === 0;
+}
+
 async function ownerAuthenticated(request, env) {
   const expected = String(env.SOKARA_OWNER_TOKEN || "");
   const supplied = String(request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-  return constantTimeTokenMatch(expected, supplied);
+  if (await constantTimeTokenMatch(expected, supplied)) return true;
+  return validOwnerSession(request, env);
 }
 
 async function securityAudit(env, action, resource, details, result = "success") {
@@ -1279,7 +1312,30 @@ export default {
         message: "يلزم إعداد SOKARA_OWNER_TOKEN كـ Secret بطول 32 حرفاً على الأقل." });
     }
 
-    if (path.startsWith("/api/") && path !== "/api/health") {
+    if (path === "/api/auth/login" && method === "POST") {
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+      const supplied = String(body.token || "").trim();
+      if (!(await constantTimeTokenMatch(String(env.SOKARA_OWNER_TOKEN || ""), supplied))) {
+        await ensureSecurityTables(env).catch(() => {});
+        await securityAudit(env, "authentication_denied", "/api/auth/login", {}, "denied");
+        return json({ error: "رمز المالك غير صحيح أو لم يتم ضبطه في Cloudflare." }, 401);
+      }
+      const remember = body.remember === true;
+      const ttl = remember ? 7 * 24 * 60 * 60 : 12 * 60 * 60;
+      const expiresAt = Math.floor(Date.now() / 1000) + ttl;
+      const signature = await signOwnerSession(supplied, expiresAt);
+      const cookie = `sokara_owner_session=${expiresAt}.${signature}; Path=/; HttpOnly; Secure; SameSite=Strict${remember ? `; Max-Age=${ttl}` : ""}`;
+      await ensureSecurityTables(env);
+      await securityAudit(env, "authentication_success", "/api/auth/login", { remember, expiresAt }, "success");
+      return json({ success: true, expiresAt, remember }, 200, { "Set-Cookie": cookie, "Cache-Control": "no-store" });
+    }
+
+    if (path === "/api/auth/logout" && method === "POST") {
+      return json({ success: true }, 200, { "Set-Cookie": "sokara_owner_session=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0", "Cache-Control": "no-store" });
+    }
+
+    if (path.startsWith("/api/") && path !== "/api/health" && path !== "/api/auth/login" && path !== "/api/auth/logout") {
       if (!env.DB) return json({ error: "Database not connected" }, 503);
       try { await ensureSecurityTables(env); }
       catch (error) { return json({ error: "Security tables unavailable", details: error.message }, 503); }
