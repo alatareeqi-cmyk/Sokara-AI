@@ -1366,5 +1366,77 @@ document.getElementById("cyberCodeForm").addEventListener("submit",async event=>
 })();
 </script>
 
+
+<!-- Sokara Mobile Device Hub: browser-native capabilities, permission-gated -->
+<style>
+#sokaraDeviceBtn{position:fixed;z-index:99970;left:14px;bottom:18px;border:1px solid #79c75b;border-radius:999px;background:#102719;color:#eaffdf;padding:12px 16px;font:700 14px Tahoma,Arial;box-shadow:0 5px 20px #0009}
+#sokaraDeviceHub{display:none;position:fixed;z-index:100001;inset:0;background:#020905ed;overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom));font-family:Tahoma,Arial;color:#efffea}
+#sokaraDeviceHub .sd-card{max-width:620px;margin:10px auto;background:#102018;border:1px solid #527c47;border-radius:20px;padding:16px;box-shadow:0 15px 50px #0009}
+#sokaraDeviceHub .sd-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#sokaraDeviceHub button,#sokaraDeviceHub label.sd-action{border:1px solid #638b50;border-radius:12px;background:#183622;color:#efffea;padding:11px 13px;font:600 13px Tahoma,Arial;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+#sokaraDeviceHub button.primary{background:#8ce35b;color:#10200c;border-color:#b4ff83}
+#sokaraDeviceHub button:disabled{opacity:.45}
+#sokaraDeviceHub .sd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:13px 0}
+#sokaraDeviceHub .sd-tile{min-height:76px;flex-direction:column;text-align:center}
+#sokaraDeviceHub .sd-note{font-size:12px;line-height:1.8;color:#c4d7be}
+#sokaraDeviceHub video,#sokaraDeviceHub img{width:100%;max-height:42vh;object-fit:contain;background:#030805;border-radius:12px;margin-top:10px}
+#sokaraDeviceHub .sd-status{padding:10px;border-radius:10px;background:#07140c;color:#c9e9bc;font-size:12px;line-height:1.7;white-space:pre-wrap;margin-top:10px}
+#sokaraDeviceHub input[type=file]{display:none}
+@media(min-width:700px){#sokaraDeviceHub .sd-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<button id="sokaraDeviceBtn" type="button">📱 أدوات الهاتف</button>
+<section id="sokaraDeviceHub" dir="rtl" aria-label="أدوات الهاتف">
+ <div class="sd-card">
+  <div class="sd-head"><strong style="font-size:20px">📱 سُكّرة مع هاتفك</strong><button id="sdClose" type="button">إغلاق ✕</button></div>
+  <p class="sd-note">الأدوات التالية تستخدم إمكانيات المتصفح بعد إذنك. لا يتم تشغيل الكاميرا أو مشاركة الموقع في الخلفية من غير طلب منك.</p>
+  <div class="sd-grid">
+   <button class="sd-tile" id="sdCamera">📷<strong>فتح الكاميرا</strong><small>التقاط صورة</small></button>
+   <button class="sd-tile" id="sdRecord">🎥<strong>تسجيل فيديو</strong><small>من كاميرا الهاتف</small></button>
+   <button class="sd-tile" id="sdFiles">📁<strong>اختيار ملف</strong><small>صورة أو فيديو أو مستند</small></button>
+   <button class="sd-tile" id="sdLocation">📍<strong>موقعي الحالي</strong><small>بموافقة Android</small></button>
+   <button class="sd-tile" id="sdNotify">🔔<strong>تفعيل الإشعارات</strong><small>إذا كان المتصفح يدعمها</small></button>
+   <button class="sd-tile" id="sdShare">↗️<strong>مشاركة</strong><small>مشاركة رابط سُكّرة</small></button>
+  </div>
+  <div id="sdCameraArea" hidden>
+   <video id="sdVideo" playsinline autoplay muted></video>
+   <div class="sd-grid"><button id="sdSnap" class="primary">التقاط صورة</button><button id="sdStopCamera">إيقاف الكاميرا</button></div>
+   <img id="sdPreview" alt="معاينة الملف" hidden>
+   <a id="sdDownload" hidden download="sokara-capture.png" style="color:#a8ed78">حفظ الصورة</a>
+  </div>
+  <div id="sdStatus" class="sd-status" role="status" aria-live="polite">جاهزة. اختار الأداة اللي محتاجها.</div>
+  <p class="sd-note">ملاحظة: الوصول الكامل لكل تطبيقات Android أو التحكم الخفي في الجهاز غير متاح من صفحة ويب. التحكم الأوسع يحتاج تطبيق Android أصلي وصلاحيات نظام واضحة.</p>
+ </div>
+ <input id="sdImageInput" type="file" accept="image/*" capture="environment">
+ <input id="sdVideoInput" type="file" accept="video/*" capture="environment">
+ <input id="sdAnyInput" type="file" accept="image/*,video/*,.pdf,.txt,.doc,.docx,.zip">
+</section>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id), hub=$('sokaraDeviceHub'), status=$('sdStatus');
+ let stream=null, recorder=null, chunks=[];
+ const say=t=>{status.textContent=t};
+ $('sokaraDeviceBtn').addEventListener('click',()=>{hub.style.display='block';});
+ $('sdClose').addEventListener('click',()=>{stopCamera();hub.style.display='none';});
+ function stopCamera(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;} $('sdVideo').srcObject=null; $('sdCameraArea').hidden=true;}
+ async function openCamera(record=false){
+  if(!navigator.mediaDevices?.getUserMedia){say('الكاميرا المباشرة غير مدعومة هنا. استخدم اختيار ملف لفتح كاميرا الهاتف.');$('sdImageInput').click();return;}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:record});$('sdCameraArea').hidden=false;$('sdVideo').srcObject=stream;say(record?'الكاميرا والميكروفون يعملان. اضغط تسجيل فيديو من زر النظام أو استخدم اختيار فيديو.':'الكاميرا تعمل. اضغط التقاط صورة.');}
+  catch(e){say('لم نتمكن من فتح الكاميرا: '+(e.name==='NotAllowedError'?'لم تسمح بإذن الكاميرا.':e.message||e.name));}
+ }
+ $('sdCamera').addEventListener('click',()=>openCamera(false));
+ $('sdRecord').addEventListener('click',()=>{ $('sdVideoInput').click(); say('اختر تسجيل فيديو من واجهة كاميرا الهاتف.'); });
+ $('sdSnap').addEventListener('click',()=>{const v=$('sdVideo');if(!v.videoWidth){say('انتظر حتى تفتح الكاميرا.');return;}const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);c.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob);$('sdPreview').src=url;$('sdPreview').hidden=false;$('sdDownload').href=url;$('sdDownload').hidden=false;say('تم التقاط الصورة. اضغط حفظ الصورة لتنزيلها على هاتفك.');},'image/jpeg',.92);});
+ $('sdStopCamera').addEventListener('click',()=>{stopCamera();say('تم إيقاف الكاميرا والميكروفون.');});
+ $('sdFiles').addEventListener('click',()=>$('sdAnyInput').click());
+ function filePicked(input){input.addEventListener('change',()=>{const f=input.files?.[0];if(!f)return;say('تم اختيار: '+f.name+' ('+Math.round(f.size/1024)+' KB). الملف ما زال على جهازك ولم يُرفع إلى أي خادم.');});}
+ filePicked($('sdImageInput'));filePicked($('sdVideoInput'));filePicked($('sdAnyInput'));
+ $('sdLocation').addEventListener('click',()=>{if(!navigator.geolocation){say('تحديد الموقع غير مدعوم في هذا المتصفح.');return;}say('بانتظار موافقتك على مشاركة الموقع...');navigator.geolocation.getCurrentPosition(pos=>{const {latitude,longitude,accuracy}=pos.coords;say('تم تحديد موقعك بموافقتك.\nخط العرض: '+latitude.toFixed(6)+'\nخط الطول: '+longitude.toFixed(6)+'\nدقة تقريبية: '+Math.round(accuracy)+' متر.');},e=>say('تعذر تحديد الموقع: '+(e.message||'لم يتم منح الإذن.')),{enableHighAccuracy:true,timeout:15000,maximumAge:0});});
+ $('sdNotify').addEventListener('click',async()=>{if(!('Notification'in window)){say('الإشعارات غير مدعومة في هذا المتصفح.');return;}try{const p=await Notification.requestPermission();say(p==='granted'?'تم السماح بالإشعارات. يلزم ربط خدمة إشعارات خلفية لإرسالها عند إغلاق الصفحة.':'لم يتم السماح بالإشعارات.');}catch(e){say('تعذر طلب إذن الإشعارات: '+e.message);}});
+ $('sdShare').addEventListener('click',async()=>{const data={title:'سُكّرة AI',text:'جرّب مساعدتي الذكية سُكّرة',url:location.href};try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(location.href);say('تم نسخ رابط سُكّرة.');}else say('المشاركة غير مدعومة في هذا المتصفح.');}catch(e){if(e.name!=='AbortError')say('تعذرت المشاركة: '+e.message);}});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream){stopCamera();say('أوقفت سُكّرة الكاميرا تلقائيًا عند مغادرة الصفحة.');}});
+ window.addEventListener('pagehide',stopCamera);
+})();
+</script>
+
 </body>
 </html>
