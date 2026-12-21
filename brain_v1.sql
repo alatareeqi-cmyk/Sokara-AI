@@ -170,3 +170,25 @@ ON scheduled_tasks(enabled, next_run_at);
 
 CREATE INDEX IF NOT EXISTS idx_activity_created
 ON activity_logs(created_at);
+
+
+-- Phase 4: owner approvals and immutable-style security audit trail
+CREATE TABLE IF NOT EXISTS approval_requests (
+    id TEXT PRIMARY KEY,
+    permission_key TEXT NOT NULL,
+    requested_action TEXT NOT NULL,
+    context TEXT,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected','expired')),
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    decided_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS security_audit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    actor TEXT NOT NULL,
+    action TEXT NOT NULL,
+    resource TEXT,
+    details TEXT,
+    result TEXT NOT NULL DEFAULT 'success',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

@@ -117,6 +117,99 @@ async function logActivity(env, action, entityType, entityId, details, result = 
   }
 }
 
+
+// =====================================
+// Owner authentication, permissions, approvals and audit
+// =====================================
+const SOKARA_PERMISSION_DEFAULTS = [
+  ["files.read", "قراءة ملفات المشروع", 1, 0],
+  ["files.write", "إنشاء وتعديل ملفات المشروع", 1, 0],
+  ["files.delete", "حذف ملفات المشروع", 1, 1],
+  ["files.backup", "إنشاء نسخ احتياطية", 1, 0],
+  ["files.restore", "استرجاع النسخ الاحتياطية", 1, 1],
+  ["exec.tests", "تشغيل الاختبارات", 1, 0],
+  ["exec.sandbox", "تشغيل أوامر داخل بيئة معزولة", 1, 0],
+  ["packages.install", "تثبيت الحزم المسموح بها", 1, 1],
+  ["code.auto_fix", "إصلاح الأخطاء تلقائياً", 1, 0],
+  ["web.search", "البحث في الإنترنت", 1, 0],
+  ["web.docs", "قراءة الوثائق", 1, 0],
+  ["security.authorized_scan", "فحص المواقع المملوكة أو المصرح بها", 1, 0],
+  ["cloudflare.manage", "إدارة حساب Cloudflare المصرح به", 1, 1],
+  ["github.manage", "إدارة مستودعات GitHub المصرح بها", 1, 1],
+  ["deploy", "نشر المشاريع", 1, 1],
+  ["schedules.manage", "إدارة المهام المجدولة", 1, 0],
+  ["agent.autonomy.execute", "التخطيط والتنفيذ الذاتي للمهام المعرفية", 1, 0]
+];
+
+const SOKARA_TOOL_AVAILABILITY = {
+  "files.read": false, "files.write": false, "files.delete": false,
+  "files.backup": false, "files.restore": false, "exec.tests": false,
+  "exec.sandbox": false, "packages.install": false, "code.auto_fix": false,
+  "web.search": false, "web.docs": false, "security.authorized_scan": true,
+  "cloudflare.manage": false, "github.manage": false, "deploy": false,
+  "schedules.manage": true, "agent.autonomy.execute": true
+};
+
+async function ensureSecurityTables(env) {
+  await env.DB.batch([
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS permissions (
+      id TEXT PRIMARY KEY, permission_key TEXT NOT NULL UNIQUE, description TEXT,
+      enabled INTEGER NOT NULL DEFAULT 0 CHECK(enabled IN (0,1)),
+      requires_confirmation INTEGER NOT NULL DEFAULT 1 CHECK(requires_confirmation IN (0,1)),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS approval_requests (
+      id TEXT PRIMARY KEY, permission_key TEXT NOT NULL, requested_action TEXT NOT NULL,
+      context TEXT, status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected','expired')),
+      created_at TEXT NOT NULL DEFAULT (datetime('now')), decided_at TEXT
+    )`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS security_audit (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL, action TEXT NOT NULL,
+      resource TEXT, details TEXT, result TEXT NOT NULL DEFAULT 'success',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`)
+  ]);
+  const seeds = SOKARA_PERMISSION_DEFAULTS.map(([key, description, enabled, confirm]) =>
+    env.DB.prepare(`INSERT OR IGNORE INTO permissions
+      (id, permission_key, description, enabled, requires_confirmation)
+      VALUES (?, ?, ?, ?, ?)`)
+      .bind("perm_" + key.replace(/[^a-z0-9]+/gi, "_"), key, description, enabled, confirm)
+  );
+  await env.DB.batch(seeds);
+}
+
+async function constantTimeTokenMatch(expected, supplied) {
+  if (!expected || expected.length < 32 || !supplied || supplied.length !== expected.length) return false;
+  const enc = new TextEncoder();
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest("SHA-256", enc.encode(expected)),
+    crypto.subtle.digest("SHA-256", enc.encode(supplied))
+  ]);
+  const aa = new Uint8Array(a), bb = new Uint8Array(b);
+  let diff = 0;
+  for (let i = 0; i < aa.length; i++) diff |= aa[i] ^ bb[i];
+  return diff === 0;
+}
+
+async function ownerAuthenticated(request, env) {
+  const expected = String(env.SOKARA_OWNER_TOKEN || "");
+  const supplied = String(request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  return constantTimeTokenMatch(expected, supplied);
+}
+
+async function securityAudit(env, action, resource, details, result = "success") {
+  try {
+    await env.DB.prepare(`INSERT INTO security_audit (actor, action, resource, details, result)
+      VALUES ('owner', ?, ?, ?, ?)`)
+      .bind(action, resource || null, JSON.stringify(details || {}), result).run();
+  } catch (e) { console.error("Security audit write failed", e.message); }
+}
+
+async function getPermission(env, key) {
+  return env.DB.prepare("SELECT * FROM permissions WHERE permission_key = ?").bind(key).first();
+}
+
+
 // =====================================
 // الذاكرة طويلة المدى
 // =====================================
@@ -1042,7 +1135,7 @@ async function handleLearningCommand(env, message) {
 // =====================================
 function cyberAuthorized(request, env) {
   const configured = String(env.CYBER_SCAN_TOKEN || "");
-  const supplied = String(request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  const supplied = String(request.headers.get("X-Cyber-Token") || request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   return configured.length >= 24 && supplied.length === configured.length && supplied === configured;
 }
 
@@ -1175,9 +1268,98 @@ export default {
         headers: {
           "Access-Control-Allow-Origin": "*",
           "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type,Authorization"
+          "Access-Control-Allow-Headers": "Content-Type,Authorization,X-Cyber-Token"
         }
       });
+    }
+
+    if (path === "/api/auth/status" && method === "GET") {
+      return json({ success: true, ownerTokenRequired: true,
+        configured: String(env.SOKARA_OWNER_TOKEN || "").length >= 32,
+        message: "يلزم إعداد SOKARA_OWNER_TOKEN كـ Secret بطول 32 حرفاً على الأقل." });
+    }
+
+    if (path.startsWith("/api/") && path !== "/api/health") {
+      if (!env.DB) return json({ error: "Database not connected" }, 503);
+      try { await ensureSecurityTables(env); }
+      catch (error) { return json({ error: "Security tables unavailable", details: error.message }, 503); }
+      if (!(await ownerAuthenticated(request, env))) {
+        await securityAudit(env, "authentication_denied", path, { method }, "denied");
+        return json({ error: "Owner authentication required", code: "OWNER_AUTH_REQUIRED" }, 401);
+      }
+      const requiredPermission =
+        path.startsWith("/api/cyber/") ? "security.authorized_scan" :
+        path.startsWith("/api/schedules") ? "schedules.manage" :
+        path.startsWith("/api/autonomy/") || path.startsWith("/api/tasks") || path.startsWith("/api/agents") ? "agent.autonomy.execute" : null;
+      if (requiredPermission) {
+        const permission = await getPermission(env, requiredPermission);
+        if (!permission?.enabled) {
+          await securityAudit(env, "permission_denied", path, { requiredPermission, method }, "denied");
+          return json({ error: "Permission disabled", permission: requiredPermission }, 403);
+        }
+      }
+      if (method !== "GET") await securityAudit(env, "api_mutation", path, { method }, "accepted");
+    }
+
+    // صلاحيات المالك
+    if (method === "GET" && path === "/api/permissions") {
+      const result = await env.DB.prepare("SELECT permission_key, description, enabled, requires_confirmation, updated_at FROM permissions ORDER BY permission_key").all();
+      const permissions = (result.results || []).map(row => ({
+        ...row, enabled: !!row.enabled, requiresConfirmation: !!row.requires_confirmation,
+        toolAvailable: !!SOKARA_TOOL_AVAILABILITY[row.permission_key]
+      }));
+      return json({ success: true, permissions });
+    }
+
+    const permissionMatch = path.match(/^\/api\/permissions\/([a-z0-9._-]+)$/i);
+    if (method === "PATCH" && permissionMatch) {
+      let body; try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+      const key = permissionMatch[1];
+      const current = await getPermission(env, key);
+      if (!current) return json({ error: "Permission not found" }, 404);
+      const enabled = body.enabled === undefined ? current.enabled : (body.enabled === true ? 1 : body.enabled === false ? 0 : null);
+      const confirm = body.requiresConfirmation === undefined ? current.requires_confirmation : (body.requiresConfirmation === true ? 1 : body.requiresConfirmation === false ? 0 : null);
+      if (enabled === null || confirm === null) return json({ error: "Invalid permission values" }, 400);
+      await env.DB.prepare("UPDATE permissions SET enabled = ?, requires_confirmation = ?, updated_at = datetime('now') WHERE permission_key = ?")
+        .bind(enabled, confirm, key).run();
+      await securityAudit(env, "permission_updated", key, { enabled: !!enabled, requiresConfirmation: !!confirm });
+      return json({ success: true, permission: await getPermission(env, key) });
+    }
+
+    // طلب موافقة لا ينفذ الإجراء بنفسه؛ التنفيذ يحتاج أداة موصولة لاحقاً.
+    if (method === "GET" && path === "/api/approvals") {
+      const result = await env.DB.prepare("SELECT * FROM approval_requests ORDER BY created_at DESC LIMIT 100").all();
+      return json({ success: true, approvals: result.results || [] });
+    }
+    if (method === "POST" && path === "/api/approvals") {
+      let body; try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+      const key = String(body.permissionKey || "");
+      const action = String(body.requestedAction || "").trim();
+      const permission = await getPermission(env, key);
+      if (!permission || !permission.enabled) return json({ error: "Permission disabled or unknown" }, 403);
+      if (!action || action.length > 1000) return json({ error: "requestedAction required" }, 400);
+      const id = makeId("approval");
+      await env.DB.prepare("INSERT INTO approval_requests (id, permission_key, requested_action, context) VALUES (?, ?, ?, ?)")
+        .bind(id, key, action, JSON.stringify(body.context || {})).run();
+      await securityAudit(env, "approval_requested", key, { approvalId: id, requestedAction: action }, "pending");
+      return json({ success: true, approvalId: id, status: "pending", note: "الطلب محفوظ للمراجعة فقط؛ لم يتم تنفيذ أي إجراء." }, 201);
+    }
+    const approvalMatch = path.match(/^\/api\/approvals\/([^/]+)\/decision$/);
+    if (method === "POST" && approvalMatch) {
+      let body; try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+      const decision = body.decision === "approve" ? "approved" : body.decision === "reject" ? "rejected" : null;
+      if (!decision) return json({ error: "decision must be approve or reject" }, 400);
+      const approval = await env.DB.prepare("SELECT * FROM approval_requests WHERE id = ?").bind(decodeURIComponent(approvalMatch[1])).first();
+      if (!approval) return json({ error: "Approval not found" }, 404);
+      if (approval.status !== "pending") return json({ error: "Approval is no longer pending" }, 409);
+      await env.DB.prepare("UPDATE approval_requests SET status = ?, decided_at = datetime('now') WHERE id = ?").bind(decision, approval.id).run();
+      await securityAudit(env, "approval_decided", approval.permission_key, { approvalId: approval.id, decision }, "success");
+      return json({ success: true, approvalId: approval.id, status: decision,
+        note: "تم تسجيل قرارك فقط. يلزم ربط منفذ الإجراء قبل تنفيذ أي عملية فعلية." });
+    }
+    if (method === "GET" && path === "/api/security/audit") {
+      const result = await env.DB.prepare("SELECT * FROM security_audit ORDER BY id DESC LIMIT 200").all();
+      return json({ success: true, events: result.results || [] });
     }
 
     if (method === "POST" && path === "/api/cyber/scan") {
@@ -1424,7 +1606,10 @@ export default {
           maxStepsPerGoal: 20,
           maxReviewAttemptsPerStep: 3,
           sensitiveActionsRequireApproval: true,
-          externalSideEffectsDisabled: true
+          externalSideEffectsDisabled: true,
+          ownerAuthenticationRequired: true,
+          auditLogging: true,
+          approvalQueueAvailable: true
         },
         message: "سُكّرة تستطيع حالياً التخطيط وتنفيذ خطوات معرفية ومراجعتها. تنفيذ الأدوات وتعديل الملفات يحتاج طبقة أدوات معزولة لم تُفعّل بعد."
       });
@@ -1432,6 +1617,8 @@ export default {
 
     // هدف مستقل: تخطيط المهمة وتنفيذ خطواتها ومراجعتها في دورة واحدة.
     if (method === "POST" && path === "/api/autonomy/goal") {
+      const autonomyPermission = await getPermission(env, "agent.autonomy.execute");
+      if (!autonomyPermission?.enabled) return json({ error: "Autonomous execution permission is disabled" }, 403);
       let body;
       try {
         body = await request.json();
@@ -1548,6 +1735,8 @@ export default {
     // تنفيذ مهمة بموافقة صريحة
     const executeMatch = path.match(/^\/api\/tasks\/([^/]+)\/execute$/);
     if (method === "POST" && executeMatch) {
+      const autonomyPermission = await getPermission(env, "agent.autonomy.execute");
+      if (!autonomyPermission?.enabled) return json({ error: "Autonomous execution permission is disabled" }, 403);
       let body;
       try {
         body = await request.json();
