@@ -57,3 +57,13 @@
 - Added dismiss and convert-to-task actions in the mobile task dashboard.
 - Added a daily Cloudflare Cron Trigger at 07:00 Cairo time. It is deliberately opt-in: set `SOKARA_PROACTIVE_ENABLED=true` as a Worker variable to allow daily AI suggestions. Without that variable, scheduled invocations do not call AI.
 - This phase does not provide unrestricted background access to the phone, arbitrary file-system access, or external service control. Those require separately connected tools and explicit device/account permissions.
+
+
+## Phase 7 — Mobile File Lab (initial static-analysis release)
+
+- Added a mobile-first File Lab panel to the existing app.
+- Accepts ZIP archives and common source/configuration files, plus image/PDF file selection.
+- ZIP entries are inspected locally in the browser with JSZip; supported source files receive lightweight static pattern checks and JSON parsing.
+- Produces a downloadable text report.
+- No uploaded archive is sent to the Worker, no contained code is executed, and no original file is modified.
+- Advanced image understanding, PDF text extraction, safe build/test execution, automatic patching, and repaired ZIP export remain Phase 8 work and are not represented as available yet.

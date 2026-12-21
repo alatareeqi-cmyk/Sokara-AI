@@ -1473,5 +1473,86 @@ document.getElementById("cyberCodeForm").addEventListener("submit",async event=>
 })();
 </script>
 
+
+<!-- Sokara File Lab: local-only archive inspection, no automatic code execution -->
+<style>
+#sokaraFileLabBtn{position:fixed;left:14px;bottom:88px;z-index:9998;background:#087f5b;color:#fff;border:0;border-radius:999px;padding:12px 16px;font-weight:700;box-shadow:0 5px 22px #0005}
+#sokaraFileLab{position:fixed;inset:0;z-index:9999;background:#07130f;color:#eefaf4;display:none;overflow:auto;padding:18px;font-family:inherit}
+#sokaraFileLab .fl-card{max-width:760px;margin:25px auto;background:#10251c;border:1px solid #286347;border-radius:18px;padding:18px}
+#sokaraFileLab button,#sokaraFileLab a{border:0;border-radius:10px;padding:10px 14px;background:#16845e;color:white;text-decoration:none;display:inline-block;margin:4px}
+#sokaraFileLab pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#07130f;padding:12px;border-radius:10px;max-height:360px;overflow:auto}
+#sokaraFileLab .muted{color:#a9c9b7;font-size:13px}
+</style>
+<button id="sokaraFileLabBtn" type="button">مختبر الملفات</button>
+<section id="sokaraFileLab" aria-label="مختبر الملفات">
+ <div class="fl-card">
+  <button id="flClose" type="button">إغلاق</button>
+  <h2>مختبر سُكّرة للملفات</h2>
+  <p class="muted">حلّل ZIP والصور والملفات النصية محليًا على هاتفك. لا يتم رفع ملفاتك تلقائيًا ولا يتم تشغيل أي كود بداخلها.</p>
+  <input id="flInput" type="file" multiple accept=".zip,.js,.mjs,.cjs,.ts,.tsx,.jsx,.html,.css,.json,.md,.txt,.py,.sql,.png,.jpg,.jpeg,.webp,.gif,.pdf,.yml,.yaml,.toml,.xml,.sh">
+  <p><button id="flAnalyze" type="button">تحليل الملفات</button> <button id="flClear" type="button">مسح النتائج</button></p>
+  <div id="flStatus" class="muted" aria-live="polite">لم يتم اختيار ملفات بعد.</div>
+  <pre id="flReport">سيظهر تقرير التحليل هنا.</pre>
+  <a id="flDownload" hidden download="sokara-filelab-report.txt">تنزيل التقرير</a>
+  <p class="muted">ملاحظة: هذا فحص أولي ثابت (static analysis)، لا يشغّل المشروع ولا يضمن اكتشاف كل الأخطاء أو الثغرات. ملفات PDF والصور تُعرض بياناتها الأساسية فقط في هذه المرحلة.</p>
+ </div>
+</section>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id), panel=$('sokaraFileLab'), input=$('flInput');
+ $('sokaraFileLabBtn').addEventListener('click',()=>panel.style.display='block');
+ $('flClose').addEventListener('click',()=>panel.style.display='none');
+ $('flClear').addEventListener('click',()=>{$('flReport').textContent='سيظهر تقرير التحليل هنا.';$('flStatus').textContent='تم مسح النتائج.';$('flDownload').hidden=true;input.value='';});
+ const codeExt=/\.(js|mjs|cjs|ts|tsx|jsx|html|css|json|py|sql|sh|yml|yaml|toml|xml)$/i;
+ function inspect(name,text){
+   const findings=[];
+   const checks=[
+    [/TODO|FIXME|XXX/g,'علامة عمل غير مكتمل'],
+    [/console\.log\s*\(/g,'تسجيل تشخيصي قد يحتاج إزالة'],
+    [/eval\s*\(/g,'استخدام eval يحتاج مراجعة أمنية'],
+    [/innerHTML\s*=/g,'تعيين innerHTML: راجع تعقيم المدخلات'],
+    [/child_process|execSync|spawnSync/g,'استدعاء تشغيل أوامر نظام: راجع مصدر المدخلات والصلاحيات'],
+    [/api[_-]?key\s*[:=]\s*['"][^'"]{8,}/ig,'احتمال وجود مفتاح API ثابت داخل الملف'],
+    [/password\s*[:=]\s*['"][^'"]+/ig,'احتمال وجود كلمة مرور ثابتة داخل الملف']
+   ];
+   for(const [re,label] of checks){let m;while((m=re.exec(text))!==null&&findings.length<80)findings.push(`${label} — موضع تقريبي: ${m.index}`);}
+   if(name.endsWith('.json')){try{JSON.parse(text)}catch(e){findings.push('JSON غير صالح: '+e.message)}}
+   if(name.endsWith('.js')||name.endsWith('.mjs')||name.endsWith('.cjs')){if(!text.trim())findings.push('ملف JavaScript فارغ');}
+   return findings;
+ }
+ $('flAnalyze').addEventListener('click',async()=>{
+  const files=[...input.files||[]];if(!files.length){$('flStatus').textContent='اختار ملفًا أولًا.';return;}
+  $('flStatus').textContent='جاري التحليل محليًا...';const lines=['تقرير مختبر سُكّرة','التاريخ: '+new Date().toLocaleString(),'عدد الملفات المختارة: '+files.length,''];
+  let analyzed=0,issues=0;
+  for(const file of files){
+   lines.push('=== '+file.name+' ('+file.size+' bytes) ===');
+   if(/\.zip$/i.test(file.name)){
+    if(!window.JSZip){lines.push('تعذر تحميل مكتبة ZIP. تحقق من اتصال الإنترنت ثم أعد المحاولة.');continue;}
+    try{
+     const zip=await JSZip.loadAsync(file);const entries=Object.values(zip.files).filter(x=>!x.dir);
+     lines.push('عدد عناصر الحزمة: '+entries.length);
+     for(const entry of entries.slice(0,300)){
+      const base=entry.name.split('/').pop();if(!codeExt.test(base))continue;
+      const text=await entry.async('string');const found=inspect(entry.name,text);analyzed++;
+      lines.push('ملف: '+entry.name);
+      if(found.length){issues+=found.length;found.forEach(x=>lines.push('  ⚠ '+x));}else lines.push('  لم تظهر مؤشرات من قواعد الفحص الأولي.');
+     }
+     if(entries.length>300)lines.push('تم إيقاف الفحص بعد 300 ملف لحماية أداء الهاتف.');
+    }catch(e){lines.push('تعذر قراءة ZIP: '+e.message);}
+   }else if(codeExt.test(file.name)){
+    try{const text=await file.text();const found=inspect(file.name,text);analyzed++;if(found.length){issues+=found.length;found.forEach(x=>lines.push('⚠ '+x));}else lines.push('لم تظهر مؤشرات من قواعد الفحص الأولي.');}catch(e){lines.push('تعذر قراءة الملف: '+e.message);}
+   }else if(/^image\//.test(file.type)){lines.push('صورة: '+file.type+' — '+Math.round(file.size/1024)+' KB. التحليل البصري المتقدم غير موصول بعد.');}
+   else if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){lines.push('PDF: تم التعرف على الملف، واستخراج النص وتحليل الصفحات غير موصول بعد.');}
+   else lines.push('نوع الملف معروف لكن لا يوجد محلل له في هذه المرحلة.');
+   lines.push('');
+  }
+  lines.push('ملخص: ملفات كود محللة '+analyzed+'؛ مؤشرات تحتاج مراجعة '+issues+'.');
+  lines.push('تنبيه: المؤشرات ليست إثباتًا لوجود ثغرة، وقد تكون نتائج إيجابية كاذبة. لم يتم تشغيل أي كود.');
+  const report=lines.join('\n');$('flReport').textContent=report;$('flStatus').textContent='انتهى التحليل. يمكنك تنزيل التقرير.';const blob=new Blob([report],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);$('flDownload').href=url;$('flDownload').hidden=false;
+ });
+})();
+</script>
+
 </body>
 </html>
