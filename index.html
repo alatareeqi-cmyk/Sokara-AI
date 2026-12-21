@@ -155,289 +155,101 @@ input[type=range]{width:100%;accent-color:#a8df57}
 <link rel="icon" type="image/png" sizes="192x192" href="/sokara-icon-192.png">
 <link rel="apple-touch-icon" href="/sokara-icon-192.png">
 <style>
-/* Sokara cinematic intro */
+
+/* Sokara cinematic intro v3 */
 #sokaraIntro{position:fixed;inset:0;z-index:99999;display:none;place-items:center;overflow:hidden;
- background:radial-gradient(ellipse at 50% 44%,#103515 0%,#061108 48%,#020703 100%);
- color:#f5ffe9;transition:opacity .65s ease,visibility .65s ease}
+background:radial-gradient(ellipse at 50% 48%,#103817 0%,#061309 48%,#010502 100%);color:#f5ffe9;
+transition:opacity .55s ease,visibility .55s ease}
 #sokaraIntro.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
-#sokaraIntro .intro-particles{position:absolute;inset:-20%;opacity:.45;background:
- radial-gradient(circle at 18% 22%,#3cff7a 0 1px,transparent 2px),
- radial-gradient(circle at 78% 18%,#3cff7a 0 1px,transparent 2px),
- radial-gradient(circle at 65% 78%,#3cff7a 0 1px,transparent 2px),
- radial-gradient(circle at 28% 72%,#3cff7a 0 1px,transparent 2px);
- background-size:130px 130px;animation:introDrift 12s linear infinite}
-#sokaraIntro .intro-content{position:relative;z-index:1;width:min(88vw,440px);text-align:center;display:flex;flex-direction:column;align-items:center;gap:17px}
-#sokaraIntro .intro-orbit{width:clamp(190px,58vw,270px);aspect-ratio:1;border-radius:50%;padding:7px;
- border:2px solid #76ff45;box-shadow:0 0 18px #2dff66, inset 0 0 28px #25e85c;position:relative;
- animation:introPulse 2.2s ease-in-out infinite}
-#sokaraIntro .intro-orbit:before,#sokaraIntro .intro-orbit:after{content:"";position:absolute;inset:-13px;border-radius:50%;border:1px solid #49ed70;opacity:.6;animation:introRing 3s ease-out infinite}
-#sokaraIntro .intro-orbit:after{animation-delay:1.5s}
-#sokaraIntro .intro-avatar{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
-#sokaraIntro .intro-logo{font-size:clamp(27px,7vw,38px);font-weight:800;letter-spacing:.4px;text-shadow:0 0 18px #4aff64;animation:introRise .9s both}
-#sokaraIntro .intro-logo span{color:#a5ff45}
-#sokaraIntro .intro-line{font-size:clamp(17px,4.5vw,21px);color:#e6f8d8;min-height:32px;animation:introRise 1.1s .25s both}
-#sokaraIntro .intro-wave{display:flex;gap:5px;height:22px;align-items:center}
-#sokaraIntro .intro-wave i{display:block;width:4px;border-radius:8px;background:#8cff3e;box-shadow:0 0 9px #6aff42;animation:introWave .7s ease-in-out infinite alternate}
-#sokaraIntro .intro-wave i:nth-child(2n){animation-delay:.15s}#sokaraIntro .intro-wave i:nth-child(3n){animation-delay:.3s}
-#sokaraIntro .intro-enter{border:1px solid #8bff55;background:linear-gradient(135deg,#c6ff70,#39dc43);color:#08200b;
- border-radius:999px;padding:13px 30px;font:700 17px Tahoma,Arial;box-shadow:0 0 24px #4aff6a66;cursor:pointer}
-#sokaraIntro .intro-skip{position:absolute;top:calc(14px + env(safe-area-inset-top));left:16px;border:1px solid #527b45;
- color:#dfffd5;background:#0b1b0dcc;border-radius:999px;padding:8px 14px;font:14px Tahoma,Arial}
-@keyframes introPulse{50%{transform:scale(1.035);box-shadow:0 0 35px #2dff66,inset 0 0 34px #25e85c}}
-@keyframes introRing{0%{transform:scale(.92);opacity:.7}100%{transform:scale(1.18);opacity:0}}
-@keyframes introWave{to{height:5px;opacity:.55}}
-@keyframes introRise{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
-@keyframes introDrift{to{transform:translate3d(3%,2%,0)}}
-@media(prefers-reduced-motion:reduce){#sokaraIntro *,#sokaraIntro:before{animation:none!important;transition:none!important}}
+#sokaraIntro .intro-grid{position:absolute;inset:-30%;opacity:.16;background-image:linear-gradient(#59ff7b22 1px,transparent 1px),linear-gradient(90deg,#59ff7b22 1px,transparent 1px);background-size:42px 42px;transform:perspective(500px) rotateX(58deg) scale(1.7);animation:introGrid 5s linear infinite}
+#sokaraIntro .intro-particles{position:absolute;inset:0;background-image:radial-gradient(circle,#5aff80 0 1.5px,transparent 2px);background-size:95px 95px;opacity:.32;animation:introParticles 8s linear infinite}
+#sokaraIntro .intro-skip{position:absolute;top:calc(14px + env(safe-area-inset-top));left:16px;z-index:5;border:1px solid #6a9e5b;color:#eaffdf;background:#08180dcc;border-radius:999px;padding:9px 17px;font:14px Tahoma,Arial}
+#sokaraIntro .intro-stage{position:relative;z-index:2;width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-align:center}
+#sokaraIntro .intro-mark{position:absolute;width:112px;height:112px;border-radius:34px;display:grid;place-items:center;
+font:900 82px Arial,sans-serif;color:#d9ffd0;border:2px solid #9bff55;box-shadow:0 0 22px #58ff61, inset 0 0 25px #36ff5b;
+text-shadow:0 0 25px #7cff3e;opacity:0;transform:scale(.25) rotate(-35deg);animation:introMark 1.05s cubic-bezier(.2,.8,.2,1) forwards}
+#sokaraIntro .intro-mark:before{content:"";position:absolute;inset:-28px;border:1px solid #65ff76;border-radius:42px;box-shadow:0 0 30px #39ff65;animation:introMarkRing 1.2s ease-out forwards}
+#sokaraIntro .intro-character{position:absolute;width:min(68vw,310px);aspect-ratio:1;border-radius:50%;padding:6px;border:2px solid #7dff43;
+box-shadow:0 0 18px #39ff56,0 0 60px #1aff5266,inset 0 0 28px #42ff64;
+opacity:0;transform:translateY(45px) scale(.58);animation:introCharacter 1.15s 0.78s cubic-bezier(.16,.85,.22,1) forwards}
+#sokaraIntro .intro-character img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+#sokaraIntro .intro-character:before{content:"";position:absolute;inset:-17px;border-radius:50%;border:1px solid #70ff7b;animation:introOrbit 4s linear infinite}
+#sokaraIntro .intro-brand{position:absolute;top:calc(50% - min(68vw,310px)/2 - 74px);left:0;right:0;font:800 clamp(27px,7vw,38px) Arial,sans-serif;
+opacity:0;transform:translateY(16px);animation:introBrand .7s 1.75s forwards;text-shadow:0 0 18px #55ff65}
+#sokaraIntro .intro-brand span{color:#a4ff46}
+#sokaraIntro .intro-greeting{position:absolute;top:calc(50% + min(68vw,310px)/2 + 24px);left:12px;right:12px;
+font:600 clamp(17px,4.7vw,21px) Tahoma,Arial;color:#edffe6;opacity:0;transform:translateY(12px);animation:introGreeting .6s 2.1s forwards}
+#sokaraIntro .intro-greeting .heart{color:#ff4c5b}
+#sokaraIntro .intro-beam{position:absolute;width:120vw;height:2px;background:linear-gradient(90deg,transparent,#b5ff73,transparent);box-shadow:0 0 22px #7cff42;opacity:0;animation:introBeam 1s .55s ease-out}
+#sokaraIntro .intro-wave{position:absolute;top:calc(50% + min(68vw,310px)/2 + 75px);display:flex;gap:5px;height:18px;align-items:center;opacity:0;animation:introWaveIn .4s 2.35s forwards}
+#sokaraIntro .intro-wave i{width:4px;height:5px;border-radius:8px;background:#8cff3e;box-shadow:0 0 9px #6aff42;animation:introSound .45s ease-in-out infinite alternate}
+#sokaraIntro .intro-wave i:nth-child(2n){animation-delay:.12s}#sokaraIntro .intro-wave i:nth-child(3n){animation-delay:.24s}
+@keyframes introMark{0%{opacity:0;transform:scale(.25) rotate(-35deg);filter:blur(12px)}65%{opacity:1;transform:scale(1.08) rotate(5deg);filter:blur(0)}100%{opacity:0;transform:scale(1.8) rotate(20deg);filter:blur(8px)}}
+@keyframes introMarkRing{0%{transform:scale(.4);opacity:0}40%{opacity:.9}100%{transform:scale(1.8);opacity:0}}
+@keyframes introCharacter{0%{opacity:0;transform:translateY(45px) scale(.58);filter:blur(12px)}75%{opacity:1;transform:translateY(-5px) scale(1.03);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes introBrand{to{opacity:1;transform:translateY(0)}}
+@keyframes introGreeting{to{opacity:1;transform:translateY(0)}}
+@keyframes introBeam{0%{opacity:0;transform:scaleX(.1)}40%{opacity:1}100%{opacity:0;transform:scaleX(1.4)}}
+@keyframes introOrbit{to{transform:rotate(360deg)}}
+@keyframes introWaveIn{to{opacity:1}}
+@keyframes introSound{to{height:17px}}
+@keyframes introGrid{to{background-position:0 42px,42px 0}}
+@keyframes introParticles{to{transform:translateY(95px)}}
+@media(prefers-reduced-motion:reduce){#sokaraIntro *{animation-duration:.01ms!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <div id="sokaraIntro" aria-label="مقدمة سُكّرة">
-  <div class="intro-particles"></div>
+  <div class="intro-grid"></div><div class="intro-particles"></div>
   <button class="intro-skip" id="sokaraIntroSkip" type="button">تخطي</button>
-  <div class="intro-content">
-    <div class="intro-logo">Sokara <span>AI</span></div>
-    <div class="intro-orbit"><img class="intro-avatar" src="/sokara-avatar.png" alt="سُكّرة"></div>
-    <div class="intro-line" id="sokaraIntroLine">أهلًا بيك... أنا سُكّرة ❤️</div>
+  <div class="intro-stage">
+    <div class="intro-mark" aria-hidden="true">S</div>
+    <div class="intro-beam"></div>
+    <div class="intro-character"><img src="/sokara-speaking.gif" alt="سُكّرة"></div>
+    <div class="intro-brand">Sokara <span>AI</span></div>
+    <div class="intro-greeting">أهلًا بيك... أنا سُكّرة <span class="heart">♥</span><br><small>جاهزة أساعدك</small></div>
     <div class="intro-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <button class="intro-enter" id="sokaraIntroEnter" type="button">دخول إلى سُكّرة »</button>
   </div>
 </div>
 <script>
-/* Safe cinematic intro: the real app remains visible if this controller cannot run. */
+/* Intro controller: app-first fallback; splash is visible only when this script runs. */
 (function () {
   var intro = document.getElementById("sokaraIntro");
   if (!intro) return;
-  var closed = false;
-  var timer = 0;
-  function closeIntro() {
-    if (closed) return;
-    closed = true;
-    if (timer) clearTimeout(timer);
+  var finished = false;
+  var releaseTimer = 0;
+  function finishIntro() {
+    if (finished) return;
+    finished = true;
+    if (releaseTimer) window.clearTimeout(releaseTimer);
     intro.classList.add("is-leaving");
-    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
-    setTimeout(function () { if (intro.parentNode) intro.parentNode.removeChild(intro); }, 700);
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    window.setTimeout(function () {
+      if (intro && intro.parentNode) intro.parentNode.removeChild(intro);
+    }, 580);
   }
+  // Show the cinematic layer only after JS has successfully started.
   intro.style.display = "grid";
   var skip = document.getElementById("sokaraIntroSkip");
-  var enter = document.getElementById("sokaraIntroEnter");
-  if (skip) skip.addEventListener("click", closeIntro);
-  if (enter) enter.addEventListener("click", closeIntro);
-  timer = setTimeout(closeIntro, 5200);
-  setTimeout(function () {
-    if (closed) return;
+  if (skip) skip.addEventListener("click", finishIntro, { once: true });
+  // Hard release independent of media, animation, speech, and app initialization.
+  releaseTimer = window.setTimeout(finishIntro, 4800);
+  window.addEventListener("error", function () { finishIntro(); }, { once: true });
+  window.addEventListener("unhandledrejection", function () { finishIntro(); }, { once: true });
+  window.setTimeout(function () {
+    if (finished) return;
     try {
       if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
-        var utterance = new SpeechSynthesisUtterance("أهلاً بيك، أنا سُكّرة. جاهزة أساعدك في كل حاجة.");
-        utterance.lang = "ar-EG";
-        utterance.rate = 0.92;
-        window.speechSynthesis.speak(utterance);
+        var u = new SpeechSynthesisUtterance("أهلًا بيك، أنا سُكّرة... جاهزة أساعدك.");
+        u.lang = "ar-EG";
+        u.rate = 0.9;
+        window.speechSynthesis.speak(u);
       }
-    } catch (_) {}
-  }, 900);
+    } catch (e) {}
+  }, 1600);
 })();
 </script>
-
-<header>
- <div class="brand">Sokara <span>AI</span>
-  <small>سُكّرة · مساعدتك الذكية</small>
- </div>
- <div class="header-actions">
-  <div class="status">● مساحتك الخاصة</div>
-  <button class="icon-btn" id="libraryButton" type="button">☰</button>
- </div>
-</header>
-
-<div class="drawer-backdrop" id="drawerBackdrop">
- <aside class="drawer" aria-label="القائمة الجانبية لسُكّرة">
-  <div class="drawer-head">
-   <strong>مساحة سُكّرة ❤️</strong>
-   <button class="icon-btn" id="closeDrawer" type="button">✕</button>
-  </div>
-  <div class="drawer-note" style="padding:10px 12px;border:1px solid #39552c;border-radius:12px;background:#122214">
-   <span style="color:#b9ed72">●</span> مساحتك الخاصة
-  </div>
-  <h3>الإعدادات</h3>
- <section class="voice-panel">
-  <h3>🎙 صوت سُكّرة</h3>
-  <p class="drawer-note">سُكّرة تستخدم الصوت العربي المتاح على جهازك أو متصفحك.</p>
-  <div class="voice-row">
-   <div class="voice-select-wrap">
-    <label for="voiceSelect">الصوت المستخدم:</label>
-    <select id="voiceSelect">
-     <option value="auto">أفضل صوت عربي متاح تلقائياً</option>
-    </select>
-   </div>
-  </div>
-  <div class="voice-row">
-   <label for="rateControl">سرعة الصوت</label>
-   <div class="range-wrap">
-    <input id="rateControl" type="range" min="0.75" max="1.15" step="0.05" value="0.92">
-   </div>
-   <span class="voice-value" id="rateValue">0.92</span>
-  </div>
-  <div class="voice-row">
-   <label for="pitchControl">نبرة الصوت</label>
-   <div class="range-wrap">
-    <input id="pitchControl" type="range" min="0.8" max="1.4" step="0.05" value="1.12">
-   </div>
-   <span class="voice-value" id="pitchValue">1.12</span>
-  </div>
-  <div class="voice-actions">
-   <button class="primary" id="testVoiceButton" type="button">▶ تجربة الصوت</button>
-   <button class="secondary" id="refreshVoicesButton" type="button">⟳ تحديث الأصوات</button>
-  </div>
-  <div class="voice-row">
-   <label>
-    <input type="checkbox" id="autoSpeak" checked>
-    ردّي بالصوت تلقائياً
-   </label>
-  </div>
-  <p class="drawer-note" id="voiceInfo">
-   اختاري الصوت وجربيه. اختيارك بيتحفظ على الجهاز.
-  </p>
- </section>
-
-  <button class="primary" id="newChatButton" type="button" style="width:100%">＋ محادثة جديدة</button>
-  <button class="secondary" id="openTasksButton" type="button" style="width:100%;margin-top:9px">📋 لوحة المهام والوكلاء</button>
-  <button class="secondary" id="openCyberButton" type="button" style="width:100%;margin-top:9px">🛡️ مختبر الأمن السيبراني</button>
-  <h3>المحادثات السابقة</h3>
-  <div class="drawer-list" id="conversationList">
-   <p class="drawer-note">جاري تحميل المحادثات...</p>
-  </div>
-  <h3>ذاكرتي</h3>
-  <p class="drawer-note">المعلومات التي حفظتها سُكّرة عنك. يمكنك حذف أي معلومة بشكل مستقل.</p>
-  <div class="drawer-list" id="memoryList">
-   <p class="drawer-note">جاري تحميل الذاكرة...</p>
-  </div>
- </aside>
-</div>
-
-<main>
- <h1>أهلاً بيك ❤️</h1>
- <p class="intro">أنا سُكّرة، أقدر أساعدك إزاي؟</p>
-
- <div class="avatar-wrap" id="avatar">
-  <img class="still-avatar" src="sokara-avatar.png" alt="سُكّرة">
-  <img class="speaking-avatar" src="sokara-speaking.gif" alt="سُكّرة تتحدث">
- </div>
-
- <div class="wave" id="wave">
-  <i></i><i></i><i></i><i></i><i></i>
-  <i></i><i></i><i></i><i></i><i></i>
-  <i></i><i></i><i></i>
- </div>
-
- <section class="speech">
-  <div id="chatLog" class="chat-log" hidden></div>
-  <div id="message">أهلاً بيك، أنا سُكّرة... أقدر أساعدك إزاي؟</div>
-  <span id="hint">اكتبلي أو اضغط على المايك واتكلم معايا</span>
- </section>
-
- <div class="controls">
-  <button class="primary" id="speakButton">🔊 اسمعيني</button>
-  <button class="secondary" id="micButton">🎙 اتكلم معايا</button>
-  <button class="secondary" id="stopButton">⏹ إيقاف</button>
- </div>
-
-
- <div class="execution-mode">
-  <label><input type="checkbox" id="advancedMode"> <span>⚡ وضع التنفيذ المتقدم</span></label>
-  <small>يحوّل طلبك لخطة عملية ويستخدم الوظائف المتاحة عند الحاجة.</small>
- </div>
- <form id="chatForm">
-  <input id="question" placeholder="اكتبلي عايز إيه..." autocomplete="off">
-  <button class="primary" id="sendButton">إرسال</button>
- </form>
- <div class="code-hint">💻 الأكواد هتظهر في مربعات منفصلة مع أزرار النسخ وتحميل الملف.</div>
-
- <div class="note" id="systemNote">
-  الصوت والتعرف على الكلام يعتمدان على دعم المتصفح والأصوات المثبتة بالجهاز.
- </div>
-
- <!-- لوحة المهام والوكلاء -->
- <section id="tasksPanel" class="task-panel task-hidden">
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-   <h2>📋 لوحة المهام والوكلاء</h2>
-   <button class="icon-btn" id="closeTasksButton" type="button">✕ إغلاق</button>
-  </div>
-  <p class="task-muted">أنشئ مهمة، اطلب من وكيلة التخطيط تقسيمها، وراجع الخطوات قبل الموافقة على التنفيذ.</p>
-  <h3>＋ مهمة جديدة</h3>
-  <form id="taskForm" class="task-form">
-   <input id="taskTitle" type="text" placeholder="عنوان المهمة" required maxlength="180">
-   <textarea id="taskDescription" placeholder="وصف المهمة والتفاصيل المطلوبة"></textarea>
-   <select id="taskPriority">
-    <option value="normal">أولوية عادية</option>
-    <option value="high">أولوية عالية</option>
-    <option value="low">أولوية منخفضة</option>
-   </select>
-   <button class="primary" id="createTaskButton" type="submit">حفظ المهمة</button>
-  </form>
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-   <h3>المهام</h3>
-   <button class="secondary" id="refreshTasksButton" type="button">⟳ تحديث</button>
-  </div>
-  <div id="taskList"><p class="task-muted">اضغط تحديث لعرض المهام.</p></div>
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-   <h3>الوكلاء المتخصصون</h3>
-   <button class="secondary" id="refreshAgentsButton" type="button">⟳ تحديث</button>
-  </div>
-  <div id="agentList"><p class="task-muted">جاري تحميل الوكلاء...</p></div>
-  <h3>سجل تشغيل الوكلاء</h3>
-  <div id="agentRunList"><p class="task-muted">جاري تحميل السجل...</p></div>
- </section>
-
- <!-- مختبر الأمن السيبراني -->
- <section id="cyberPanel" class="task-panel task-hidden">
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-   <h2>🛡️ Sokara Cyber Lab</h2>
-   <button class="icon-btn" id="closeCyberButton" type="button">✕ إغلاق</button>
-  </div>
-  <p class="task-muted">مختبر للهجوم الأخلاقي والدفاع: فحص إعدادات المواقع المصرّح بها، وتحليل الكود بحثاً عن مؤشرات الثغرات.</p>
-  <div class="task-card">
-   <strong>🔐 تصريح الوصول</strong>
-   <p class="task-muted">يلزم ضبط CYBER_SCAN_TOKEN وCYBER_ALLOWED_HOSTS في Cloudflare. رمز الفحص يُستخدم لهذه الجلسة فقط ولا يُحفظ.</p>
-   <input id="cyberToken" type="password" autocomplete="off" placeholder="رمز مختبر الأمن (CYBER_SCAN_TOKEN)" style="width:100%;margin-top:8px">
-  </div>
-  <div class="task-card">
-   <strong>🌐 فحص أمني للموقع</strong>
-   <p class="task-muted">فحص سلبي وآمن عبر HTTPS لإعدادات الاستجابة الأمنية فقط. لا يجري تخمين كلمات مرور أو استغلال ثغرات أو فحص منافذ.</p>
-   <form id="cyberScanForm" class="task-form">
-    <input id="cyberTarget" type="url" inputmode="url" placeholder="https://your-domain.com" required maxlength="240">
-    <label class="task-muted"><input id="cyberAuthorized" type="checkbox" required> أؤكد أنني مالك هذا النطاق أو لدي تصريح مكتوب بفحصه.</label>
-    <button class="primary" id="cyberScanButton" type="submit">▶ ابدئي الفحص الأمني</button>
-   </form>
-   <div id="cyberScanResults" aria-live="polite"><p class="task-muted">نتائج الفحص ستظهر هنا.</p></div>
-  </div>
-  <div class="task-card" id="wifiSecurityCard">
-   <strong>📶 Sokara WiFi Security Lab</strong>
-   <p class="task-muted">أدخلي بيانات شبكة تملكها أو لديك تصريح صريح لاختبارها. قبل كل تقييم ستطلب سُكّرة موافقتك على الشبكة المحددة.</p>
-   <form id="wifiAuditForm" class="task-form">
-    <input id="wifiSsid" type="text" maxlength="64" placeholder="اسم الشبكة (SSID)" required>
-    <input id="wifiBssid" type="text" maxlength="17" placeholder="عنوان الشبكة BSSID / MAC (اختياري)" pattern="^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$">
-    <select id="wifiEncryption"><option value="unknown">نوع التشفير غير معروف</option><option value="WPA3">WPA3</option><option value="WPA2">WPA2</option><option value="WPA">WPA</option><option value="WEP">WEP</option><option value="open">مفتوحة بدون كلمة مرور</option></select>
-    <label class="task-muted"><input id="wifiOwnership" type="checkbox" required> أؤكد أن هذه الشبكة ملكي أو لدي إذن واضح من مالكها لإجراء تقييم أمني.</label>
-    <label class="task-muted"><input id="wifiApproval" type="checkbox" required> أوافق الآن على إجراء تقييم أمني دفاعي لهذه الشبكة المحددة فقط.</label>
-    <button class="primary" id="wifiAuditButton" type="submit">🔐 اطلبي موافقتي وابدئي التقييم</button>
-   </form>
-   <div id="wifiAuditResults" aria-live="polite"><p class="task-muted">لم يبدأ أي فحص بعد.</p></div>
-   <p class="task-muted">ملاحظة تقنية: صفحة الويب على الهاتف لا تملك صلاحية مسح موجات Wi-Fi أو اختبار كلمة مرور الشبكة مباشرة. هذه المرحلة تقدم تقييمًا دفاعيًا للبيانات التي تدخلينها؛ الفحص اللاسلكي الفعلي يحتاج تطبيق Android محليًا بصلاحيات النظام وأدوات اختبار مخصصة.</p>
-  </div>
-  <div class="task-card">
-   <strong>🧠 تحليل الكود واكتشاف المخاطر</strong>
-   <p class="task-muted">الصقي جزءاً من الكود لتحليله بحثاً عن أخطاء أمنية مع اقتراح إصلاحات. لا يتم تشغيل الكود.</p>
-   <form id="cyberCodeForm" class="task-form">
-    <select id="cyberLanguage"><option>JavaScript</option><option>HTML</option><option>PHP</option><option>Python</option><option>SQL</option><option>Other</option></select>
-    <textarea id="cyberCode" placeholder="الصقي الكود هنا..." required maxlength="16000" style="min-height:170px;direction:ltr;text-align:left"></textarea>
-    <button class="secondary" id="cyberCodeButton" type="submit">🔎 حلّلي الكود</button>
-   </form>
-   <div id="cyberCodeResults" aria-live="polite"><p class="task-muted">تقرير تحليل الكود سيظهر هنا.</p></div>
-  </div>
-  <p class="drawer-note">حدود السلامة: لا يوجد فحص عشوائي لعناوين الإنترنت أو تنفيذ استغلال تلقائي. أي إصلاح أو تغيير على نظام حي يحتاج مراجعتك وموافقتك.</p>
- </section>
-</main>
-
 <script>
 const avatar = document.getElementById("avatar");
 const wave = document.getElementById("wave");
