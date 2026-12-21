@@ -1,9 +1,5 @@
+
 worker.js
 wrangler.jsonc
+schema.sql
 .assetsignore
-assetsignore
-*.sql
-README.md
-README.txt
-*.zip
-.git/*
