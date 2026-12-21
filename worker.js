@@ -146,7 +146,7 @@ const SOKARA_PERMISSION_DEFAULTS = [
 const SOKARA_TOOL_AVAILABILITY = {
   "files.read": false, "files.write": false, "files.delete": false,
   "files.backup": false, "files.restore": false, "exec.tests": false,
-  "exec.sandbox": false, "packages.install": false, "code.auto_fix": false,,
+  "exec.sandbox": false, "packages.install": false, "code.auto_fix": false,
   "cloudflare.manage": false, "github.manage": false, "deploy": false,
   "schedules.manage": true, "agent.autonomy.execute": true
 };
