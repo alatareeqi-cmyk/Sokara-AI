@@ -1,0 +1,13 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سُكّرة: صور وفيديو</title>
+<style>body{font:16px Tahoma,sans-serif;background:#081408;color:#eee;padding:16px}textarea,button,img,video{width:100%;box-sizing:border-box;border-radius:12px;margin-top:10px}textarea,button{padding:12px;font:inherit}button{background:#8ce35b;border:0;color:#10200c}a{color:#8ce35b}</style>
+<h2>صور وفيديو</h2><textarea id="p" rows="4" placeholder="اكتبي الوصف (الإنجليزي غالباً أدق)"></textarea>
+<button onclick="go('image')">ولّدي صورة</button><button onclick="go('video')">ولّدي فيديو</button><p id="s"></p><div id="o"></div>
+<script>
+async function go(k){const s=document.getElementById('s'),o=document.getElementById('o');s.textContent='جاري التوليد…';o.textContent='';
+document.querySelectorAll('button').forEach(b=>b.disabled=true);
+try{const r=await fetch('/api/'+k,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:document.getElementById('p').value})});
+const d=await r.json();if(!r.ok)throw Error(r.status===401?'سجّلي الدخول برمز المالك من الصفحة الرئيسية أولاً':d.error);
+const el=document.createElement(k==='image'?'img':'video');el.src=d.url;el.controls=true;const a=document.createElement('a');a.href=d.url;a.textContent='فتح / تنزيل';a.download='sokara';a.target='_blank';o.append(el,a);s.textContent='';}
+catch(e){s.textContent=e.message}
+document.querySelectorAll('button').forEach(b=>b.disabled=false)}
+</script></html>

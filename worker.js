@@ -1234,7 +1234,7 @@ async function runCyberWebScan(request, env) {
   }
   const hostname = target.hostname.toLowerCase();
   const allowed = cyberAllowedHosts(env);
-  if (!isPublicHostname(hostname) || !allowed.includes(hostname)) {
+  if (!isPublicHostname(hostname) || !(allowed.includes("*") || allowed.includes(hostname))) {
     return json({ error: "هذا النطاق غير موجود في قائمة النطاقات المصرح بها CYBER_ALLOWED_HOSTS." }, 403);
   }
 
@@ -1253,7 +1253,7 @@ async function runCyberWebScan(request, env) {
     const location = response.headers.get("Location") || "";
     let redirectHost = "";
     try { redirectHost = new URL(location, target).hostname.toLowerCase(); } catch {}
-    if (!allowed.includes(redirectHost)) return json({ error: "الموقع يحوّل إلى نطاق آخر غير مصرح به؛ أضيفي النطاق بعد التحقق من ملكيته ثم أعيدي الفحص." }, 400);
+    if (!(allowed.includes("*") || (allowed.includes(redirectHost)))) return json({ error: "الموقع يحوّل إلى نطاق آخر غير مصرح به؛ أضيفي النطاق بعد التحقق من ملكيته ثم أعيدي الفحص." }, 400);
     return json({ error: "الموقع يعيد توجيهاً. افحصي رابط HTTPS النهائي بعد إضافته لقائمة النطاقات المصرح بها." }, 400);
   }
 
@@ -1475,6 +1475,22 @@ export default {
     }
 
     // طلب موافقة لا ينفذ الإجراء بنفسه؛ التنفيذ يحتاج أداة موصولة لاحقاً.
+    if (method === "POST" && (path === "/api/image" || path === "/api/video")) {
+      const prompt = String((await request.json().catch(() => ({}))).prompt || "").trim().slice(0, 2000);
+      if (!prompt) return json({ error: "اكتبي الوصف أولاً" }, 400);
+      try {
+        if (path === "/api/image") {
+          const r = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt });
+          return json({ url: "data:image/jpeg;base64," + r.image });
+        }
+        const r = await env.AI.run("minimax/hailuo-2.3", { prompt, duration: 6, resolution: "768P" });
+        const url = r?.result?.video || r?.video;
+        return url ? json({ url }) : json({ error: "لم يرجع رابط فيديو", details: r }, 502);
+      } catch (error) {
+        return json({ error: error.message }, 502);
+      }
+    }
+
     if (method === "GET" && path === "/api/approvals") {
       const result = await env.DB.prepare("SELECT * FROM approval_requests ORDER BY created_at DESC LIMIT 100").all();
       return json({ success: true, approvals: result.results || [] });
