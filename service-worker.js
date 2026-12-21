@@ -1,12 +1,16 @@
-const CACHE_NAME = "sokara-pwa-v1";
-const APP_SHELL = ["/", "/manifest.json", "/sokara-icon-192.png", "/sokara-icon-512.png", "/sokara-icon-maskable-512.png"];
+const CACHE_NAME = "sokara-pwa-v2";
+const APP_SHELL = ["/", "/manifest.json", "/sokara-icon-192.png", "/sokara-icon-512.png", "/sokara-icon-maskable-512.png", "/sokara-avatar.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll(APP_SHELL);
-    await self.skipWaiting();
+    // Wait for the user to choose "تحديث الآن" when an older app is already active.
   })());
+});
+
+self.addEventListener("message", event => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("activate", event => {
@@ -25,10 +29,10 @@ self.addEventListener("fetch", event => {
   if (request.mode === "navigate") {
     event.respondWith((async () => {
       try {
-        const response = await fetch(request);
+        const response = await fetch(request, { cache: "no-store" });
         if (response.ok) {
           const cache = await caches.open(CACHE_NAME);
-          cache.put("/", response.clone());
+          await cache.put("/", response.clone());
         }
         return response;
       } catch {
@@ -40,12 +44,16 @@ self.addEventListener("fetch", event => {
 
   if (APP_SHELL.includes(url.pathname)) {
     event.respondWith((async () => {
-      const cached = await caches.match(request);
-      const network = fetch(request).then(response => {
-        if (response.ok) caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone()));
+      try {
+        const response = await fetch(request, { cache: "no-store" });
+        if (response.ok) {
+          const cache = await caches.open(CACHE_NAME);
+          cache.put(request, response.clone());
+        }
         return response;
-      }).catch(() => cached);
-      return cached || network;
+      } catch {
+        return (await caches.match(request)) || Response.error();
+      }
     })());
   }
 });
