@@ -119,3 +119,9 @@ Sokara AI V2 – Personal AI Assistant.
 - Set `SOKARA_FALLBACK_MODEL` to choose the fallback model.
 - If these variables are not set, the existing Gemma model remains the default.
 - See `SOKARA-OPEN-AGENT-ROADMAP.md` for the staged agent implementation plan.
+
+
+## تحسين الاستقلالية
+أصبحت كل خطوة مهمة تمر بمراجعة جودة مستقلة. عند اكتشاف نقص، تعيد سُكّرة المحاولة مع ملاحظات المدققة حتى 3 محاولات. إذا لم تجتز النتيجة المراجعة، تُسجل المهمة بالحالة `needs_review` ولا تُعرض على أنها مكتملة. لا يتطلب هذا التحديث ترحيلاً لقاعدة D1.
+
+**ملاحظة:** هذه مراجعة ذاتية للمخرجات النصية؛ التنفيذ الحقيقي للملفات وتشغيل الاختبارات يحتاج محرك أدوات معزولاً، وهو ضمن المرحلة التالية.

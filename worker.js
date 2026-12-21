@@ -714,6 +714,75 @@ async function planTask(env, taskId) {
   return getTaskDetails(env, taskId);
 }
 
+async function reviewAgentOutput(env, task, step, output) {
+  const prompt = `
+راجعي نتيجة تنفيذ المهمة بصرامة وموضوعية.
+قيّمي: هل أجابت عن المطلوب؟ هل يوجد نقص واضح؟ هل ادّعت تنفيذ شيء دون دليل؟
+أعيدي JSON فقط بالشكل:
+{"passed":true,"score":0.9,"feedback":"ملاحظات قصيرة","needsRetry":false}
+اجعلي passed=true فقط إذا كانت النتيجة مكتملة ومفيدة ولا تدّعي إجراءً لم يحدث.
+المهمة: ${task.title}
+الخطوة: ${step.title}
+النتيجة:
+${String(output || "").slice(0, 9000)}
+`;
+
+  const raw = await callAI(env, [
+    { role: "system", content: "أنتِ مدققة جودة مستقلة في نظام سُكّرة. لا تجاملي ولا تختلقي نجاحاً." },
+    { role: "user", content: prompt }
+  ], { maxTokens: 400, temperature: 0.1 });
+
+  try {
+    const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
+    return {
+      passed: parsed.passed === true,
+      score: Math.max(0, Math.min(1, Number(parsed.score) || 0)),
+      feedback: String(parsed.feedback || "").slice(0, 1200),
+      needsRetry: parsed.needsRetry === true
+    };
+  } catch {
+    return { passed: false, score: 0, feedback: "تعذر التحقق الآلي من جودة النتيجة؛ يلزم مراجعة إضافية.", needsRetry: true };
+  }
+}
+
+async function executeStepWithReview(env, agent, task, step) {
+  const maxAttempts = 3;
+  let previousOutput = "";
+  let review = null;
+  let result = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const description = [
+      step.description || task.description || "",
+      previousOutput ? "\n\nمحاولة سابقة تحتاج تحسيناً. لا تكرر أخطاءها؛ أصلحي هذه الملاحظات:\n" + (review?.feedback || "راجعي الاكتمال والدقة.") + "\nالنتيجة السابقة:\n" + previousOutput.slice(0, 5000) : "",
+      "\n\nقدمي نتيجة مكتملة، واذكري بوضوح ما لم تستطيعي تنفيذه فعلياً."
+    ].join("");
+
+    result = await runAgent(env, agent, {
+      id: task.id,
+      title: task.title + " — " + step.title,
+      description
+    });
+    review = await reviewAgentOutput(env, task, step, result.output);
+
+    await logActivity(env, "agent_self_review", "task_step", step.id, {
+      attempt,
+      score: review.score,
+      passed: review.passed,
+      feedback: review.feedback
+    }, review.passed ? "success" : "needs_review");
+
+    if (review.passed) break;
+    previousOutput = result.output;
+  }
+
+  return {
+    ...result,
+    review,
+    attempts: review?.passed ? undefined : maxAttempts
+  };
+}
+
 async function executeTask(env, taskId, agentId) {
   const task = await env.DB.prepare(
     "SELECT * FROM tasks WHERE id = ?"
@@ -753,36 +822,43 @@ async function executeTask(env, taskId, agentId) {
         WHERE id = ?
       `).bind(step.id).run();
 
-      const result = await runAgent(env, agent, {
-        id: taskId,
-        title: task.title + " — " + step.title,
-        description: step.description || task.description
-      });
+      const result = await executeStepWithReview(env, agent, task, step);
+      const reviewPassed = result.review?.passed === true;
 
       await env.DB.prepare(`
         UPDATE task_steps
-        SET status = 'completed', result = ?, updated_at = datetime('now')
+        SET status = ?, result = ?, updated_at = datetime('now')
         WHERE id = ?
-      `).bind(result.output, step.id).run();
+      `).bind(reviewPassed ? "completed" : "needs_review", result.output, step.id).run();
 
       outputs.push({
         stepId: step.id,
         title: step.title,
-        output: result.output
+        output: result.output,
+        qualityReview: result.review,
+        reviewPassed
       });
     }
 
+    const allReviewed = outputs.every(item => item.reviewPassed);
+    const finalStatus = allReviewed ? "completed" : "needs_review";
+
     await env.DB.prepare(`
       UPDATE tasks
-      SET status = 'completed',
+      SET status = ?,
           updated_at = datetime('now'),
-          completed_at = datetime('now')
+          completed_at = CASE WHEN ? = 'completed' THEN datetime('now') ELSE NULL END
       WHERE id = ?
-    `).bind(taskId).run();
+    `).bind(finalStatus, finalStatus, taskId).run();
 
-    await logActivity(env, "task_completed", "task", taskId, { outputs: outputs.length });
+    await logActivity(env, allReviewed ? "task_completed" : "task_needs_review", "task", taskId, {
+      outputs: outputs.length,
+      reviewed: outputs.filter(item => item.reviewPassed).length
+    }, allReviewed ? "success" : "needs_review");
 
-    return { taskId, status: "completed", outputs };
+    return { taskId, status: finalStatus, outputs, message: allReviewed
+      ? "اكتملت المهمة واجتازت خطواتها مراجعة الجودة."
+      : "انتهى التنفيذ، لكن بعض النتائج تحتاج مراجعة بشرية بعد محاولات التحسين." };
   } catch (error) {
     await env.DB.prepare(`
       UPDATE tasks
