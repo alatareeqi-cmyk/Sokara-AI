@@ -1,13 +1,123 @@
-<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سُكّرة: صور وفيديو</title>
-<style>body{font:16px Tahoma,sans-serif;background:#081408;color:#eee;padding:16px}textarea,button,img,video{width:100%;box-sizing:border-box;border-radius:12px;margin-top:10px}textarea,button{padding:12px;font:inherit}button{background:#8ce35b;border:0;color:#10200c}a{color:#8ce35b}</style>
-<h2>صور وفيديو</h2><textarea id="p" rows="4" placeholder="اكتبي الوصف (الإنجليزي غالباً أدق)"></textarea>
-<button onclick="go('image')">ولّدي صورة</button><button onclick="go('video')">ولّدي فيديو</button><p id="s"></p><div id="o"></div>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07140e"><title>سُكّرة ستوديو | الصور والفيديو</title>
+<style>
+:root{color-scheme:dark;--bg:#07140e;--panel:#102219;--panel2:#172d21;--line:#294635;--green:#9be56b;--muted:#a8bdad;--white:#f3f8f4}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#173b28 0,transparent 35%),var(--bg);color:var(--white);font:15px Tahoma,Arial,sans-serif}
+main{width:min(100%,980px);margin:auto;padding:18px 14px 50px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.brand{font-size:23px;font-weight:900}.brand small{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-top:5px}
+a{color:var(--green);text-decoration:none}.pill{border:1px solid var(--line);border-radius:99px;padding:8px 12px;color:var(--green);font-size:12px}
+h1{font-size:clamp(23px,5vw,34px);margin:18px 0 8px}p.sub{color:var(--muted);line-height:1.8;margin:0 0 20px}
+.tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:18px 0}.tab,button{border:0;border-radius:13px;padding:13px 10px;font:inherit;font-weight:700;cursor:pointer}.tab{background:var(--panel2);color:var(--muted);border:1px solid var(--line)}.tab.active,button.primary{background:var(--green);color:#102015}
+.panel{background:linear-gradient(145deg,#12271b,#0d1d14);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:12px;box-shadow:0 12px 32px #0003}.panel h2{font-size:18px;margin:0 0 8px}.hint{color:var(--muted);font-size:12px;line-height:1.8}
+textarea,input[type=text],input[type=number],select{width:100%;background:#07140e;color:white;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;margin:8px 0}
+input[type=file]{width:100%;padding:12px;border:1px dashed #53745e;border-radius:12px;background:#09180f;color:var(--muted);margin:8px 0}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:120px}button.secondary{background:#254331;color:#e8f5eb;border:1px solid #42634b}button:disabled{opacity:.5;cursor:wait}
+.preview{width:100%;max-height:65vh;object-fit:contain;background:#030805;border-radius:14px;margin-top:12px}.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.control{background:#0a190f;border:1px solid var(--line);border-radius:12px;padding:10px}.control label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px}.control input{width:100%;accent-color:var(--green)}.control input[type=text]{margin:0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1;min-width:130px}.status{min-height:24px;color:var(--green);font-size:13px;line-height:1.7;margin-top:10px;white-space:pre-wrap}.hidden{display:none!important}.note{border-right:3px solid var(--green);padding:9px 12px;background:#10271a;border-radius:8px;color:#c8d9cc;font-size:12px;line-height:1.8;margin-top:12px}
+canvas{display:none}.videoWrap video{width:100%;max-height:55vh;background:#000;border-radius:14px;margin-top:10px}
+@media(min-width:700px){main{padding-top:28px}.tabs{max-width:600px}.controls{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style></head>
+<body><main>
+<header class="top"><div class="brand">سُكّرة ستوديو<small>مساحة الإبداع بالذكاء الاصطناعي</small></div><a class="pill" href="/">العودة لسُكّرة ←</a></header>
+<h1>خلّي فكرتك تبقى إبداع</h1><p class="sub">توليد صور بالذكاء الاصطناعي، وتعديل صورك وفيديوهاتك بأدوات تعمل على جهازك بدون اشتراكات خارجية.</p>
+<nav class="tabs"><button class="tab active" data-tab="gen">توليد صورة</button><button class="tab" data-tab="photo">تعديل صورة</button><button class="tab" data-tab="video">تعديل فيديو</button><button class="tab" data-tab="animate">تحريك صورة</button></nav>
+
+<section id="gen" class="panel">
+<h2>✨ توليد صورة بالذكاء الاصطناعي</h2><p class="hint">اكتبي وصفًا واضحًا للصورة. التوليد يستخدم حصة Cloudflare Workers AI المجانية المتاحة لحسابك.</p>
+<textarea id="prompt" rows="4" placeholder="مثال: صورة فوتوغرافية سينمائية لمدينة الإسكندرية وقت الغروب، تفاصيل واقعية وإضاءة احترافية..."></textarea>
+<div class="row"><button id="generate" class="primary">ولّدي الصورة</button><button id="clearPrompt" class="secondary">مسح الوصف</button></div>
+<div id="genStatus" class="status" aria-live="polite"></div><img id="generated" class="preview hidden" alt="الصورة الناتجة">
+<div class="actions"><a id="downloadGenerated" class="pill hidden" download="sokara-image.jpg">تنزيل الصورة</a></div>
+<div class="note">الحصة المجانية محدودة وتتجدد يوميًا. عند انتهائها ستحتاجين انتظار التجديد؛ لن يتم تحويلك تلقائيًا إلى خدمة مدفوعة.</div>
+</section>
+
+<section id="photo" class="panel hidden">
+<h2>🖼️ تعديل الصور</h2><p class="hint">اختاري صورة من جهازك. التعديلات تتم محليًا داخل المتصفح ولا يتم رفع الصورة إلى الخادم.</p>
+<input id="photoFile" type="file" accept="image/*">
+<textarea id="aiEditPrompt" rows="2" placeholder="تعديل بالذكاء الاصطناعي: مثال: اجعلي الخلفية شاطئًا وقت الغروب مع الحفاظ على الشخص كما هو..."></textarea>
+<div class="actions"><button id="aiEditPhoto" class="primary">تعديل الصورة بالذكاء الاصطناعي</button></div>
+<div class="controls">
+<div class="control"><label>السطوع</label><input id="brightness" type="range" min="40" max="180" value="100"></div>
+<div class="control"><label>التباين</label><input id="contrast" type="range" min="40" max="180" value="100"></div>
+<div class="control"><label>التشبع</label><input id="saturate" type="range" min="0" max="200" value="100"></div>
+<div class="control"><label>الأبيض والأسود</label><input id="grayscale" type="range" min="0" max="100" value="0"></div>
+<div class="control"><label>دفء الألوان</label><input id="sepia" type="range" min="0" max="100" value="0"></div>
+<div class="control"><label>حدة/نعومة</label><input id="blur" type="range" min="0" max="4" step=".2" value="0"></div>
+</div>
+<input id="photoText" type="text" placeholder="نص اختياري لإضافته على الصورة">
+<div class="actions"><button id="resetPhoto" class="secondary">إعادة الضبط</button><button id="savePhoto" class="primary">حفظ الصورة المعدلة</button></div>
+<canvas id="photoCanvas" class="preview"></canvas><div id="photoStatus" class="status"></div>
+</section>
+
+<section id="video" class="panel hidden">
+<h2>🎬 تعديل الفيديو</h2><p class="hint">قص مقطع فيديو، ضبط الألوان وإضافة عنوان، ثم تصديره بصيغة WebM باستخدام إمكانيات المتصفح.</p>
+<input id="videoFile" type="file" accept="video/*">
+<div class="videoWrap"><video id="videoPreview" controls playsinline></video></div>
+<div class="controls">
+<div class="control"><label>بداية القص (ثانية)</label><input id="startAt" type="number" min="0" step=".1" value="0"></div>
+<div class="control"><label>نهاية القص (ثانية)</label><input id="endAt" type="number" min="0" step=".1" value="0"></div>
+<div class="control"><label>سطوع الفيديو</label><input id="videoBrightness" type="range" min="50" max="150" value="100"></div>
+<div class="control"><label>تشبع الفيديو</label><input id="videoSaturate" type="range" min="0" max="200" value="100"></div>
+<div class="control"><label>عنوان يظهر على الفيديو</label><input id="videoText" type="text" placeholder="اكتبي العنوان"></div>
+</div>
+<div class="actions"><button id="exportVideo" class="primary">تصدير الفيديو المعدل</button></div>
+<div id="videoStatus" class="status" aria-live="polite"></div><video id="videoOutput" class="preview hidden" controls playsinline></video>
+<a id="downloadVideo" class="pill hidden" download="sokara-edited.webm">تنزيل الفيديو</a>
+<canvas id="videoCanvas"></canvas>
+<div class="note">التصدير يعتمد على دعم المتصفح لصيغة WebM وMediaRecorder. هذه نسخة مجانية بأدوات تحرير أساسية، وليست بديلًا كاملًا لبرامج المونتاج الاحترافية. لا يتم رفع الفيديو إلى الخادم.</div>
+</section>
+
+<section id="animate" class="panel hidden">
+<h2>🎞️ تحويل صورة إلى فيديو متحرك</h2><p class="hint">ارفعي صورة، وسننشئ منها حركة تقريب سينمائية مع إمكانية إضافة عنوان. تتم المعالجة على جهازك دون خدمة مدفوعة.</p>
+<input id="animateFile" type="file" accept="image/*">
+<div class="controls"><div class="control"><label>مدة الحركة (ثانية)</label><input id="animateDuration" type="number" min="3" max="15" value="6"></div><div class="control"><label>عنوان الفيديو</label><input id="animateText" type="text" placeholder="عنوان اختياري"></div></div>
+<div class="actions"><button id="makeAnimation" class="primary">إنشاء الفيديو المتحرك</button></div>
+<div id="animateStatus" class="status" aria-live="polite"></div><video id="animateOutput" class="preview hidden" controls playsinline></video><a id="downloadAnimation" class="pill hidden" download="sokara-motion.webm">تنزيل الفيديو</a><canvas id="animateCanvas"></canvas>
+<div class="note">النتيجة حركة بصرية للصورة وليست توليدًا لمشاهد جديدة بالذكاء الاصطناعي. التصدير بصيغة WebM حسب دعم المتصفح.</div>
+</section>
+</main>
 <script>
-async function go(k){const s=document.getElementById('s'),o=document.getElementById('o');s.textContent='جاري التوليد…';o.textContent='';
-document.querySelectorAll('button').forEach(b=>b.disabled=true);
-try{const r=await fetch('/api/'+k,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:document.getElementById('p').value})});
-const d=await r.json();if(!r.ok)throw Error(r.status===401?'سجّلي الدخول برمز المالك من الصفحة الرئيسية أولاً':d.error);
-const el=document.createElement(k==='image'?'img':'video');el.src=d.url;el.controls=true;const a=document.createElement('a');a.href=d.url;a.textContent='فتح / تنزيل';a.download='sokara';a.target='_blank';o.append(el,a);s.textContent='';}
-catch(e){s.textContent=e.message}
-document.querySelectorAll('button').forEach(b=>b.disabled=false)}
-</script></html>
+const $=id=>document.getElementById(id);
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['gen','photo','video','animate'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));}));
+$('clearPrompt').onclick=()=>{$('prompt').value='';$('genStatus').textContent='';};
+$('generate').onclick=async()=>{
+ const prompt=$('prompt').value.trim();if(!prompt){$('genStatus').textContent='اكتبي وصف الصورة أولاً.';return;}
+ const btn=$('generate');btn.disabled=true;$('genStatus').textContent='جاري إنشاء الصورة… قد يستغرق الأمر بعض الوقت.';$('generated').classList.add('hidden');$('downloadGenerated').classList.add('hidden');
+ try{const r=await fetch('/api/image',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});const d=await r.json();if(!r.ok)throw new Error(d.error||'تعذر إنشاء الصورة');$('generated').src=d.url;$('generated').classList.remove('hidden');$('downloadGenerated').href=d.url;$('downloadGenerated').classList.remove('hidden');$('genStatus').textContent='تم إنشاء الصورة بنجاح.';}
+ catch(e){$('genStatus').textContent=e.message||'حدث خطأ أثناء التوليد.';}finally{btn.disabled=false;}
+};
+let photoImage=null,photoUrl=null;
+$('photoFile').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=URL.createObjectURL(f);photoImage=new Image();photoImage.onload=()=>drawPhoto();photoImage.src=photoUrl;$('photoStatus').textContent='تم تحميل الصورة. يمكنك استخدام التعديلات المحلية أو التعديل بالذكاء الاصطناعي.';};
+$('aiEditPhoto').onclick=async()=>{const file=$('photoFile').files?.[0],prompt=$('aiEditPrompt').value.trim();if(!file){$('photoStatus').textContent='اختاري صورة أولاً.';return;}if(!prompt){$('photoStatus').textContent='اكتبي وصف التعديل المطلوب.';return;}if(file.size>8*1024*1024){$('photoStatus').textContent='حجم الصورة أكبر من 8 ميجابايت. اختاري صورة أصغر.';return;}const b=$('aiEditPhoto');b.disabled=true;$('photoStatus').textContent='جاري تعديل الصورة بالذكاء الاصطناعي…';try{const bitmap=await createImageBitmap(file);const scale=Math.min(1,510/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();const resized=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.9));if(!resized)throw new Error('تعذر تجهيز الصورة للتعديل.');const fd=new FormData();fd.append('image',resized,'reference.jpg');fd.append('prompt',prompt);const r=await fetch('/api/image/edit',{method:'POST',credentials:'same-origin',body:fd});const d=await r.json();if(!r.ok)throw new Error(d.error||'تعذر تعديل الصورة');const out=new Image();out.onload=()=>{photoImage=out;drawPhoto();$('photoStatus').textContent='تم التعديل بالذكاء الاصطناعي. احفظي النتيجة من زر حفظ الصورة المعدلة.';};out.src=d.url;}catch(e){$('photoStatus').textContent=e.message||'حدث خطأ أثناء التعديل.';}finally{b.disabled=false;}};
+function drawPhoto(){if(!photoImage)return;const c=$('photoCanvas'),ctx=c.getContext('2d');const max=2400,scale=Math.min(1,max/Math.max(photoImage.naturalWidth,photoImage.naturalHeight));c.width=Math.round(photoImage.naturalWidth*scale);c.height=Math.round(photoImage.naturalHeight*scale);ctx.clearRect(0,0,c.width,c.height);ctx.filter=`brightness(${$('brightness').value}%) contrast(${$('contrast').value}%) saturate(${$('saturate').value}%) grayscale(${$('grayscale').value}%) sepia(${$('sepia').value}%) blur(${$('blur').value}px)`;ctx.drawImage(photoImage,0,0,c.width,c.height);ctx.filter='none';const t=$('photoText').value.trim();if(t){const size=Math.max(24,Math.round(c.width*.045));ctx.font=`bold ${size}px Tahoma,Arial`;ctx.textAlign='center';ctx.textBaseline='bottom';ctx.lineWidth=Math.max(3,size*.12);ctx.strokeStyle='rgba(0,0,0,.8)';ctx.fillStyle='#fff';ctx.strokeText(t,c.width/2,c.height-size*.7);ctx.fillText(t,c.width/2,c.height-size*.7);}c.style.display='block';}
+['brightness','contrast','saturate','grayscale','sepia','blur','photoText'].forEach(id=>$(id).addEventListener('input',drawPhoto));
+$('resetPhoto').onclick=()=>{[['brightness',100],['contrast',100],['saturate',100],['grayscale',0],['sepia',0],['blur',0]].forEach(([id,v])=>$(id).value=v);$('photoText').value='';drawPhoto();};
+$('savePhoto').onclick=()=>{if(!photoImage){$('photoStatus').textContent='اختاري صورة أولاً.';return;}drawPhoto();$('photoCanvas').toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sokara-edited.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);$('photoStatus').textContent='تم حفظ الصورة المعدلة.';},'image/png');};
+
+let videoUrl=null;
+$('videoFile').onchange=e=>{const f=e.target.files?.[0];if(!f)return;if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(f);$('videoPreview').src=videoUrl;$('videoPreview').onloadedmetadata=()=>{$('startAt').value=0;$('endAt').value=$('videoPreview').duration.toFixed(1);$('videoStatus').textContent=`مدة الفيديو: ${$('videoPreview').duration.toFixed(1)} ثانية.`;};$('videoOutput').classList.add('hidden');$('downloadVideo').classList.add('hidden');};
+$('exportVideo').onclick=async()=>{
+ const v=$('videoPreview'),btn=$('exportVideo');if(!v.src){$('videoStatus').textContent='اختاري فيديو أولاً.';return;}
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){$('videoStatus').textContent='متصفحك لا يدعم تصدير الفيديو. جرّبي Chrome حديثًا.';return;}
+ const start=Math.max(0,Number($('startAt').value)||0),end=Number($('endAt').value)||v.duration;if(!(end>start)||end>v.duration+.1){$('videoStatus').textContent='راجعي وقت البداية والنهاية.';return;}
+ btn.disabled=true;$('videoStatus').textContent='جاري تجهيز الفيديو… اتركي الصفحة مفتوحة حتى ينتهي التصدير.';
+ try{
+  v.pause();v.currentTime=start;await new Promise((res,rej)=>{const t=()=>{v.removeEventListener('seeked',t);res();};v.addEventListener('seeked',t,{once:true});setTimeout(()=>rej(new Error('تعذر تجهيز المقطع')),5000);});
+  const c=$('videoCanvas'),ctx=c.getContext('2d');c.width=Math.min(v.videoWidth||1280,1280);c.height=Math.round(c.width*(v.videoHeight/v.videoWidth||9/16));const stream=c.captureStream(25);
+  let audioStream=null;try{audioStream=v.captureStream?v.captureStream():null;if(audioStream)audioStream.getAudioTracks().forEach(t=>stream.addTrack(t));}catch(_){}
+  const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x))||'';
+  const rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined),chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  const finished=new Promise((resolve,reject)=>{rec.onstop=()=>resolve(new Blob(chunks,{type:rec.mimeType||'video/webm'}));rec.onerror=()=>reject(new Error('فشل تسجيل الفيديو'));});
+  let raf;const render=()=>{ctx.filter=`brightness(${$('videoBrightness').value}%) saturate(${$('videoSaturate').value}%)`;ctx.drawImage(v,0,0,c.width,c.height);ctx.filter='none';const title=$('videoText').value.trim();if(title){const fs=Math.max(22,c.width*.045);ctx.font=`bold ${fs}px Tahoma`;ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#000';ctx.fillStyle='#fff';ctx.strokeText(title,c.width/2,c.height-fs);ctx.fillText(title,c.width/2,c.height-fs);}if(!v.paused&&!v.ended&&v.currentTime<end)raf=requestAnimationFrame(render);};
+  rec.start(250);await v.play();render();
+  await new Promise(resolve=>{const check=()=>{if(v.currentTime>=end||v.ended){v.pause();cancelAnimationFrame(raf);resolve();}else requestAnimationFrame(check);};check();});
+  rec.stop();const blob=await finished;stream.getTracks().forEach(t=>t.stop());const out=URL.createObjectURL(blob);$('videoOutput').src=out;$('videoOutput').classList.remove('hidden');$('downloadVideo').href=out;$('downloadVideo').classList.remove('hidden');$('videoStatus').textContent='تم تصدير الفيديو. يمكنك معاينته وتنزيله الآن.';
+ }catch(e){$('videoStatus').textContent=e.message||'تعذر تصدير الفيديو. جرّبي مقطعًا أقصر.';}finally{btn.disabled=false;}
+};
+
+let animationImage=null,animationImageUrl=null,animationOutputUrl=null;
+$('animateFile').onchange=e=>{const f=e.target.files?.[0];if(!f)return;if(animationImageUrl)URL.revokeObjectURL(animationImageUrl);animationImageUrl=URL.createObjectURL(f);animationImage=new Image();animationImage.onload=()=>{$('animateStatus').textContent='الصورة جاهزة للتحريك.';};animationImage.src=animationImageUrl;};
+$('makeAnimation').onclick=async()=>{if(!animationImage){$('animateStatus').textContent='اختاري صورة أولاً.';return;}if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){$('animateStatus').textContent='متصفحك لا يدعم تصدير الفيديو. استخدمي Chrome حديثًا.';return;}const duration=Math.min(15,Math.max(3,Number($('animateDuration').value)||6));const btn=$('makeAnimation');btn.disabled=true;$('animateStatus').textContent='جاري إنشاء الحركة وتسجيل الفيديو…';try{const c=$('animateCanvas'),ctx=c.getContext('2d');const ratio=animationImage.naturalWidth/animationImage.naturalHeight;c.width=720;c.height=Math.round(720/ratio);if(c.height>1280){c.height=1280;c.width=Math.round(1280*ratio);}const stream=c.captureStream(25),mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(x=>MediaRecorder.isTypeSupported(x))||'';const rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined),chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};const done=new Promise(resolve=>rec.onstop=()=>resolve(new Blob(chunks,{type:rec.mimeType||'video/webm'})));const started=performance.now();rec.start(200);await new Promise(resolve=>{const frame=now=>{const p=Math.min(1,(now-started)/(duration*1000));const scale=1+.16*p;const iw=animationImage.naturalWidth,ih=animationImage.naturalHeight,cover=Math.max(c.width/iw,c.height/ih)*scale,w=iw*cover,h=ih*cover;const drift=(p-.5)*Math.min(35,c.width*.035);ctx.fillStyle='#000';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(animationImage,(c.width-w)/2+drift,(c.height-h)/2,w,h);const title=$('animateText').value.trim();if(title){const fs=Math.max(24,c.width*.045);ctx.font=`bold ${fs}px Tahoma`;ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#000';ctx.fillStyle='#fff';ctx.strokeText(title,c.width/2,c.height-fs);ctx.fillText(title,c.width/2,c.height-fs);}if(p<1)requestAnimationFrame(frame);else resolve();};requestAnimationFrame(frame);});rec.stop();const blob=await done;stream.getTracks().forEach(t=>t.stop());if(animationOutputUrl)URL.revokeObjectURL(animationOutputUrl);animationOutputUrl=URL.createObjectURL(blob);$('animateOutput').src=animationOutputUrl;$('animateOutput').classList.remove('hidden');$('downloadAnimation').href=animationOutputUrl;$('downloadAnimation').classList.remove('hidden');$('animateStatus').textContent='تم إنشاء الفيديو المتحرك بنجاح.';}catch(e){$('animateStatus').textContent=e.message||'تعذر إنشاء الفيديو.';}finally{btn.disabled=false;}};
+</script></body></html>

@@ -1472,18 +1472,46 @@ export default {
       return json({ success: true, permission: await getPermission(env, key) });
     }
 
+    // تعديل صورة مرجعية باستخدام FLUX.2 Klein؛ يخضع لحصة Workers AI المجانية.
+    if (method === "POST" && path === "/api/image/edit") {
+      if (!env.AI) return json({ error: "Workers AI غير مربوط في إعدادات Cloudflare." }, 503);
+      try {
+        const incoming = await request.formData();
+        const file = incoming.get("image");
+        const prompt = String(incoming.get("prompt") || "").trim().slice(0, 1600);
+        if (!(file instanceof File) || !file.type.startsWith("image/")) return json({ error: "اختاري ملف صورة صالحًا." }, 400);
+        if (file.size > 8 * 1024 * 1024) return json({ error: "حجم الصورة الأقصى 8 ميجابايت." }, 413);
+        if (!prompt) return json({ error: "اكتبي وصف التعديل المطلوب." }, 400);
+        const form = new FormData();
+        form.append("prompt", prompt);
+        form.append("input_image_0", file, file.name || "reference-image");
+        form.append("width", "1024");
+        form.append("height", "768");
+        const multipart = new Response(form);
+        const result = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
+          multipart: { body: multipart.body, contentType: multipart.headers.get("content-type") }
+        });
+        if (!result?.image) return json({ error: "نموذج التعديل لم يُرجع صورة. حاولي مرة أخرى." }, 502);
+        return json({ url: "data:image/png;base64," + result.image });
+      } catch (error) {
+        return json({ error: error?.message || "تعذر تعديل الصورة." }, 502);
+      }
+    }
+
     // طلب موافقة لا ينفذ الإجراء بنفسه؛ التنفيذ يحتاج أداة موصولة لاحقاً.
     if (method === "POST" && (path === "/api/image" || path === "/api/video")) {
       const prompt = String((await request.json().catch(() => ({}))).prompt || "").trim().slice(0, 2000);
       if (!prompt) return json({ error: "اكتبي الوصف أولاً" }, 400);
       try {
         if (path === "/api/image") {
+          if (!env.AI) return json({ error: "Workers AI غير مربوط في إعدادات Cloudflare. راجعي ربط AI في wrangler.jsonc." }, 503);
           const r = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt });
+          if (!r?.image) return json({ error: "نموذج الصور لم يُرجع صورة. حاولي مرة أخرى لاحقاً." }, 502);
           return json({ url: "data:image/jpeg;base64," + r.image });
         }
-        const r = await env.AI.run("minimax/hailuo-2.3", { prompt, duration: 6, resolution: "768P" });
-        const url = r?.result?.video || r?.video;
-        return url ? json({ url }) : json({ error: "لم يرجع رابط فيديو", details: r }, 502);
+        return json({
+          error: "توليد الفيديو بالذكاء الاصطناعي يحتاج خدمة مدفوعة. لتظل سُكّرة مجانية، استخدمي أدوات تعديل الفيديو المحلية في صفحة الاستوديو."
+        }, 501);
       } catch (error) {
         return json({ error: error.message }, 502);
       }
