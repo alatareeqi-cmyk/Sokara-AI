@@ -155,87 +155,80 @@ input[type=range]{width:100%;accent-color:#a8df57}
 <link rel="icon" type="image/png" sizes="192x192" href="/sokara-icon-192.png">
 <link rel="apple-touch-icon" href="/sokara-icon-192.png">
 <style>
-/* Sokara welcome screen v2 - isolated from the app UI */
-#sokaraIntro{position:fixed;inset:0;z-index:99999;display:none;place-items:center;overflow:hidden;
- background:radial-gradient(ellipse at 50% 35%,#174c25 0%,#092010 42%,#030905 100%);color:#f4ffe9;
- opacity:1;visibility:visible;transition:opacity .55s ease,visibility .55s ease}
+/* Sokara cinematic welcome v3: isolated overlay; core app remains untouched. */
+#sokaraIntro{position:fixed;inset:0;z-index:99999;display:none;place-items:center;overflow:hidden;background:#020906;color:#f4ffe9;opacity:1;visibility:visible;transition:opacity .65s ease,visibility .65s ease;font-family:Tahoma,Arial,sans-serif}
 #sokaraIntro.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
-#sokaraIntro .welcome-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-#sokaraIntro .welcome-glow{position:absolute;width:75vw;height:75vw;max-width:520px;max-height:520px;border-radius:50%;
- background:radial-gradient(circle,#46ff6a35 0%,#22b94b15 42%,transparent 70%);filter:blur(8px);
- top:12%;left:50%;transform:translateX(-50%);animation:welcomeGlow 4s ease-in-out infinite alternate}
-#sokaraIntro .welcome-orbit{position:absolute;width:min(90vw,440px);aspect-ratio:1;border:1px solid #7dff7b38;border-radius:50%;
- top:50%;left:50%;transform:translate(-50%,-50%) rotate(-20deg);box-shadow:0 0 38px #38ff5c12}
-#sokaraIntro .welcome-orbit:before,#sokaraIntro .welcome-orbit:after{content:"";position:absolute;inset:11%;border:1px solid #9aff6830;border-radius:50%;transform:rotate(55deg) scaleX(.72)}
-#sokaraIntro .welcome-orbit:after{inset:22%;transform:rotate(-38deg) scaleX(.7)}
-#sokaraIntro .welcome-skip{position:absolute;z-index:3;top:calc(16px + env(safe-area-inset-top));left:17px;border:1px solid #8bdc805c;
- border-radius:999px;background:#07180dcc;color:#efffe9;padding:9px 16px;font:14px Tahoma,Arial}
-#sokaraIntro .welcome-layout{position:relative;z-index:2;width:min(90vw,440px);padding:54px 12px 30px;display:flex;flex-direction:column;
- align-items:center;text-align:center;gap:16px}
-#sokaraIntro .welcome-kicker{font:600 12px Tahoma,Arial;letter-spacing:4px;color:#b9e8aa;text-transform:uppercase}
-#sokaraIntro .welcome-logo{font:900 clamp(34px,9vw,48px) Arial,sans-serif;letter-spacing:-1px;color:#f6ffe9;
- text-shadow:0 0 24px #7dff6c70}
-#sokaraIntro .welcome-logo span{color:#9dff54}
-#sokaraIntro .welcome-avatar-wrap{width:min(63vw,270px);aspect-ratio:1;border-radius:50%;padding:6px;position:relative;
- background:conic-gradient(from 20deg,#aaff56,#27df68,#c6ff8c,#36d85a,#aaff56);
- box-shadow:0 0 25px #5bff6a55,0 0 75px #35ed5c28;animation:welcomeFloat 3.2s ease-in-out infinite}
-#sokaraIntro .welcome-avatar-wrap:before{content:"";position:absolute;inset:-13px;border:1px solid #91ff7c75;border-radius:50%;
- box-shadow:0 0 20px #52ff6340;animation:welcomeRotate 12s linear infinite}
-#sokaraIntro .welcome-avatar{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%;background:#0b1d0e}
-#sokaraIntro .welcome-title{font:700 clamp(20px,5.5vw,25px) Tahoma,Arial;color:#f3ffe9;margin-top:5px}
-#sokaraIntro .welcome-subtitle{font:14px/1.8 Tahoma,Arial;color:#c6e8bd;max-width:310px}
-#sokaraIntro .welcome-progress{width:145px;height:3px;border-radius:9px;background:#ffffff20;overflow:hidden;margin-top:4px}
-#sokaraIntro .welcome-progress span{display:block;width:0;height:100%;background:#a7ff59;box-shadow:0 0 12px #8dff4c;animation:welcomeLoad 3.8s linear forwards}
-#sokaraIntro .welcome-enter{border:1px solid #c4ff8a;border-radius:999px;padding:13px 28px;margin-top:2px;
- background:linear-gradient(120deg,#c9ff82,#64e45c);color:#09200d;font:700 16px Tahoma,Arial;
- box-shadow:0 7px 30px #4bff653d;cursor:pointer}
-#sokaraIntro .welcome-enter:active{transform:scale(.97)}
-@keyframes welcomeGlow{to{transform:translateX(-50%) scale(1.18);opacity:.7}}
-@keyframes welcomeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
-@keyframes welcomeRotate{to{transform:rotate(360deg)}}
-@keyframes welcomeLoad{to{width:100%}}
-@media(prefers-reduced-motion:reduce){#sokaraIntro *,#sokaraIntro *:before{animation:none!important;transition:none!important}}
+#sokaraIntro .cin-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 32%,#124d25 0%,#062012 43%,#010604 100%)}
+#sokaraIntro .cin-bg:before,#sokaraIntro .cin-bg:after{content:"";position:absolute;width:90vw;height:90vw;max-width:520px;max-height:520px;border:1px solid #43ff7b30;border-radius:50%;left:50%;top:42%;transform:translate(-50%,-50%);box-shadow:0 0 55px #19ff6530,inset 0 0 55px #19ff6520;animation:cinOrbit 18s linear infinite}
+#sokaraIntro .cin-bg:after{width:70vw;height:70vw;border-color:#8aff5830;animation-direction:reverse;animation-duration:25s}
+#sokaraIntro .cin-skip{position:absolute;z-index:5;top:calc(16px + env(safe-area-inset-top));left:16px;border:1px solid #9dff8066;border-radius:30px;background:#06180edc;color:#efffe9;padding:9px 16px;font:14px Tahoma,Arial}
+#sokaraIntro .cin-stage{position:relative;z-index:2;width:min(90vw,440px);min-height:min(78vh,700px);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;padding:56px 12px 28px;animation:cinReveal .8s both}
+#sokaraIntro .cin-stage.active{display:flex}
+#sokaraIntro .cin-eyebrow{font-size:11px;letter-spacing:4px;color:#a7eaa9;font-weight:bold}
+#sokaraIntro .cin-logo-mark{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;border:2px solid #7cff89;box-shadow:0 0 22px #43ff7b80,0 0 85px #22ff5538,inset 0 0 35px #27ff4b25;position:relative;animation:cinPulse 2.5s ease-in-out infinite}
+#sokaraIntro .cin-logo-mark:before{content:"S";font:900 105px Arial;color:#f5ffe9;text-shadow:0 0 22px #63ff76}
+#sokaraIntro .cin-brand{font:900 clamp(38px,10vw,52px) Arial;color:#f4ffe9;letter-spacing:-2px;text-shadow:0 0 25px #7dff6c70}
+#sokaraIntro .cin-brand span{color:#8cff50}
+#sokaraIntro .cin-arabic{font-size:30px;font-weight:bold;color:#f6ffe9}
+#sokaraIntro .cin-tagline{font-size:15px;line-height:1.9;color:#c7e9c5;max-width:310px}
+#sokaraIntro .cin-avatar{width:min(64vw,275px);height:min(64vw,275px);object-fit:cover;border-radius:50%;border:3px solid #79ff7d;box-shadow:0 0 28px #39ff6a88,0 0 90px #26f45a35;animation:cinFloat 3s ease-in-out infinite}
+#sokaraIntro .cin-wave{display:flex;align-items:center;justify-content:center;gap:4px;height:30px}
+#sokaraIntro .cin-wave i{display:block;width:3px;height:8px;border-radius:5px;background:#7dff8a;box-shadow:0 0 8px #55ff78;animation:cinWave .8s ease-in-out infinite alternate}
+#sokaraIntro .cin-wave i:nth-child(3n){animation-delay:.2s}#sokaraIntro .cin-wave i:nth-child(2n){animation-delay:.4s}
+#sokaraIntro .cin-features{width:100%;display:grid;gap:9px;margin:4px 0}
+#sokaraIntro .cin-feature{border:1px solid #58e77c4d;border-radius:16px;background:linear-gradient(100deg,#0d321dcc,#061a10dd);padding:12px 15px;color:#edffed;font-size:14px;box-shadow:inset 0 0 18px #39ff6610}
+#sokaraIntro .cin-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:8px}
+#sokaraIntro .cin-btn{border:1px solid #baff9b;border-radius:40px;padding:13px 25px;background:linear-gradient(120deg,#baff78,#38d95d);color:#06210c;font:700 16px Tahoma,Arial;box-shadow:0 0 30px #3cff6755;cursor:pointer}
+#sokaraIntro .cin-sound{border:1px solid #79ed8b88;border-radius:40px;padding:12px 18px;background:#082615;color:#eaffea;font:14px Tahoma,Arial;cursor:pointer}
+#sokaraIntro .cin-dots{display:flex;gap:9px;margin-top:5px}#sokaraIntro .cin-dots b{width:7px;height:7px;border-radius:50%;background:#47634d}#sokaraIntro .cin-dots b.on{background:#baff9b;box-shadow:0 0 10px #a5ff78}
+@keyframes cinReveal{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes cinPulse{50%{transform:scale(1.06);box-shadow:0 0 40px #43ff7b,0 0 100px #22ff5555}}
+@keyframes cinFloat{50%{transform:translateY(-9px)}}@keyframes cinOrbit{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes cinWave{to{height:26px}}
+@media(prefers-reduced-motion:reduce){#sokaraIntro *,#sokaraIntro *:before,#sokaraIntro *:after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-
-<div id="sokaraIntro" aria-label="ترحيب سُكّرة">
-  <div class="welcome-bg"><div class="welcome-glow"></div><div class="welcome-orbit"></div></div>
-  <button class="welcome-skip" id="sokaraIntroSkip" type="button">تخطي</button>
-  <div class="welcome-layout">
-    <div class="welcome-kicker">YOUR PERSONAL AI</div>
-    <div class="welcome-logo">Sokara <span>AI</span></div>
-    <div class="welcome-avatar-wrap">
-      <img class="welcome-avatar" src="/sokara-speaking.gif" alt="سُكّرة">
-    </div>
-    <div class="welcome-title">أهلًا بيك، أنا سُكّرة</div>
-    <div class="welcome-subtitle">رفيقتك الذكية للتعلّم والإبداع وتنفيذ أفكارك.</div>
-    <div class="welcome-progress" aria-hidden="true"><span></span></div>
-    <button class="welcome-enter" id="sokaraIntroEnter" type="button">ابدأ رحلتك معايا</button>
-  </div>
+<div id="sokaraIntro" aria-label="مقدمة سُكّرة السينمائية">
+ <div class="cin-bg"></div><button class="cin-skip" id="sokaraIntroSkip" type="button">تخطي ⏭</button>
+ <section class="cin-stage active" data-stage="0">
+  <div class="cin-eyebrow">YOUR PERSONAL AI</div><div class="cin-logo-mark" aria-hidden="true"></div>
+  <div class="cin-brand">Sokara <span>AI</span></div><div class="cin-arabic">سُكّرة</div>
+  <div class="cin-tagline">مساعدك الذكي في البرمجة والتقنية وكل ما تحتاجه</div>
+  <div class="cin-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="cin-dots"><b class="on"></b><b></b><b></b></div>
+ </section>
+ <section class="cin-stage" data-stage="1">
+  <div class="cin-eyebrow">MEET YOUR AI COMPANION</div><img class="cin-avatar" src="/sokara-speaking.gif" alt="سُكّرة">
+  <div class="cin-arabic">مرحبًا بيك</div><div class="cin-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="cin-brand" style="font-size:34px">أنا <span>سُكّرة</span></div>
+  <div class="cin-tagline">رفيقتك الذكية للتعلّم والإبداع وحل المشكلات خطوة بخطوة.</div>
+  <button class="cin-sound" id="sokaraIntroSpeak" type="button">🔊 اسمع ترحيب سُكّرة</button>
+  <div class="cin-dots"><b></b><b class="on"></b><b></b></div>
+ </section>
+ <section class="cin-stage" data-stage="2">
+  <div class="cin-eyebrow">LET'S CREATE SOMETHING GREAT</div><img class="cin-avatar" src="/sokara-avatar.png" alt="سُكّرة" style="width:min(43vw,185px);height:min(43vw,185px)">
+  <div class="cin-arabic">مع سُكّرة يمكنك</div>
+  <div class="cin-features"><div class="cin-feature">⌨️ كتابة وتطوير الأكواد</div><div class="cin-feature">🎓 التعلّم من الصفر للاحتراف</div><div class="cin-feature">🧠 حل المشكلات التقنية</div><div class="cin-feature">⚡ تنفيذ أفكارك ومشاريعك</div></div>
+  <div class="cin-actions"><button class="cin-btn" id="sokaraIntroEnter" type="button">ابدأ الآن 🚀</button><button class="cin-sound" id="sokaraIntroSpeakAgain" type="button">🔊 اسمع الترحيب</button></div>
+  <div class="cin-dots"><b></b><b></b><b class="on"></b></div>
+ </section>
 </div>
 <script>
-/* Independent welcome controller: never blocks the app if anything fails. */
-(function () {
-  var intro = document.getElementById("sokaraIntro");
-  if (!intro) return;
-  var closed = false;
-  function closeWelcome() {
-    if (closed) return;
-    closed = true;
-    intro.classList.add("is-leaving");
-    window.setTimeout(function () {
-      if (intro && intro.parentNode) intro.parentNode.removeChild(intro);
-    }, 580);
-  }
-  // Show only this overlay; the app markup remains mounted underneath it.
-  intro.style.display = "grid";
-  var skip = document.getElementById("sokaraIntroSkip");
-  var enter = document.getElementById("sokaraIntroEnter");
-  if (skip) skip.addEventListener("click", closeWelcome);
-  if (enter) enter.addEventListener("click", closeWelcome);
-  // Guaranteed automatic handoff, independent of image/audio/network readiness.
-  window.setTimeout(closeWelcome, 4600);
+/* Cinematic intro controller. Isolated from chat, Worker and D1. */
+(function(){
+ var intro=document.getElementById('sokaraIntro');if(!intro)return;
+ var stages=[].slice.call(intro.querySelectorAll('.cin-stage')),current=0,closed=false,timer=null;
+ function show(n){current=n;stages.forEach(function(el,i){el.classList.toggle('active',i===n)});}
+ function close(){if(closed)return;closed=true;if(timer)clearTimeout(timer);if(window.speechSynthesis)window.speechSynthesis.cancel();intro.classList.add('is-leaving');setTimeout(function(){if(intro.parentNode)intro.parentNode.removeChild(intro)},680);}
+ function speak(){if(!('speechSynthesis'in window)){alert('الصوت غير مدعوم في المتصفح ده.');return;}window.speechSynthesis.cancel();var u=new SpeechSynthesisUtterance('أهلاً بيك! أنا سُكّرة، مساعدك الذكي. جاهزة أساعدك في البرمجة والتعلّم وحل المشكلات وتنفيذ أفكارك. يلا نبدأ رحلتنا مع بعض!');u.lang='ar-EG';u.rate=.92;u.pitch=1.08;var voices=window.speechSynthesis.getVoices();var v=voices.find(function(x){return /^ar/i.test(x.lang)&&/EG|SA|AE/i.test(x.lang)})||voices.find(function(x){return /^ar/i.test(x.lang)});if(v)u.voice=v;window.speechSynthesis.speak(u);}
+ intro.style.display='grid';show(0);
+ timer=setTimeout(function(){if(!closed)show(1)},2600);
+ timer=setTimeout(function(){if(!closed)show(2)},5700);
+ document.getElementById('sokaraIntroSkip').addEventListener('click',close);
+ document.getElementById('sokaraIntroEnter').addEventListener('click',close);
+ document.getElementById('sokaraIntroSpeak').addEventListener('click',speak);
+ document.getElementById('sokaraIntroSpeakAgain').addEventListener('click',speak);
 })();
 </script>
 
