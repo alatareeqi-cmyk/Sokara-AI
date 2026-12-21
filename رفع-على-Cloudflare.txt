@@ -1,0 +1,15 @@
+حزمة سُكّرة PWA – تعليمات النشر
+
+هذه الحزمة مبنية على مشروع Sokara-AI-main مع إضافة:
+- manifest.json وربطه بصفحة index.html
+- service-worker.js
+- أيقونات 192 و512 وMaskable
+- إعداد Static Assets بالاسم ASSETS في wrangler.jsonc
+- الإبقاء على ربط Workers AI باسم AI وقاعدة D1 باسم DB ومعرّفها الأصلي
+
+مهم:
+1) لا تنشر worker.js وحده من محرر الكود؛ يجب نشر المشروع مع مجلد الأصول الثابتة.
+2) استخدم نشر Wrangler من جذر مجلد Sokara-AI-main (أو مسار رفع مشروع يدعم إعداد wrangler.jsonc وStatic Assets).
+3) لا تحذف ولا تغيّر AI أو DB في إعدادات Cloudflare.
+4) بعد النشر اختبر: /manifest.json و/service-worker.js ثم أعد فحص الموقع في PWABuilder.
+5) لم يتم تنفيذ نشر حي من هذه الحزمة؛ النشر والاختبار النهائي يتمان في حساب Cloudflare الخاص بك.

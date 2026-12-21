@@ -147,6 +147,13 @@ input[type=range]{width:100%;accent-color:#a8df57}
 .code-hint{font-size:11px;color:#aabb9c;margin:7px 2px}
 
 </style>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#071407">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/png" sizes="192x192" href="/sokara-icon-192.png">
+<link rel="apple-touch-icon" href="/sokara-icon-192.png">
 </head>
 <body>
 
@@ -1162,6 +1169,14 @@ document.getElementById("cyberCodeForm").addEventListener("submit",async event=>
  finally{button.disabled=false;button.textContent="🔎 حلّلي الكود";}
 });
 
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/service-worker.js", { scope: "/" })
+      .catch(error => console.warn("Sokara service worker registration failed:", error));
+  });
+}
 </script>
 </body>
 </html>

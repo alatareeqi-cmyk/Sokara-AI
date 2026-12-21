@@ -1,4 +1,3 @@
-
 {
   "name": "sokara-ai",
   "main": "./worker.js",
@@ -6,7 +5,9 @@
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": [
+      "/api/*"
+    ]
   },
   "ai": {
     "binding": "AI"
