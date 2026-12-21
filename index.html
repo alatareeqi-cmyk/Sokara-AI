@@ -155,136 +155,122 @@ input[type=range]{width:100%;accent-color:#a8df57}
 <link rel="icon" type="image/png" sizes="192x192" href="/sokara-icon-192.png">
 <link rel="apple-touch-icon" href="/sokara-icon-192.png">
 <style>
-/* Sokara cinematic 3D intro v3 - isolated overlay */
-#sokaraIntro{position:fixed;inset:0;z-index:99999;display:none;place-items:center;overflow:hidden;
- background:radial-gradient(ellipse at 50% 42%,#123b20 0%,#06150b 48%,#010402 100%);color:#f4ffe9;
- opacity:1;visibility:visible;perspective:1100px;isolation:isolate}
-#sokaraIntro:before{content:"";position:absolute;inset:-30%;z-index:-2;background:conic-gradient(from 0deg,transparent,#20ff6540,transparent,#8dff2d22,transparent);
- animation:s3dAmbient 16s linear infinite}
-#sokaraIntro:after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at center,transparent 30%,#000b 100%);pointer-events:none}
-#sokaraIntro.is-leaving{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .8s ease,visibility .8s ease}
-#sokaraIntro .welcome-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none;transform-style:preserve-3d}
-#sokaraIntro .welcome-glow{position:absolute;width:85vw;height:85vw;max-width:620px;max-height:620px;border-radius:50%;
- background:radial-gradient(circle,#46ff6a3c 0%,#22b94b18 42%,transparent 70%);filter:blur(14px);top:10%;left:50%;
- transform:translateX(-50%);animation:s3dPulse 3.6s ease-in-out infinite alternate}
-#sokaraIntro .welcome-orbit{position:absolute;width:min(94vw,470px);aspect-ratio:1;border:1px solid #7dff7b55;border-radius:50%;
- top:47%;left:50%;transform:translate(-50%,-50%) rotateX(68deg) rotateZ(-20deg);box-shadow:0 0 45px #38ff5c22,inset 0 0 35px #38ff5c18;animation:s3dOrbit 13s linear infinite}
-#sokaraIntro .welcome-orbit:before,#sokaraIntro .welcome-orbit:after{content:"";position:absolute;inset:12%;border:1px solid #9aff6850;border-radius:50%;transform:rotateY(65deg) rotateX(30deg)}
-#sokaraIntro .welcome-orbit:after{inset:24%;transform:rotateY(-55deg) rotateX(55deg)}
-#sokaraIntro .welcome-particles{position:absolute;inset:0;background-image:radial-gradient(2px 2px at 12% 22%,#b6ff9b 98%,transparent),radial-gradient(2px 2px at 83% 19%,#42ff83 98%,transparent),radial-gradient(1px 1px at 72% 74%,#caff8a 98%,transparent),radial-gradient(2px 2px at 24% 81%,#42ff83 98%,transparent),radial-gradient(1px 1px at 52% 12%,#fff 98%,transparent);background-size:240px 280px;opacity:.6;animation:s3dParticles 12s linear infinite}
-#sokaraIntro .welcome-skip{position:absolute;z-index:9;top:calc(16px + env(safe-area-inset-top));left:17px;border:1px solid #8bdc805c;
- border-radius:999px;background:#07180dcc;color:#efffe9;padding:9px 16px;font:14px Tahoma,Arial}
-#sokaraIntro .welcome-layout{position:relative;z-index:2;width:min(92vw,460px);min-height:min(90vh,780px);padding:48px 12px 25px;display:flex;flex-direction:column;
- align-items:center;justify-content:center;text-align:center;gap:clamp(10px,2.2vh,18px);transform-style:preserve-3d;animation:s3dStageIn 1.2s cubic-bezier(.16,.8,.2,1) both}
-#sokaraIntro .welcome-kicker{font:600 11px Tahoma,Arial;letter-spacing:4px;color:#b9e8aa;text-transform:uppercase;text-shadow:0 0 16px #54ff7c}
-#sokaraIntro .welcome-logo{font:900 clamp(36px,10vw,52px) Arial,sans-serif;letter-spacing:-1px;color:#f6ffe9;
- text-shadow:0 1px #b9ffc1,0 3px #5aa66c,0 5px #28613b,0 8px 18px #000,0 0 30px #7dff6c90;transform:translateZ(55px);animation:s3dLogo 4s ease-in-out infinite}
-#sokaraIntro .welcome-logo span{color:#9dff54}
-#sokaraIntro .welcome-avatar-wrap{width:min(64vw,285px);aspect-ratio:1;border-radius:50%;padding:5px;position:relative;
- background:conic-gradient(from 20deg,#aaff56,#27df68,#c6ff8c,#36d85a,#aaff56);
- box-shadow:0 0 25px #5bff6a77,0 0 85px #35ed5c40,0 0 150px #35ed5c20;transform-style:preserve-3d;animation:s3dCharacter 5s ease-in-out infinite}
-#sokaraIntro .welcome-avatar-wrap:before{content:"";position:absolute;inset:-18px;border:1px solid #91ff7c85;border-radius:50%;
- box-shadow:0 0 25px #52ff6355;transform:rotateX(68deg) rotateZ(0deg);animation:s3dRing 8s linear infinite}
-#sokaraIntro .welcome-avatar-wrap:after{content:"";position:absolute;inset:-7px;border-radius:50%;border:2px solid #b5ff9c55;transform:translateZ(-25px) scale(1.1);filter:blur(1px)}
-#sokaraIntro .welcome-avatar{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%;background:#0b1d0e;
- border:2px solid #d4ffb4;box-shadow:inset 0 0 30px #000;transform:translateZ(30px)}
-#sokaraIntro .welcome-title{font:800 clamp(23px,6vw,29px) Tahoma,Arial;color:#f3ffe9;margin-top:4px;text-shadow:0 0 22px #6cff8c;transform:translateZ(35px)}
-#sokaraIntro .welcome-subtitle{font:15px/1.9 Tahoma,Arial;color:#d3efca;max-width:330px;text-shadow:0 2px 8px #000;transform:translateZ(20px)}
-#sokaraIntro .welcome-wave{height:32px;display:flex;align-items:center;justify-content:center;gap:4px;opacity:.9}
-#sokaraIntro .welcome-wave i{display:block;width:3px;height:7px;border-radius:9px;background:#65ff8b;box-shadow:0 0 10px #4dff79;animation:s3dWave .65s ease-in-out infinite alternate}
-#sokaraIntro .welcome-wave i:nth-child(3n){animation-delay:.18s}#sokaraIntro .welcome-wave i:nth-child(2n){animation-delay:.32s}
-#sokaraIntro .welcome-enter{border:1px solid #c4ff8a;border-radius:999px;padding:14px 34px;margin-top:4px;
- background:linear-gradient(120deg,#c9ff82,#42dc62);color:#09200d;font:800 17px Tahoma,Arial;
- box-shadow:0 7px 35px #4bff6570,0 0 0 5px #8cff8b18;cursor:pointer;transform:translateZ(45px)}
-#sokaraIntro .welcome-enter:active{transform:translateZ(45px) scale(.97)}
-#sokaraIntro .welcome-audio{border:1px solid #8cff8b88;border-radius:999px;padding:12px 22px;background:#06210edb;color:#efffe9;font:700 14px Tahoma,Arial;box-shadow:0 0 25px #42ff5933}
-#sokaraIntro .welcome-audio:disabled{opacity:.65}
-#sokaraIntro .welcome-note{font:12px Tahoma,Arial;color:#a9c9a5}
-@keyframes s3dAmbient{to{transform:rotate(360deg)}}@keyframes s3dPulse{to{transform:translateX(-50%) scale(1.2);opacity:.65}}
-@keyframes s3dOrbit{to{transform:translate(-50%,-50%) rotateX(68deg) rotateZ(340deg)}}
-@keyframes s3dParticles{to{background-position:120px -280px}}
-@keyframes s3dStageIn{from{opacity:0;transform:translateY(35px) rotateX(14deg) scale(.92)}to{opacity:1;transform:translateY(0) rotateX(0) scale(1)}}
-@keyframes s3dLogo{0%,100%{transform:translateZ(55px) rotateY(-5deg)}50%{transform:translateZ(75px) rotateY(5deg)}}
-@keyframes s3dCharacter{0%,100%{transform:translateY(0) rotateY(-7deg) rotateX(2deg)}50%{transform:translateY(-12px) rotateY(7deg) rotateX(-2deg)}}
-@keyframes s3dRing{to{transform:rotateX(68deg) rotateZ(360deg)}}
-@keyframes s3dWave{to{height:27px}}
-@media(prefers-reduced-motion:reduce){#sokaraIntro *,#sokaraIntro *:before{animation:none!important;transition:none!important}}
+/* Sokara cinematic scene based on approved concept */
+#sokaraIntro{position:fixed;inset:0;z-index:99999;display:none;overflow:hidden;place-items:center;color:#f4ffe9;
+ background:radial-gradient(ellipse at 50% 42%,#073b19 0%,#03170b 44%,#010402 100%);perspective:1300px;isolation:isolate}
+#sokaraIntro:before{content:"";position:absolute;inset:-35%;z-index:-3;background:conic-gradient(from 0deg,transparent 0 25%,#27ff5a18 33%,transparent 42%,#a6ff3712 58%,transparent 70%);animation:cinemaSpin 24s linear infinite}
+#sokaraIntro:after{content:"";position:absolute;inset:0;z-index:8;pointer-events:none;background:radial-gradient(ellipse,transparent 34%,#000a 100%),linear-gradient(0deg,#0008,transparent 24%,transparent 80%,#0008)}
+#sokaraIntro.is-leaving{opacity:0;visibility:hidden;transition:opacity .9s ease,visibility .9s ease;pointer-events:none}
+#sokaraIntro .cinema-bg{position:absolute;inset:0;overflow:hidden;transform-style:preserve-3d}
+#sokaraIntro .cinema-grid{position:absolute;left:-30%;right:-30%;bottom:-22%;height:62%;transform:rotateX(72deg);transform-origin:top center;
+ background-image:linear-gradient(#21ff5a25 1px,transparent 1px),linear-gradient(90deg,#21ff5a25 1px,transparent 1px);background-size:42px 42px;
+ mask-image:linear-gradient(transparent,#000 28%,#000)}
+#sokaraIntro .cinema-core{position:absolute;width:min(86vw,560px);aspect-ratio:1;left:50%;top:39%;transform:translate(-50%,-50%);border-radius:50%;
+ background:radial-gradient(circle,#6bff7b25 0 8%,#1bff5b12 32%,transparent 67%);filter:blur(8px);animation:corePulse 3s ease-in-out infinite alternate}
+#sokaraIntro .cinema-ring{position:absolute;width:min(82vw,470px);aspect-ratio:1;left:50%;top:39%;border:2px solid #74ff71a8;border-radius:50%;
+ transform:translate(-50%,-50%) rotateX(68deg);box-shadow:0 0 22px #32ff5c75,inset 0 0 24px #32ff5c45;animation:ringRotate 12s linear infinite}
+#sokaraIntro .cinema-ring.r2{width:min(96vw,560px);border-color:#38ff6650;transform:translate(-50%,-50%) rotateX(72deg) rotateY(24deg);animation-duration:18s;animation-direction:reverse}
+#sokaraIntro .cinema-ring.r3{width:min(65vw,360px);border-color:#c2ff8c70;transform:translate(-50%,-50%) rotateY(68deg) rotateX(20deg);animation-duration:9s}
+#sokaraIntro .cinema-particles{position:absolute;inset:0;background-image:radial-gradient(2px 2px at 12% 20%,#aaff9b 98%,transparent),radial-gradient(2px 2px at 82% 32%,#39ff7c 98%,transparent),radial-gradient(1px 1px at 30% 74%,#d6ff9d 98%,transparent),radial-gradient(2px 2px at 72% 82%,#39ff7c 98%,transparent),radial-gradient(1px 1px at 55% 12%,#fff 98%,transparent);background-size:260px 320px;animation:particleDrift 15s linear infinite;opacity:.7}
+#sokaraIntro .cinema-flare{position:absolute;width:130vw;height:16vh;left:-15vw;top:38%;background:linear-gradient(90deg,transparent,#4aff7450,transparent);filter:blur(16px);transform:rotate(-18deg);animation:flarePass 6s ease-in-out infinite}
+#sokaraIntro .cinema-skip{position:absolute;z-index:12;top:calc(16px + env(safe-area-inset-top));left:18px;padding:9px 18px;border-radius:30px;border:1px solid #a4ff8c77;background:#03190edb;color:#eaffdf;font:15px Tahoma,Arial}
+#sokaraIntro .cinema-scene{position:relative;z-index:4;width:min(94vw,520px);height:min(92dvh,900px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transform-style:preserve-3d;padding:40px 10px 22px}
+#sokaraIntro .cinema-top{font:700 11px Arial,sans-serif;letter-spacing:5px;color:#baffb2;text-shadow:0 0 18px #55ff77;opacity:0;animation:fadeRise .8s .25s forwards}
+#sokaraIntro .cinema-logo{font:900 clamp(38px,10vw,58px) Arial,sans-serif;letter-spacing:-2px;margin:8px 0 4px;color:#f5ffe9;
+ text-shadow:0 1px #d7ffdc,0 4px #5eaa70,0 7px #245c36,0 12px 20px #000,0 0 30px #69ff7b;
+ transform:translateZ(90px) rotateX(18deg) scale(.65);opacity:0;animation:logoBuild 1.3s .55s cubic-bezier(.16,.9,.2,1) forwards}
+#sokaraIntro .cinema-logo span{color:#7eff45}
+#sokaraIntro .cinema-hero{position:relative;width:min(62vw,300px);aspect-ratio:1;border-radius:50%;margin:8px 0 14px;padding:5px;
+ background:conic-gradient(from 0deg,#baff79,#1eff67,#d5ff9b,#21d95b,#baff79);box-shadow:0 0 22px #4dff7a,0 0 90px #31ff6855,0 0 170px #22ff4a25;
+ opacity:0;transform:translateY(75px) translateZ(150px) rotateX(24deg) scale(.62);animation:heroReveal 1.5s 1.1s cubic-bezier(.14,.86,.18,1) forwards}
+#sokaraIntro .cinema-hero:before{content:"";position:absolute;inset:-18px;border:1px solid #8aff9c99;border-radius:50%;transform:rotateX(70deg);box-shadow:0 0 25px #42ff6b66;animation:heroOrbit 10s linear infinite}
+#sokaraIntro .cinema-hero:after{content:"";position:absolute;inset:-32px;border:1px solid #76ff6b55;border-radius:50%;transform:rotateY(70deg) rotateX(20deg);animation:heroOrbit 14s linear infinite reverse}
+#sokaraIntro .cinema-avatar{width:100%;height:100%;object-fit:cover;border-radius:50%;border:2px solid #e2ffcc;background:#06180b}
+#sokaraIntro .cinema-title{font:800 clamp(23px,6vw,30px) Tahoma,Arial;color:#f4ffe9;text-shadow:0 0 20px #6dff8c;opacity:0;animation:fadeRise .8s 2.1s forwards}
+#sokaraIntro .cinema-sub{max-width:360px;font:15px/1.9 Tahoma,Arial;color:#d5efce;margin:8px auto 14px;opacity:0;animation:fadeRise .8s 2.35s forwards}
+#sokaraIntro .cinema-panels{position:absolute;inset:0;pointer-events:none;z-index:3}
+#sokaraIntro .cinema-panel{position:absolute;width:104px;padding:12px 8px;border:1px solid #4dff8a88;border-radius:14px;background:linear-gradient(145deg,#0b492d9c,#04180fd9);
+ color:#d9ffe0;font:12px/1.5 Tahoma,Arial;box-shadow:0 0 20px #27ff5c30;backdrop-filter:blur(8px);opacity:0}
+#sokaraIntro .cinema-panel.left{left:1%;transform:translateX(-35px) rotateY(24deg);animation:panelIn .8s 2.65s forwards}
+#sokaraIntro .cinema-panel.right{right:1%;transform:translateX(35px) rotateY(-24deg);animation:panelIn .8s 2.85s forwards}
+#sokaraIntro .cinema-panel.p1{top:31%}#sokaraIntro .cinema-panel.p2{top:48%}#sokaraIntro .cinema-panel.p3{top:65%}
+#sokaraIntro .cinema-wave{display:flex;align-items:center;justify-content:center;gap:4px;height:28px;margin:2px 0 12px;opacity:0;animation:fadeRise .7s 2.8s forwards}
+#sokaraIntro .cinema-wave i{width:3px;height:8px;border-radius:8px;background:#72ff91;box-shadow:0 0 10px #4aff76;animation:voiceWave .55s ease-in-out infinite alternate}
+#sokaraIntro .cinema-wave i:nth-child(2n){animation-delay:.16s}#sokaraIntro .cinema-wave i:nth-child(3n){animation-delay:.31s}
+#sokaraIntro .cinema-message{max-width:390px;border:1px solid #39ff8a99;border-radius:22px;background:linear-gradient(120deg,#031b12df,#0b4528b8);padding:12px 16px;margin:0 0 14px;
+ color:#eaffdf;font:14px/1.8 Tahoma,Arial;box-shadow:0 0 30px #32ff6330;opacity:0;animation:fadeRise .8s 3s forwards}
+#sokaraIntro .cinema-start{border:1px solid #caff9a;border-radius:50px;padding:14px 42px;background:linear-gradient(120deg,#bfff70,#27d95d);
+ color:#06200d;font:900 19px Tahoma,Arial;box-shadow:0 0 32px #4bff68a6,0 0 0 5px #80ff7618;opacity:0;animation:buttonIn .8s 3.3s forwards}
+#sokaraIntro .cinema-caption{font:11px Tahoma,Arial;color:#b6d7b1;margin-top:10px;opacity:0;animation:fadeRise .7s 3.7s forwards}
+@keyframes cinemaSpin{to{transform:rotate(360deg)}}@keyframes corePulse{to{transform:translate(-50%,-50%) scale(1.25);opacity:.6}}
+@keyframes ringRotate{to{filter:hue-rotate(35deg);rotate:360deg}}@keyframes particleDrift{to{background-position:180px -320px}}
+@keyframes flarePass{0%,100%{translate:-80% 0;opacity:0}45%{opacity:.8}65%{translate:100% 0;opacity:0}}
+@keyframes fadeRise{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
+@keyframes logoBuild{to{opacity:1;transform:translateZ(90px) rotateX(0) scale(1)}}
+@keyframes heroReveal{to{opacity:1;transform:translateY(0) translateZ(150px) rotateX(0) scale(1)}}
+@keyframes heroOrbit{to{rotate:360deg}}
+@keyframes panelIn{to{opacity:1;transform:translateX(0) rotateY(0)}}
+@keyframes voiceWave{to{height:25px}}@keyframes buttonIn{from{opacity:0;transform:translateY(20px) scale(.8)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:390px){#sokaraIntro .cinema-panel{width:76px;font-size:10px;padding:8px 5px}#sokaraIntro .cinema-panel.left{left:0}#sokaraIntro .cinema-panel.right{right:0}#sokaraIntro .cinema-hero{width:min(56vw,250px)}}
+@media(prefers-reduced-motion:reduce){#sokaraIntro *{animation:none!important;transition:none!important;opacity:1!important}}
 </style>
 </head>
 <body>
 
 <div id="sokaraIntro" aria-label="الدخلة السينمائية لسُكّرة">
-  <div class="welcome-bg"><div class="welcome-glow"></div><div class="welcome-orbit"></div><div class="welcome-particles"></div></div>
-  <button class="welcome-skip" id="sokaraIntroSkip" type="button">تخطي</button>
-  <div class="welcome-layout">
-    <div class="welcome-kicker">YOUR PERSONAL AI</div>
-    <div class="welcome-logo">Sokara <span>AI</span></div>
-    <div class="welcome-avatar-wrap"><img class="welcome-avatar" src="/sokara-speaking.gif" alt="سُكّرة"></div>
-    <div class="welcome-title" id="sokaraIntroTitle">أنا سُكّرة… مساعدك الذكي</div>
-    <div class="welcome-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <div class="welcome-subtitle" id="sokaraIntroSubtitle">جاهزة أتعلم معاك، أساعدك في البرمجة، وأحوّل أفكارك لمشاريع حقيقية.</div>
-    <button class="welcome-audio" id="sokaraIntroAudio" type="button">▶ شغّل الدخلة بالصوت</button>
-    <button class="welcome-enter" id="sokaraIntroEnter" type="button">ابدأ الآن</button>
-    <div class="welcome-note">اضغط تشغيل الصوت لبدء الترحيب والمؤثرات</div>
-  </div>
+ <div class="cinema-bg"><div class="cinema-grid"></div><div class="cinema-core"></div><div class="cinema-ring"></div><div class="cinema-ring r2"></div><div class="cinema-ring r3"></div><div class="cinema-particles"></div><div class="cinema-flare"></div></div>
+ <div class="cinema-panels" aria-hidden="true">
+  <div class="cinema-panel left p1">✦ تصميم<br>بالذكاء الاصطناعي</div><div class="cinema-panel left p2">⌁ تحليل البيانات<br>وحل المشكلات</div><div class="cinema-panel left p3">⬡ تنفيذ الأفكار<br>والمشاريع</div>
+  <div class="cinema-panel right p1">&lt;/&gt; البرمجة<br>وتطوير المواقع</div><div class="cinema-panel right p2">⚙ التعلم<br>من الصفر</div><div class="cinema-panel right p3">✧ الذكاء<br>الاصطناعي</div>
+ </div>
+ <button class="cinema-skip" id="sokaraIntroSkip" type="button">تخطي</button>
+ <main class="cinema-scene">
+  <div class="cinema-top">YOUR PERSONAL AI</div>
+  <div class="cinema-logo">Sokara <span>AI</span></div>
+  <div class="cinema-hero"><img class="cinema-avatar" src="/sokara-speaking.gif" alt="سُكّرة"></div>
+  <div class="cinema-title">أنا سُكّرة… مساعدك الذكي</div>
+  <div class="cinema-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="cinema-sub">جاهزة أتعلم معاك، أساعدك في البرمجة، وأحوّل أفكارك لمشاريع حقيقية.</div>
+  <div class="cinema-message">مرحبًا بيك! أنا سُكّرة… مساعدك الذكي الشخصي. جاهزة نبدأ رحلتنا سوا؟</div>
+  <button class="cinema-start" id="sokaraIntroEnter" type="button">ابدأ الآن&nbsp; »</button>
+  <div class="cinema-caption" id="sokaraIntroAudioStatus">يبدأ الترحيب الصوتي تلقائيًا إذا سمح المتصفح</div>
+ </main>
 </div>
 <script>
-/* Independent cinematic intro. Audio starts after a tap because mobile browsers block autoplay. */
+/* Cinematic intro controller: app remains mounted underneath. */
 (function () {
-  var intro = document.getElementById("sokaraIntro");
-  if (!intro) return;
-  var closed = false, audioStarted = false, audioContext = null;
-  function speakWelcome() {
-    if (!("speechSynthesis" in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance("أهلاً بيك. أنا سُكّرة، مساعدك الذكي الشخصي. مع بعض هنتعلم البرمجة، ونحل المشاكل، وننفذ أفكارك خطوة بخطوة. يلا نبدأ رحلتنا!");
-      u.lang = "ar-EG"; u.rate = 0.88; u.pitch = 1.08; u.volume = 1;
-      var voices = window.speechSynthesis.getVoices();
-      var v = voices.find(function(x){return (x.lang||"").toLowerCase()==="ar-eg";}) ||
-              voices.find(function(x){return (x.lang||"").toLowerCase().indexOf("ar")===0;});
-      if (v) u.voice = v;
-      window.speechSynthesis.speak(u);
-    } catch(e) {}
-  }
-  function playIntroTone() {
-    try {
-      var Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      audioContext = audioContext || new Ctx();
-      if (audioContext.state === "suspended") audioContext.resume();
-      var now = audioContext.currentTime;
-      [220,330,440,660].forEach(function(freq,i){
-        var osc=audioContext.createOscillator(), gain=audioContext.createGain();
-        osc.type="sine"; osc.frequency.setValueAtTime(freq,now+i*.12);
-        gain.gain.setValueAtTime(.0001,now+i*.12);
-        gain.gain.exponentialRampToValueAtTime(.035,now+i*.12+.08);
-        gain.gain.exponentialRampToValueAtTime(.0001,now+i*.12+1.15);
-        osc.connect(gain); gain.connect(audioContext.destination);
-        osc.start(now+i*.12); osc.stop(now+i*.12+1.2);
-      });
-    } catch(e) {}
-  }
-  function startAudio() {
-    if (audioStarted) { try {window.speechSynthesis.cancel();}catch(e){} }
-    audioStarted = true;
-    var btn=document.getElementById("sokaraIntroAudio");
-    if(btn) btn.textContent="♪ الترحيب شغّال";
-    playIntroTone(); speakWelcome();
-  }
-  function closeWelcome() {
-    if (closed) return; closed = true;
-    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch(e){}
-    intro.classList.add("is-leaving");
-    window.setTimeout(function(){if(intro&&intro.parentNode)intro.parentNode.removeChild(intro);},850);
-  }
-  intro.style.display="grid";
-  var audio=document.getElementById("sokaraIntroAudio");
-  var skip=document.getElementById("sokaraIntroSkip");
-  var enter=document.getElementById("sokaraIntroEnter");
-  if(audio) audio.addEventListener("click",startAudio);
-  if(skip) skip.addEventListener("click",closeWelcome);
-  if(enter) enter.addEventListener("click",function(){if(!audioStarted)startAudio();window.setTimeout(closeWelcome,900);});
+ var intro=document.getElementById("sokaraIntro"); if(!intro)return;
+ var closed=false,spoken=false;
+ function sayWelcome(){
+  if(spoken||!("speechSynthesis" in window))return;
+  spoken=true;
+  try{
+   var u=new SpeechSynthesisUtterance("أهلاً بيك. أنا سُكّرة، مساعدك الذكي الشخصي. جاهزة أتعلم معاك، أساعدك في البرمجة، ونحوّل أفكارك لمشاريع حقيقية. يلا نبدأ رحلتنا سوا!");
+   u.lang="ar-EG";u.rate=.9;u.pitch=1.08;u.volume=1;
+   var voices=window.speechSynthesis.getVoices();
+   var voice=voices.find(function(v){return (v.lang||"").toLowerCase()==="ar-eg";})||voices.find(function(v){return (v.lang||"").toLowerCase().indexOf("ar")===0;});
+   if(voice)u.voice=voice;
+   window.speechSynthesis.speak(u);
+   var status=document.getElementById("sokaraIntroAudioStatus");
+   if(status)status.textContent="سُكّرة بترحب بيك بالصوت";
+  }catch(e){}
+ }
+ function closeIntro(){
+  if(closed)return;closed=true;
+  try{if("speechSynthesis"in window)window.speechSynthesis.cancel();}catch(e){}
+  intro.classList.add("is-leaving");
+  window.setTimeout(function(){if(intro.parentNode)intro.parentNode.removeChild(intro);},950);
+ }
+ intro.style.display="grid";
+ /* Attempt voice immediately. Browsers may block audible autoplay until a user gesture. */
+ if("speechSynthesis"in window){
+  window.speechSynthesis.onvoiceschanged=function(){if(!spoken)sayWelcome();};
+  sayWelcome();
+ }
+ var skip=document.getElementById("sokaraIntroSkip"),enter=document.getElementById("sokaraIntroEnter");
+ if(skip)skip.addEventListener("click",closeIntro);
+ if(enter)enter.addEventListener("click",closeIntro);
+ window.setTimeout(closeIntro,14000);
 })();
 </script>
 
