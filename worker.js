@@ -1404,6 +1404,85 @@ export default {
       }
     }
 
+    // حالة الاستقلالية: توضح ما يمكن للنظام تنفيذه فعلياً حالياً.
+    if (method === "GET" && path === "/api/autonomy/status") {
+      return json({
+        success: true,
+        mode: "supervised-autonomy",
+        capabilities: {
+          automaticPlanning: true,
+          sequentialTaskExecution: true,
+          selfReview: true,
+          boundedRetry: true,
+          persistentMemory: true,
+          directFileEditing: false,
+          shellExecution: false,
+          externalAccountActions: false,
+          deployment: false
+        },
+        policy: {
+          maxStepsPerGoal: 20,
+          maxReviewAttemptsPerStep: 3,
+          sensitiveActionsRequireApproval: true,
+          externalSideEffectsDisabled: true
+        },
+        message: "سُكّرة تستطيع حالياً التخطيط وتنفيذ خطوات معرفية ومراجعتها. تنفيذ الأدوات وتعديل الملفات يحتاج طبقة أدوات معزولة لم تُفعّل بعد."
+      });
+    }
+
+    // هدف مستقل: تخطيط المهمة وتنفيذ خطواتها ومراجعتها في دورة واحدة.
+    if (method === "POST" && path === "/api/autonomy/goal") {
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: "Invalid JSON" }, 400);
+      }
+
+      const goal = String(body.goal || "").trim();
+      if (!goal || goal.length > 10000) {
+        return json({ error: "الهدف مطلوب وبحد أقصى 10000 حرف." }, 400);
+      }
+
+      let taskId = null;
+      try {
+        await ensureDefaultAgents(env);
+        taskId = await createTask(env, {
+          title: goal.slice(0, 300),
+          description: String(body.context || "").slice(0, 9000),
+          priority: body.priority || "normal"
+        });
+
+        const planned = await planTask(env, taskId);
+        if (!planned?.steps?.length) {
+          throw new Error("لم تنجح سُكّرة في إنشاء خطة قابلة للتنفيذ.");
+        }
+
+        const result = await executeTask(env, taskId, body.agentId || "agent_assistant");
+        await logActivity(env, "autonomous_goal_finished", "task", taskId, {
+          status: result.status,
+          stepCount: planned.steps.length
+        }, result.status === "completed" ? "success" : "needs_review");
+
+        return json({
+          success: true,
+          mode: "supervised-autonomy",
+          result,
+          task: await getTaskDetails(env, taskId)
+        }, 200);
+      } catch (error) {
+        if (taskId) {
+          await logActivity(env, "autonomous_goal_failed", "task", taskId, { error: error.message }, "failed");
+        }
+        return json({
+          success: false,
+          taskId,
+          error: error.message,
+          task: taskId ? await getTaskDetails(env, taskId) : null
+        }, 500);
+      }
+    }
+
     // المهام: قائمة
     if (method === "GET" && path === "/api/tasks") {
       try {
