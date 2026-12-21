@@ -1,6 +1,16 @@
 
-const MODEL = "@cf/google/gemma-4-26b-a4b-it";
-const BRAIN_VERSION = "Sokara Brain V6";
+const DEFAULT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
+const BRAIN_VERSION = "Sokara Open Agent V1";
+
+// النماذج المتاحة للاختيار عبر متغيرات Worker فقط؛ لا تُخزّن مفاتيح مزودين هنا.
+const OPEN_MODEL_CATALOG = [
+  { id: "@cf/google/gemma-4-26b-a4b-it", label: "Gemma 4 26B", family: "open-weight", focus: "عام ومتعدد اللغات" },
+  { id: "@cf/deepseek-ai/deepseek-v4.1-flash-1017", label: "DeepSeek V4.1 Flash", family: "open-weight", focus: "الاستدلال واستخدام الأدوات" },
+];
+
+function getConfiguredModel(env) {
+  return String(env.SOKARA_MODEL || DEFAULT_MODEL).trim();
+}
 
 const SYSTEM_PROMPT = `
 أنتِ سُكّرة، مساعدة ذكاء اصطناعي شخصية تتحدث العربية المصرية.
@@ -292,26 +302,33 @@ async function getPreviousConversationContext(env, conversationId) {
 async function callAI(env, messages, options = {}) {
   if (!env.AI) throw new Error("Workers AI binding AI is missing");
 
-  const result = await env.AI.run(MODEL, {
-    messages,
-    max_tokens: options.maxTokens || 1200,
-    temperature: options.temperature ?? 0.7,
-    chat_template_kwargs: { enable_thinking: false }
-  });
+  const primaryModel = getConfiguredModel(env);
+  const fallbackModel = String(env.SOKARA_FALLBACK_MODEL || DEFAULT_MODEL).trim();
+  const models = [...new Set([primaryModel, fallbackModel].filter(Boolean))];
+  let lastError;
 
-  let answer = "";
+  for (const model of models) {
+    try {
+      const result = await env.AI.run(model, {
+        messages,
+        max_tokens: options.maxTokens || 1200,
+        temperature: options.temperature ?? 0.7,
+        chat_template_kwargs: { enable_thinking: false }
+      });
 
-  if (result?.choices?.length) {
-    answer = normalizeText(result.choices[0]?.message?.content);
+      let answer = "";
+      if (result?.choices?.length) answer = normalizeText(result.choices[0]?.message?.content);
+      if (!answer) answer = normalizeText(result?.response);
+      if (!answer) answer = normalizeText(result?.output_text);
+      if (!answer.trim()) throw new Error("AI returned no text: " + JSON.stringify(result).slice(0, 1200));
+      return answer.trim();
+    } catch (error) {
+      lastError = error;
+      console.error("Sokara model failed:", model, error.message);
+    }
   }
-  if (!answer) answer = normalizeText(result?.response);
-  if (!answer) answer = normalizeText(result?.output_text);
 
-  if (!answer.trim()) {
-    throw new Error("AI returned no text: " + JSON.stringify(result).slice(0, 1200));
-  }
-
-  return answer.trim();
+  throw new Error("All configured AI models failed: " + (lastError?.message || "unknown error"));
 }
 
 async function getAIReply(env, message, history, memories, previousContext, advancedMode = false) {
@@ -1267,6 +1284,18 @@ export default {
       }
     }
 
+    // كتالوج النماذج المفتوحة وحالة النموذج الحالي
+    if (method === "GET" && path === "/api/models") {
+      const currentModel = getConfiguredModel(env);
+      return json({
+        success: true,
+        provider: "Cloudflare Workers AI",
+        currentModel,
+        fallbackModel: String(env.SOKARA_FALLBACK_MODEL || DEFAULT_MODEL).trim(),
+        models: OPEN_MODEL_CATALOG
+      });
+    }
+
     // لوحة ملخص العقل
     if (method === "GET" && path === "/api/brain") {
       try {
@@ -1284,6 +1313,9 @@ export default {
         return json({
           success: true,
           brainType: BRAIN_VERSION,
+          model: getConfiguredModel(env),
+          fallbackModel: String(env.SOKARA_FALLBACK_MODEL || DEFAULT_MODEL).trim(),
+          modelProvider: "Cloudflare Workers AI",
           taskSummary: tasks.results || [],
           enabledAgents: agents?.count || 0,
           knowledgeCount: knowledge?.count || 0,

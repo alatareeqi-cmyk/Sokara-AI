@@ -111,3 +111,11 @@ Sokara AI V2 – Personal AI Assistant.
 - `POST /api/cyber/analyze-code` — تحليل الكود بحثاً عن مخاطر أمنية دون تشغيله.
 
 كلا المسارين يتطلبان `Authorization: Bearer <CYBER_SCAN_TOKEN>`.
+
+## Open Brain model routing
+
+- `GET /api/models` returns the configured Workers AI model, fallback model, and the supported model catalog.
+- Set `SOKARA_MODEL` to choose the primary model.
+- Set `SOKARA_FALLBACK_MODEL` to choose the fallback model.
+- If these variables are not set, the existing Gemma model remains the default.
+- See `SOKARA-OPEN-AGENT-ROADMAP.md` for the staged agent implementation plan.
