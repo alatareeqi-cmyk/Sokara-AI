@@ -136,7 +136,6 @@ const SOKARA_PERMISSION_DEFAULTS = [
   ["code.auto_fix", "إصلاح الأخطاء تلقائياً", 1, 0],
   ["web.search", "البحث في الإنترنت", 1, 0],
   ["web.docs", "قراءة الوثائق", 1, 0],
-  ["security.authorized_scan", "فحص المواقع المملوكة أو المصرح بها", 1, 0],
   ["cloudflare.manage", "إدارة حساب Cloudflare المصرح به", 1, 1],
   ["github.manage", "إدارة مستودعات GitHub المصرح بها", 1, 1],
   ["deploy", "نشر المشاريع", 1, 1],
@@ -147,8 +146,7 @@ const SOKARA_PERMISSION_DEFAULTS = [
 const SOKARA_TOOL_AVAILABILITY = {
   "files.read": false, "files.write": false, "files.delete": false,
   "files.backup": false, "files.restore": false, "exec.tests": false,
-  "exec.sandbox": false, "packages.install": false, "code.auto_fix": false,
-  "web.search": false, "web.docs": false, "security.authorized_scan": true,
+  "exec.sandbox": false, "packages.install": false, "code.auto_fix": false,,
   "cloudflare.manage": false, "github.manage": false, "deploy": false,
   "schedules.manage": true, "agent.autonomy.execute": true
 };
