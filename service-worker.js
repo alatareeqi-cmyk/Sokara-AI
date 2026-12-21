@@ -1,4 +1,4 @@
-const CACHE_NAME = "sokara-pwa-v3";
+const CACHE_NAME = "sokara-pwa-v4";
 const APP_SHELL = ["/", "/manifest.json", "/sokara-icon-192.png", "/sokara-icon-512.png", "/sokara-icon-maskable-512.png", "/sokara-avatar.png"];
 
 self.addEventListener("install", event => {
