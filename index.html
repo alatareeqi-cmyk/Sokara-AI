@@ -215,6 +215,40 @@ input[type=range]{width:100%;accent-color:#a8df57}
 @media(max-width:390px){#sokaraIntro .cinema-panel{width:76px;font-size:10px;padding:8px 5px}#sokaraIntro .cinema-panel.left{left:0}#sokaraIntro .cinema-panel.right{right:0}#sokaraIntro .cinema-hero{width:min(56vw,250px)}}
 @media(prefers-reduced-motion:reduce){#sokaraIntro *{animation:none!important;transition:none!important;opacity:1!important}}
 </style>
+
+<style id="sokara-chatgpt-refresh">
+:root{--s-green:#19df72;--s-green2:#83ff9c;--s-panel:rgba(7,17,17,.78);--s-line:rgba(125,255,177,.22)}
+html,body{height:100%;min-height:100%;overscroll-behavior:none}
+body{min-height:100dvh;background:#020907;color:#f5fff8;overflow:hidden}
+body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,8,8,.45),rgba(0,10,8,.78) 55%,#020907 100%),radial-gradient(ellipse at 50% 40%,rgba(0,255,115,.10),transparent 65%)}
+header{position:fixed;inset:0 0 auto;height:68px;padding:8px 14px;z-index:20;background:rgba(2,10,10,.68);border-bottom:1px solid var(--s-line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.brand{font-size:18px;display:flex;align-items:center;gap:9px}.brand:before{content:"S";display:grid;place-items:center;width:39px;height:39px;border-radius:50%;font:900 25px Arial;color:#07140c;background:linear-gradient(145deg,#c7ff9b,#12df69);box-shadow:0 0 18px #23ff8177}.brand small{font-size:10px;margin:2px 0 0;color:#a9cbb9}.status{font-size:10px;color:#83ffb0}.icon-btn{width:42px;height:42px;border-radius:50%;background:rgba(12,29,27,.86);border:1px solid var(--s-line);font-size:18px}
+main{position:relative;z-index:2;width:100%;max-width:900px;height:100dvh;min-height:0;margin:0 auto;padding:78px 14px 160px;display:flex;flex-direction:column;gap:8px;text-align:initial;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#1c7048 transparent}
+.avatar-wrap{position:fixed;z-index:0;inset:65px 0 0;width:100%;height:calc(100dvh - 65px);max-height:none;margin:0;border:0;border-radius:0;box-shadow:none;opacity:.24;pointer-events:none;overflow:hidden;background:#04120d}
+.avatar-wrap:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,8,8,.2),rgba(0,8,8,.45) 42%,#020907 94%),linear-gradient(90deg,#020907aa,transparent 50%,#020907aa)}
+.avatar-wrap img{width:100%;height:100%;object-fit:cover;object-position:center 28%;filter:saturate(.9) brightness(.78);animation:idle 7s ease-in-out infinite}
+.avatar-wrap.talking,.avatar-wrap.listening{box-shadow:none;animation:none}.avatar-wrap.talking img,.avatar-wrap.listening img{filter:saturate(1.08) brightness(.9)}
+main>h1,main>.intro{position:relative;z-index:2;text-align:center}main>h1{font-size:19px;margin:4px 0 0}main>.intro{font-size:12px;margin:0 0 2px;color:#c4d8cd}
+.wave{height:15px;margin:0 auto;position:relative;z-index:2}.wave i{background:var(--s-green2)}
+.speech{position:relative;z-index:2;flex:1;min-height:210px;display:flex;flex-direction:column;justify-content:flex-end;background:transparent;border:0;border-radius:0;padding:8px 0 12px;margin:0;box-shadow:none;overflow:visible}
+#chatLog{display:flex;flex-direction:column;gap:15px;flex:1;max-height:none;min-height:0;overflow-y:auto;padding:12px 2px 20px;scroll-behavior:smooth;overscroll-behavior:contain}
+.chat-line{max-width:min(88%,720px);padding:13px 16px;border-radius:20px;font-size:15px;line-height:1.85;box-shadow:0 8px 25px #0004;backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px)}
+.chat-line.user{align-self:flex-start;background:linear-gradient(135deg,rgba(8,80,48,.9),rgba(8,48,35,.88));border:1px solid rgba(45,255,145,.42);border-bottom-right-radius:7px}
+.chat-line.assistant{align-self:stretch;max-width:100%;background:rgba(11,20,22,.72);border:1px solid rgba(183,255,215,.12);border-bottom-left-radius:7px}
+#message{align-self:center;max-width:90%;padding:15px 20px;border:1px solid var(--s-line);border-radius:22px;background:rgba(4,24,17,.72);font-size:17px;text-align:center;backdrop-filter:blur(14px);box-shadow:0 10px 35px #0005}
+#hint{align-self:center;color:#b1c9ba;font-size:11px;margin-top:10px}
+.controls{position:relative;z-index:3;justify-content:center;gap:7px;margin:0 0 7px}.controls button{padding:9px 12px;font-size:12px;border-radius:22px;background:rgba(8,24,20,.82);border-color:var(--s-line);color:#eafff1}
+.execution-mode{position:fixed;z-index:12;bottom:124px;right:14px;left:14px;max-width:900px;margin:0 auto;padding:5px 10px;background:rgba(3,14,12,.55);border:0;border-radius:14px;backdrop-filter:blur(12px)}.execution-mode small{display:none}.execution-mode label{font-size:11px}
+#chatForm{position:fixed;z-index:30;bottom:calc(13px + env(safe-area-inset-bottom));left:12px;right:12px;max-width:876px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:7px 8px 7px 12px;border:1px solid rgba(114,255,174,.4);border-radius:28px;background:rgba(10,22,22,.92);box-shadow:0 12px 45px #0009,0 0 24px #00d96b18;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+#chatForm input{flex:1;width:100%;border:0!important;background:transparent!important;padding:12px 8px!important;font-size:15px!important;outline:none;box-shadow:none}#chatForm input::placeholder{color:#a8bdb2}#chatForm button{width:47px;height:47px;flex:0 0 47px;padding:0;border:0;border-radius:50%;background:linear-gradient(145deg,#a6ff83,#04cf69);color:#042213;font-size:0;box-shadow:0 0 20px #19e97955}#chatForm button:after{content:"➤";font-size:23px;display:block;transform:rotate(180deg)}
+.code-hint,#systemNote{display:none}.task-panel{position:relative;z-index:4;background:rgba(7,20,16,.95);backdrop-filter:blur(16px);margin-bottom:20px}
+.drawer-backdrop{z-index:50;background:#000b;backdrop-filter:blur(5px)}.drawer{background:linear-gradient(160deg,#0b2119,#07110e);border-left:1px solid #2b8053;padding-top:calc(18px + env(safe-area-inset-top))}.drawer-item{background:#10271d}
+#sokaraPermissionsButton{bottom:calc(82px + env(safe-area-inset-bottom))!important;right:14px!important;padding:8px 11px!important;font-size:11px!important;background:rgba(8,27,20,.88)!important;backdrop-filter:blur(10px)}
+@media(min-width:700px){main{padding-left:28px;padding-right:28px}#chatForm{bottom:20px}.execution-mode{bottom:132px}.avatar-wrap{inset:68px 0 0;width:100%;height:calc(100dvh - 68px)}.chat-line{font-size:15px}}
+@media(max-width:430px){header{height:62px}.brand{font-size:16px}main{padding:70px 12px 165px}.avatar-wrap{inset:62px 0 0;height:calc(100dvh - 62px)}.speech{min-height:180px}.chat-line{max-width:92%;font-size:14px;padding:11px 13px}#message{font-size:15px}.controls button{padding:8px 10px;font-size:11px}.execution-mode{bottom:124px}}
+@media(prefers-reduced-motion:reduce){.avatar-wrap img{animation:none!important}}
+</style>
+
 </head>
 <body>
 
@@ -386,6 +420,16 @@ input[type=range]{width:100%;accent-color:#a8df57}
   <input id="question" placeholder="اكتبلي عايز إيه..." autocomplete="off">
   <button class="primary" id="sendButton">إرسال</button>
  </form>
+ <nav class="sokara-quick-tools" aria-label="أدوات سُكّرة">
+  <a href="/media.html">🎨 الصور والفيديو</a>
+  <button type="button" id="quickTasksButton">📋 المهام</button>
+  <button type="button" id="quickCyberButton">🛡️ الأمن</button>
+ </nav>
+ <style>
+ .sokara-quick-tools{position:fixed;z-index:11;bottom:calc(76px + env(safe-area-inset-bottom));left:14px;right:14px;display:flex;justify-content:center;gap:7px;pointer-events:none}
+ .sokara-quick-tools>*{pointer-events:auto;text-decoration:none;font:11px Tahoma,Arial;color:#dfffea;background:rgba(8,25,20,.78);border:1px solid rgba(125,255,177,.2);border-radius:18px;padding:7px 12px;backdrop-filter:blur(12px)}
+ @media(max-width:430px){.sokara-quick-tools{bottom:calc(74px + env(safe-area-inset-bottom))}.sokara-quick-tools>*{font-size:10px;padding:7px 9px}}
+ </style>
  <div class="code-hint">💻 الأكواد هتظهر في مربعات منفصلة مع أزرار النسخ وتحميل الملف.</div>
 
  <div class="note" id="systemNote">
@@ -527,6 +571,8 @@ const message = document.getElementById("message");
 const hint = document.getElementById("hint");
 const questionInput = document.getElementById("question");
 const chatForm = document.getElementById("chatForm");
+ document.getElementById("quickTasksButton")?.addEventListener("click",()=>document.getElementById("openTasksButton")?.click());
+ document.getElementById("quickCyberButton")?.addEventListener("click",()=>document.getElementById("openCyberButton")?.click());
 const micButton = document.getElementById("micButton");
 const stopButton = document.getElementById("stopButton");
 const speakButton = document.getElementById("speakButton");
