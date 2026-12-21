@@ -469,8 +469,31 @@ async function callAI(env, messages, options = {}) {
   throw new Error("All configured AI models failed: " + (lastError?.message || "unknown error"));
 }
 
+
+async function getRelevantProgrammingReferences(env, message, limit = 5) {
+  try {
+    const result = await env.DB.prepare(`
+      SELECT title, content, source, confidence FROM knowledge
+      WHERE category IN ('programming_reference', 'programming_studied')
+      ORDER BY CASE WHEN category = 'programming_reference' THEN 0 ELSE 1 END, updated_at DESC
+      LIMIT 120
+    `).all();
+    const terms = normalizeArabic(message).split(' ').filter(x => x.length >= 2 && !STOP_WORDS.has(x));
+    const rows = (result.results || []).map(row => {
+      const haystack = normalizeArabic([row.title, row.content, row.source].join(' '));
+      const score = terms.reduce((sum, term) => sum + (haystack.includes(term) ? (term.length > 5 ? 3 : 1) : 0), 0);
+      return { ...row, score };
+    }).filter(row => row.score > 0).sort((a,b) => b.score - a.score || Number(b.confidence || 0) - Number(a.confidence || 0));
+    return rows.slice(0, limit).map(row => ({ title: row.title, source: row.source, content: String(row.content || '').slice(0, 2600) }));
+  } catch (error) {
+    console.warn('Programming reference retrieval unavailable:', error.message);
+    return [];
+  }
+}
+
 async function getAIReply(env, message, history, memories, previousContext, advancedMode = false) {
   const relevantMemories = getRelevantMemories(memories, message, 12);
+  const programmingReferences = await getRelevantProgrammingReferences(env, message, 5);
 
   const memoryText = relevantMemories.length
     ? relevantMemories.map(item => "- " + item.memory_value).join("\n")
@@ -479,6 +502,7 @@ async function getAIReply(env, message, history, memories, previousContext, adva
   const systemContent =
     SYSTEM_PROMPT +
     "\n\nالذكريات المرتبطة بالسؤال الحالي:\n" + memoryText +
+    "\n\nمراجع البرمجة المسترجعة من مكتبة سُكّرة (إن وجدت):\n" + (programmingReferences.length ? programmingReferences.map((item, i) => `[${i+1}] ${item.title}\nالمصدر: ${item.source || "غير محدد"}\n${item.content}`).join("\n\n") : "لا توجد مقتطفات مرجعية مطابقة في قاعدة المعرفة حالياً.") +
     "\n\nمقتطفات من المحادثات السابقة:\n" + previousContext +
     "\n\nتعليمات استخدام السياق:\n" +
     "- استخدمي الذكريات عندما تكون مرتبطة بالسؤال.\n" +
