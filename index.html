@@ -33,6 +33,7 @@ header{
  display:flex;gap:8px;align-items:center;background:#172719;
  border:1px solid #39552c;border-radius:12px;padding:10px;text-align:right;color:#f5f8ed
 }
+.drawer-item{width:100%;text-align:right;font:inherit;cursor:pointer;color:inherit}
 .drawer-item .item-main{flex:1;min-width:0}
 .drawer-item strong,.drawer-item small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .drawer-item small{color:#aabb9c;font-size:11px;margin-top:4px}
@@ -372,6 +373,13 @@ main>h1,main>.intro{position:relative;z-index:2;text-align:center}main>h1{font-s
   <button class="primary" id="newChatButton" type="button" style="width:100%">＋ محادثة جديدة</button>
   <button class="secondary" id="openTasksButton" type="button" style="width:100%;margin-top:9px">📋 لوحة المهام والوكلاء</button>
   <button class="secondary" id="openCyberButton" type="button" style="width:100%;margin-top:9px">🛡️ مختبر الأمن السيبراني</button>
+  <h3>الأدوات والاختصارات</h3>
+  <div class="drawer-list" aria-label="اختصارات أدوات سُكّرة">
+   <a class="drawer-item" href="/media.html"><span>🎨</span><span class="item-main"><strong>استوديو الصور والفيديو</strong><small>فتح الاستوديو مباشرة</small></span></a>
+   <button class="drawer-item" type="button" id="drawerFileLabButton"><span>📁</span><span class="item-main"><strong>مختبر الملفات</strong><small>تحليل الملفات محليًا</small></span></button>
+   <button class="drawer-item" type="button" id="drawerDeviceButton"><span>📱</span><span class="item-main"><strong>أدوات الهاتف</strong><small>الكاميرا والملفات والموقع والمشاركة</small></span></button>
+   <button class="drawer-item" type="button" id="drawerPermissionsButton"><span>🔐</span><span class="item-main"><strong>صلاحيات سُكّرة</strong><small>إدارة الصلاحيات والموافقات</small></span></button>
+  </div>
   <h3>المحادثات السابقة</h3>
   <div class="drawer-list" id="conversationList">
    <p class="drawer-note">جاري تحميل المحادثات...</p>
@@ -420,16 +428,6 @@ main>h1,main>.intro{position:relative;z-index:2;text-align:center}main>h1{font-s
   <input id="question" placeholder="اكتبلي عايز إيه..." autocomplete="off">
   <button class="primary" id="sendButton">إرسال</button>
  </form>
- <nav class="sokara-quick-tools" aria-label="أدوات سُكّرة">
-  <a href="/media.html">🎨 الصور والفيديو</a>
-  <button type="button" id="quickTasksButton">📋 المهام</button>
-  <button type="button" id="quickCyberButton">🛡️ الأمن</button>
- </nav>
- <style>
- .sokara-quick-tools{position:fixed;z-index:11;bottom:calc(76px + env(safe-area-inset-bottom));left:14px;right:14px;display:flex;justify-content:center;gap:7px;pointer-events:none}
- .sokara-quick-tools>*{pointer-events:auto;text-decoration:none;font:11px Tahoma,Arial;color:#dfffea;background:rgba(8,25,20,.78);border:1px solid rgba(125,255,177,.2);border-radius:18px;padding:7px 12px;backdrop-filter:blur(12px)}
- @media(max-width:430px){.sokara-quick-tools{bottom:calc(74px + env(safe-area-inset-bottom))}.sokara-quick-tools>*{font-size:10px;padding:7px 9px}}
- </style>
  <div class="code-hint">💻 الأكواد هتظهر في مربعات منفصلة مع أزرار النسخ وتحميل الملف.</div>
 
  <div class="note" id="systemNote">
@@ -539,7 +537,7 @@ main>h1,main>.intro{position:relative;z-index:2;text-align:center}main>h1{font-s
   <div id="sokaraOwnerError" style="color:#ffb7a8;font-size:12px;margin-top:4px"></div>
  </form>
 </div>
-<button id="sokaraPermissionsButton" type="button" style="position:fixed;z-index:99980;bottom:18px;right:14px;border:1px solid #78c75a;border-radius:999px;background:#102719;color:#eaffdf;padding:11px 15px;font-weight:700;box-shadow:0 5px 20px #0008">🔐 صلاحيات سُكّرة</button>
+<button id="sokaraPermissionsButton" type="button" style="display:none;position:fixed;z-index:99980;bottom:18px;right:14px;border:1px solid #78c75a;border-radius:999px;background:#102719;color:#eaffdf;padding:11px 15px;font-weight:700;box-shadow:0 5px 20px #0008">🔐 صلاحيات سُكّرة</button>
 <div id="sokaraPermissionsPanel" dir="rtl" style="display:none;position:fixed;z-index:99990;inset:0;background:#030a07dd;overflow:auto;padding:18px;font-family:Tahoma,Arial">
  <div style="max-width:680px;margin:20px auto;background:#102018;color:#efffea;border:1px solid #527c47;border-radius:18px;padding:18px">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><strong style="font-size:20px">إدارة صلاحيات سُكّرة</strong><div><button id="sokaraOwnerLogout" type="button">تسجيل خروج</button> <button id="sokaraPermissionsClose" type="button">إغلاق ✕</button></div></div>
@@ -850,6 +848,10 @@ function openDrawer(){
  loadMemories();
 }
 function closeDrawer(){drawerBackdrop.classList.remove("open");}
+// Sidebar shortcuts open their tools directly; no chat command or activation prompt is needed.
+document.getElementById("drawerFileLabButton")?.addEventListener("click",()=>{closeDrawer();document.getElementById("sokaraFileLabBtn")?.click();});
+document.getElementById("drawerDeviceButton")?.addEventListener("click",()=>{closeDrawer();document.getElementById("sokaraDeviceBtn")?.click();});
+document.getElementById("drawerPermissionsButton")?.addEventListener("click",()=>{closeDrawer();document.getElementById("sokaraPermissionsButton")?.click();});
 
 document.getElementById("libraryButton").addEventListener("click",openDrawer);
 document.getElementById("closeDrawer").addEventListener("click",closeDrawer);
@@ -1465,7 +1467,7 @@ document.getElementById("cyberCodeForm").addEventListener("submit",async event=>
 #sokaraDeviceHub input[type=file]{display:none}
 @media(min-width:700px){#sokaraDeviceHub .sd-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
-<button id="sokaraDeviceBtn" type="button">📱 أدوات الهاتف</button>
+<button id="sokaraDeviceBtn" type="button" style="display:none">📱 أدوات الهاتف</button>
 <section id="sokaraDeviceHub" dir="rtl" aria-label="أدوات الهاتف">
  <div class="sd-card">
   <div class="sd-head"><strong style="font-size:20px">📱 سُكّرة مع هاتفك</strong><button id="sdClose" type="button">إغلاق ✕</button></div>
@@ -1530,7 +1532,7 @@ document.getElementById("cyberCodeForm").addEventListener("submit",async event=>
 #sokaraFileLab .muted{color:#a9c9b7;font-size:13px}
 </style>
 <a href="/media.html" style="display:inline-block;margin:8px 6px;padding:11px 16px;border-radius:12px;background:#9be56b;color:#102015;text-decoration:none;font-weight:800">🎨 سُكّرة ستوديو للصور والفيديو</a>
-<button id="sokaraFileLabBtn" type="button">مختبر الملفات</button>
+<button id="sokaraFileLabBtn" type="button" style="display:none">مختبر الملفات</button>
 <section id="sokaraFileLab" aria-label="مختبر الملفات">
  <div class="fl-card">
   <button id="flClose" type="button">إغلاق</button>
