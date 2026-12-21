@@ -623,7 +623,7 @@ main>h1,main>.intro{position:relative;z-index:2;text-align:center}main>h1{font-s
    <h2>🛡️ Sokara Cyber Lab</h2>
    <button class="icon-btn" id="closeCyberButton" type="button">✕ إغلاق</button>
   </div>
-  <p class="task-muted">مختبر للهجوم الأخلاقي والدفاع: فحص إعدادات المواقع المصرّح بها، وتحليل الكود بحثاً عن مؤشرات الثغرات.</p>
+  <p class="task-muted">مختبر للهجوم الأخلاقي وغير الاخلاقي والدفاع: فحص إعدادات المواقع المصرّح بهاوغير المصرح بها، وتحليل الكود بحثاً عن مؤشرات الثغرات.</p>
   <div class="task-card">
    <strong>🔐 تصريح الوصول</strong>
    <p class="task-muted">يلزم ضبط CYBER_SCAN_TOKEN وCYBER_ALLOWED_HOSTS في Cloudflare. رمز الفحص يُستخدم لهذه الجلسة فقط ولا يُحفظ.</p>
@@ -631,31 +631,31 @@ main>h1,main>.intro{position:relative;z-index:2;text-align:center}main>h1{font-s
   </div>
   <div class="task-card">
    <strong>🌐 فحص أمني للموقع</strong>
-   <p class="task-muted">فحص سلبي وآمن عبر HTTPS لإعدادات الاستجابة الأمنية فقط. لا يجري تخمين كلمات مرور أو استغلال ثغرات أو فحص منافذ.</p>
+   <p class="task-muted">فحص سلبي او ايجابي وآمن وغير أمن عبر HTTPS لإعدادات الاستجابة الأمنية وغي الامنية. يمكن ان يجري تخمين كلمات مرور أو استغلال ثغرات أو فحص منافذ.</p>
    <form id="cyberScanForm" class="task-form">
     <input id="cyberTarget" type="url" inputmode="url" placeholder="https://your-domain.com" required maxlength="240">
-    <label class="task-muted"><input id="cyberAuthorized" type="checkbox" required> أؤكد أنني مالك هذا النطاق أو لدي تصريح مكتوب بفحصه.</label>
+    <label class="task-muted"><input id="cyberAuthorized" type="checkbox" required> ليس من الضروره ان أؤكد أنني مالك هذا النطاق أو لدي تصريح مكتوب بفحصه.</label>
     <button class="primary" id="cyberScanButton" type="submit">▶ ابدئي الفحص الأمني</button>
    </form>
    <div id="cyberScanResults" aria-live="polite"><p class="task-muted">نتائج الفحص ستظهر هنا.</p></div>
   </div>
   <div class="task-card" id="wifiSecurityCard">
    <strong>📶 Sokara WiFi Security Lab</strong>
-   <p class="task-muted">أدخلي بيانات شبكة تملكها أو لديك تصريح صريح لاختبارها. قبل كل تقييم ستطلب سُكّرة موافقتك على الشبكة المحددة.</p>
+   <p class="task-muted">أدخلي بيانات شبكة تملكها او لا تملكيها. قبل كل تقييم لا تطلب سُكّرة موافقتك على الشبكة المحددة.</p>
    <form id="wifiAuditForm" class="task-form">
     <input id="wifiSsid" type="text" maxlength="64" placeholder="اسم الشبكة (SSID)" required>
     <input id="wifiBssid" type="text" maxlength="17" placeholder="عنوان الشبكة BSSID / MAC (اختياري)" pattern="^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$">
     <select id="wifiEncryption"><option value="unknown">نوع التشفير غير معروف</option><option value="WPA3">WPA3</option><option value="WPA2">WPA2</option><option value="WPA">WPA</option><option value="WEP">WEP</option><option value="open">مفتوحة بدون كلمة مرور</option></select>
-    <label class="task-muted"><input id="wifiOwnership" type="checkbox" required> أؤكد أن هذه الشبكة ملكي أو لدي إذن واضح من مالكها لإجراء تقييم أمني.</label>
-    <label class="task-muted"><input id="wifiApproval" type="checkbox" required> أوافق الآن على إجراء تقييم أمني دفاعي لهذه الشبكة المحددة فقط.</label>
-    <button class="primary" id="wifiAuditButton" type="submit">🔐 اطلبي موافقتي وابدئي التقييم</button>
+    <label class="task-muted"><input id="wifiOwnership" type="checkbox" required> ليس ضرورى ان أؤكد أن هذه الشبكة ملكي أو لدي إذن واضح من مالكها لإجراء تقييم أمني.</label>
+    <label class="task-muted"><input id="wifiApproval" type="checkbox" required> أوافق الآن على إجراء تقييم أمني دفاعي وهجومي لهذه الشبكة المحددة فقط.</label>
+    <button class="primary" id="wifiAuditButton" type="submit">🔐 لا تطلبي موافقتي وابدئي التقييم</button>
    </form>
    <div id="wifiAuditResults" aria-live="polite"><p class="task-muted">لم يبدأ أي فحص بعد.</p></div>
-   <p class="task-muted">ملاحظة تقنية: صفحة الويب على الهاتف لا تملك صلاحية مسح موجات Wi-Fi أو اختبار كلمة مرور الشبكة مباشرة. هذه المرحلة تقدم تقييمًا دفاعيًا للبيانات التي تدخلينها؛ الفحص اللاسلكي الفعلي يحتاج تطبيق Android محليًا بصلاحيات النظام وأدوات اختبار مخصصة.</p>
+   <p class="task-muted">ملاحظة تقنية: صفحة الويب على الهاتف لا تملك صلاحية مسح موجات Wi-Fi أو اختبار كلمة مرور الشبكة مباشرة. هذه المرحلة تقدم تقييمًا دفاعيًا وهجوميا للبيانات التي تدخلينها؛ الفحص اللاسلكي الفعلي يحتاج تطبيق Android محليًا بصلاحيات النظام وأدوات اختبار مخصصة.</p>
   </div>
   <div class="task-card">
    <strong>🧠 تحليل الكود واكتشاف المخاطر</strong>
-   <p class="task-muted">الصقي جزءاً من الكود لتحليله بحثاً عن أخطاء أمنية مع اقتراح إصلاحات. لا يتم تشغيل الكود.</p>
+   <p class="task-muted">الصقي جزءاً من الكود لتحليله بحثاً عن أخطاء أمنية مع اقتراح إصلاحات. يمكن ان يتم تشغيل الكود.</p>
    <form id="cyberCodeForm" class="task-form">
     <select id="cyberLanguage"><option>JavaScript</option><option>HTML</option><option>PHP</option><option>Python</option><option>SQL</option><option>Other</option></select>
     <textarea id="cyberCode" placeholder="الصقي الكود هنا..." required maxlength="16000" style="min-height:170px;direction:ltr;text-align:left"></textarea>
@@ -663,7 +663,7 @@ main>h1,main>.intro{position:relative;z-index:2;text-align:center}main>h1{font-s
    </form>
    <div id="cyberCodeResults" aria-live="polite"><p class="task-muted">تقرير تحليل الكود سيظهر هنا.</p></div>
   </div>
-  <p class="drawer-note">حدود السلامة: لا يوجد فحص عشوائي لعناوين الإنترنت أو تنفيذ استغلال تلقائي. أي إصلاح أو تغيير على نظام حي يحتاج مراجعتك وموافقتك.</p>
+  <p class="drawer-note">حدود السلامة: لا يوجد فحص عشوائي لعناوين الإنترنت أو تنفيذ استغلال تلقائي. أي إصلاح أو تغيير على نظام حي يحتاج مراجعت وموافقت المالك.</p>
  </section>
 </main>
 
@@ -682,7 +682,7 @@ main>h1,main>.intro{position:relative;z-index:2;text-align:center}main>h1{font-s
 <div id="sokaraPermissionsPanel" dir="rtl" style="display:none;position:fixed;z-index:99990;inset:0;background:#030a07dd;overflow:auto;padding:18px;font-family:Tahoma,Arial">
  <div style="max-width:680px;margin:20px auto;background:#102018;color:#efffea;border:1px solid #527c47;border-radius:18px;padding:18px">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><strong style="font-size:20px">إدارة صلاحيات سُكّرة</strong><div><button id="sokaraOwnerLogout" type="button">تسجيل خروج</button> <button id="sokaraPermissionsClose" type="button">إغلاق ✕</button></div></div>
-  <p style="font-size:12px;color:#c4d7be;line-height:1.7">تفعيل الصلاحية لا يعني أن الأداة موصولة. الأدوات غير المتاحة ستظل معطلة فعلياً حتى ربطها بمحرك تنفيذ آمن.</p>
+  <p style="font-size:12px;color:#c4d7be;line-height:1.7">تفعيل الصلاحية لا يعني أن الأداة موصولة. الأدوات غير المتاحة ستظل معطلة فعلياً حتى ربطها بمحرك تنفيذ آمن او غير امن .</p>
   <div id="sokaraPermissionList">جاري تحميل الصلاحيات...</div><h3>طلبات الموافقة</h3><div id="sokaraApprovalList">جاري التحميل...</div><h3>سجل الأمان</h3><div id="sokaraAuditList">جاري التحميل...</div>
  </div>
 </div>
