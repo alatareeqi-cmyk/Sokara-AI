@@ -8,7 +8,7 @@ Sokara AI V2
 
 ## Features
 - Arabic Egyptian AI assistant.
-- Workers AI integration.
+- Independent brain adapter placeholder; no external AI provider is connected.
 - Long-term memory using Cloudflare D1.
 - Conversation history.
 - Previous conversation context.
@@ -36,16 +36,15 @@ DB
 Database:
 Sokara-Memory
 
-### Workers AI
-Binding:
-AI
+### Independent brain adapter (pending)
+No external AI binding is configured. The internal adapter is a placeholder until a privately hosted model is connected.
 
 ### Static Assets
 Binding:
 ASSETS
 
-## AI Model
-@cf/google/gemma-4-26b-a4-it
+## AI status
+No AI model/provider is connected in this build. AI-dependent features return a clear temporary unavailable response until the independent brain is integrated.
 
 ## API Endpoints
 
@@ -114,7 +113,7 @@ Sokara AI V2 – Personal AI Assistant.
 
 ## Open Brain model routing
 
-- `GET /api/models` returns the configured Workers AI model, fallback model, and the supported model catalog.
+- `GET /api/models` reports that no inference provider is connected yet.
 - Set `SOKARA_MODEL` to choose the primary model.
 - Set `SOKARA_FALLBACK_MODEL` to choose the fallback model.
 - If these variables are not set, the existing Gemma model remains the default.
@@ -140,3 +139,7 @@ Sokara AI V2 – Personal AI Assistant.
 8. فحص المواقع الدفاعي يتطلب أيضاً `CYBER_SCAN_TOKEN` وقائمة `CYBER_ALLOWED_HOSTS` كما في إعدادات المختبر الحالية.
 
 **تنبيه ترحيل:** بعد رفع Worker، أي عميل API قديم لا يرسل رمز المالك سيحصل على HTTP 401. هذا مقصود لحماية الذاكرة والمهام والبيانات الشخصية.
+
+
+## AI provider removal status
+External Cloudflare Workers AI bindings and model calls were removed from this build. The internal `callAI` adapter is intentionally a placeholder and returns a clear not-connected error until an independently hosted model is integrated. Chat generation, planning, agent reasoning, phone command interpretation, and AI media generation therefore remain unavailable for now. Authentication, D1 memory/data, and non-AI application features are retained.

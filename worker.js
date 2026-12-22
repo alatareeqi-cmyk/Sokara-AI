@@ -1,15 +1,9 @@
 
-const DEFAULT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
-const BRAIN_VERSION = "Sokara Open Agent V1";
+const BRAIN_VERSION = "Sokara Independent Brain — Adapter Pending";
+const BRAIN_STATUS = "not_configured";
 
-// النماذج المتاحة للاختيار عبر متغيرات Worker فقط؛ لا تُخزّن مفاتيح مزودين هنا.
-const OPEN_MODEL_CATALOG = [
-  { id: "@cf/google/gemma-4-26b-a4b-it", label: "Gemma 4 26B", family: "open-weight", focus: "عام ومتعدد اللغات" },
-  { id: "@cf/deepseek-ai/deepseek-v4.1-flash-1017", label: "DeepSeek V4.1 Flash", family: "open-weight", focus: "الاستدلال واستخدام الأدوات" },
-];
-
-function getConfiguredModel(env) {
-  return String(env.SOKARA_MODEL || DEFAULT_MODEL).trim();
+function getConfiguredModel() {
+  return "internal-brain-pending";
 }
 
 const SYSTEM_PROMPT = `
@@ -437,36 +431,10 @@ async function getPreviousConversationContext(env, conversationId) {
 // محرك الذكاء الاصطناعي
 // =====================================
 
+// نقطة اتصال داخلية مؤقتة. لا يوجد مزود استدلال خارجي في هذه النسخة.
+// سيتم توصيل العقل المستقل هنا لاحقاً دون تغيير بقية وحدات التطبيق.
 async function callAI(env, messages, options = {}) {
-  if (!env.AI) throw new Error("Workers AI binding AI is missing");
-
-  const primaryModel = getConfiguredModel(env);
-  const fallbackModel = String(env.SOKARA_FALLBACK_MODEL || DEFAULT_MODEL).trim();
-  const models = [...new Set([primaryModel, fallbackModel].filter(Boolean))];
-  let lastError;
-
-  for (const model of models) {
-    try {
-      const result = await env.AI.run(model, {
-        messages,
-        max_tokens: options.maxTokens || 1200,
-        temperature: options.temperature ?? 0.7,
-        chat_template_kwargs: { enable_thinking: false }
-      });
-
-      let answer = "";
-      if (result?.choices?.length) answer = normalizeText(result.choices[0]?.message?.content);
-      if (!answer) answer = normalizeText(result?.response);
-      if (!answer) answer = normalizeText(result?.output_text);
-      if (!answer.trim()) throw new Error("AI returned no text: " + JSON.stringify(result).slice(0, 1200));
-      return answer.trim();
-    } catch (error) {
-      lastError = error;
-      console.error("Sokara model failed:", model, error.message);
-    }
-  }
-
-  throw new Error("All configured AI models failed: " + (lastError?.message || "unknown error"));
+  throw new Error("عقل سُكّرة المستقل غير موصول بعد. تم فصل مزودات الذكاء الاصطناعي الخارجية.");
 }
 
 
@@ -1496,49 +1464,16 @@ export default {
       return json({ success: true, permission: await getPermission(env, key) });
     }
 
-    // تعديل صورة مرجعية باستخدام FLUX.2 Klein؛ يخضع لحصة Workers AI المجانية.
+    // تحرير الصور متوقف مؤقتاً بعد فصل مزود التوليد الخارجي.
     if (method === "POST" && path === "/api/image/edit") {
-      if (!env.AI) return json({ error: "Workers AI غير مربوط في إعدادات Cloudflare." }, 503);
-      try {
-        const incoming = await request.formData();
-        const file = incoming.get("image");
-        const prompt = String(incoming.get("prompt") || "").trim().slice(0, 1600);
-        if (!(file instanceof File) || !file.type.startsWith("image/")) return json({ error: "اختاري ملف صورة صالحًا." }, 400);
-        if (file.size > 8 * 1024 * 1024) return json({ error: "حجم الصورة الأقصى 8 ميجابايت." }, 413);
-        if (!prompt) return json({ error: "اكتبي وصف التعديل المطلوب." }, 400);
-        const form = new FormData();
-        form.append("prompt", prompt);
-        form.append("input_image_0", file, file.name || "reference-image");
-        form.append("width", "1024");
-        form.append("height", "768");
-        const multipart = new Response(form);
-        const result = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
-          multipart: { body: multipart.body, contentType: multipart.headers.get("content-type") }
-        });
-        if (!result?.image) return json({ error: "نموذج التعديل لم يُرجع صورة. حاولي مرة أخرى." }, 502);
-        return json({ url: "data:image/png;base64," + result.image });
-      } catch (error) {
-        return json({ error: error?.message || "تعذر تعديل الصورة." }, 502);
-      }
+      return json({ error: "تحرير الصور غير متاح حالياً؛ سيتم توصيل محرك سُكّرة المستقل لاحقاً." }, 503);
     }
 
-    // طلب موافقة لا ينفذ الإجراء بنفسه؛ التنفيذ يحتاج أداة موصولة لاحقاً.
+    // لا يوجد توليد صور/فيديو عبر مزود خارجي في هذه النسخة.
     if (method === "POST" && (path === "/api/image" || path === "/api/video")) {
       const prompt = String((await request.json().catch(() => ({}))).prompt || "").trim().slice(0, 2000);
       if (!prompt) return json({ error: "اكتبي الوصف أولاً" }, 400);
-      try {
-        if (path === "/api/image") {
-          if (!env.AI) return json({ error: "Workers AI غير مربوط في إعدادات Cloudflare. راجعي ربط AI في wrangler.jsonc." }, 503);
-          const r = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt });
-          if (!r?.image) return json({ error: "نموذج الصور لم يُرجع صورة. حاولي مرة أخرى لاحقاً." }, 502);
-          return json({ url: "data:image/jpeg;base64," + r.image });
-        }
-        return json({
-          error: "توليد الفيديو بالذكاء الاصطناعي يحتاج خدمة مدفوعة. لتظل سُكّرة مجانية، استخدمي أدوات تعديل الفيديو المحلية في صفحة الاستوديو."
-        }, 501);
-      } catch (error) {
-        return json({ error: error.message }, 502);
-      }
+      return json({ error: "توليد الوسائط متوقف مؤقتاً حتى توصيل محرك سُكّرة المستقل." }, 503);
     }
 
     if (method === "POST" && path === "/api/phone") {
@@ -1766,16 +1701,9 @@ export default {
       }
     }
 
-    // كتالوج النماذج المفتوحة وحالة النموذج الحالي
+    // حالة محرك سُكّرة الداخلي؛ لا يتم الإعلان عن مزود خارجي.
     if (method === "GET" && path === "/api/models") {
-      const currentModel = getConfiguredModel(env);
-      return json({
-        success: true,
-        provider: "Cloudflare Workers AI",
-        currentModel,
-        fallbackModel: String(env.SOKARA_FALLBACK_MODEL || DEFAULT_MODEL).trim(),
-        models: OPEN_MODEL_CATALOG
-      });
+      return json({ success: true, provider: "none", brain: "internal-adapter", status: BRAIN_STATUS, currentModel: null, models: [] });
     }
 
     // لوحة ملخص العقل
@@ -1795,9 +1723,9 @@ export default {
         return json({
           success: true,
           brainType: BRAIN_VERSION,
-          model: getConfiguredModel(env),
-          fallbackModel: String(env.SOKARA_FALLBACK_MODEL || DEFAULT_MODEL).trim(),
-          modelProvider: "Cloudflare Workers AI",
+          model: null,
+          modelProvider: "none",
+          brainStatus: BRAIN_STATUS,
           taskSummary: tasks.results || [],
           enabledAgents: agents?.count || 0,
           knowledgeCount: knowledge?.count || 0,
@@ -2230,7 +2158,7 @@ export default {
   async scheduled(controller, env, ctx) {
     // Daily proactive review is opt-in to avoid unexpected model usage.
     if (String(env.SOKARA_PROACTIVE_ENABLED || "").toLowerCase() !== "true") return;
-    if (!env.DB || !env.AI) return;
+    if (!env.DB || BRAIN_STATUS !== "ready") return;
     ctx.waitUntil((async () => {
       await ensureSecurityTables(env);
       const permission = await getPermission(env, "schedules.manage");

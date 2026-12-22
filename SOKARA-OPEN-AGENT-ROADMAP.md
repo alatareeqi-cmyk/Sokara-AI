@@ -3,20 +3,11 @@
 ## الهدف
 تحويل سُكّرة إلى مساعد شخصي يعتمد على نموذج قابل للتبديل، ووكيل يخطط وينفذ مهاماً حقيقية عبر أدوات محددة، مع الاحتفاظ بواجهة التطبيق وذاكرة D1 الحالية.
 
-## الوضع الحالي بعد المرحلة الأولى
-- إضافة إعداد `SOKARA_MODEL` لاختيار نموذج Workers AI دون تعديل الكود.
-- إضافة `SOKARA_FALLBACK_MODEL` للانتقال إلى نموذج احتياطي عند فشل النموذج الأساسي.
-- إضافة `GET /api/models` لعرض كتالوج النماذج وحالة الاختيار.
-- إظهار النموذج الحالي في `GET /api/brain`.
-- الإبقاء على النموذج الحالي كافتراضي حتى لا يتغير سلوك النسخة المنشورة تلقائياً.
-- لا توجد أي تغييرات على D1 أو جداولها في هذه المرحلة.
-
-## تحسين الاستقلالية — مراجعة ذاتية محدودة (مضافة)
-- بعد كل خطوة تنفيذ، تشغّل سُكّرة مدققة جودة مستقلة.
-- إذا وجدت نقصاً، تعيد الوكيلة المحاولة مع ملاحظات المراجعة، بحد أقصى 3 محاولات.
-- تُسجل درجات وملاحظات المراجعة في سجل النشاط.
-- إذا لم تجتز النتيجة المراجعة بعد المحاولات، تصبح حالة المهمة `needs_review` بدلاً من إعلان النجاح.
-- لا تتطلب هذه الإضافة تغيير جداول D1 أو بياناتها الحالية.
+## الوضع الحالي بعد فصل مزود الذكاء الاصطناعي
+- تمت إزالة ربط Workers AI ومعرفات النماذج الخارجية واستدعاءاتها.
+- نقطة الاتصال الداخلية موجودة كواجهة مؤقتة، ولم يتم توصيل نموذج مستقل بعد.
+- وظائف التفكير والتخطيط التي تعتمد على النموذج متوقفة مؤقتاً.
+- لم يتم تغيير قاعدة D1 أو جداولها.
 
 ### المرحلة 2 — محرك الأدوات والصلاحيات
 - تعريف سجل أدوات واضح: قراءة ملفات، كتابة ملف، تعديل ملف، تشغيل اختبار، بحث وثائق.
@@ -39,13 +30,10 @@
 - تقييم نتائج الوكلاء واكتشاف الإخفاقات وتسجيل التحسينات المقترحة.
 - عدم اعتبار مخرجات النموذج حقائق مؤكدة تلقائياً.
 
-## متغيرات Cloudflare المقترحة
-- `SOKARA_MODEL`: معرف النموذج الأساسي.
-- `SOKARA_FALLBACK_MODEL`: معرف النموذج الاحتياطي.
+## إعدادات النموذج
+لا توجد متغيرات اختيار نموذج أو نموذج احتياطي في هذه النسخة؛ سيتم تحديد واجهة العقل المستقل عند اختياره واستضافته.
 
-لا تضع مفاتيح API أو كلمات مرور داخل الواجهة أو ملفات المشروع. لا تُغيّر قاعدة D1 الحالية.
-
-## حدود المرحلة الأولى
+## حدود المرحلة الحالية
 توجيه النماذج ومراجعة الجودة الذاتية لا يعنيان بعدُ تنفيذ عمليات فعلية على الملفات. ما زالت أدوات الملفات والاختبارات والنشر تحتاج إلى محرك أدوات ومساحة عمل معزولة في المرحلتين 2 و3. لا يتم أي نشر تلقائي.
 
 
@@ -67,3 +55,7 @@
 - Produces a downloadable text report.
 - No uploaded archive is sent to the Worker, no contained code is executed, and no original file is modified.
 - Advanced image understanding, PDF text extraction, safe build/test execution, automatic patching, and repaired ZIP export remain Phase 8 work and are not represented as available yet.
+
+
+## AI provider removal status
+External Cloudflare Workers AI bindings and model calls were removed from this build. The internal `callAI` adapter is intentionally a placeholder and returns a clear not-connected error until an independently hosted model is integrated. Chat generation, planning, agent reasoning, phone command interpretation, and AI media generation therefore remain unavailable for now. Authentication, D1 memory/data, and non-AI application features are retained.

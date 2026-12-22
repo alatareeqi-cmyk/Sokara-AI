@@ -9,15 +9,11 @@
       "/api/*"
     ]
   },
-  "ai": {
-    "binding": "AI"
-  },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "Sokara-Memory",
       "database_id": "c0d25874-8475-496b-83b5-498f9b11914b"
     }
-  ],
-  "triggers": { "crons": ["0 5 * * *"] }
+  ]
 }
