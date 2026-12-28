@@ -35,11 +35,10 @@ jobs:
           assert 'const FINAL_USAGE_POLICY' in w
           print(f"Verified {len(ids)} sections and {sum(len(s['chapters']) for s in lib['sections'])} chapters")
           PY
-      - name: Optional public health check
+      - name: Check public Sokara health endpoint
         env:
-          SOKARA_URL: ${{ vars.SOKARA_URL }}
+          SOKARA_URL: https://sokara-ai.alatareeqi.workers.dev
         run: |
-          if [ -z "$SOKARA_URL" ]; then echo "SOKARA_URL not configured; live check skipped"; exit 0; fi
           python3 - <<'PY'
           import os, urllib.request, urllib.parse, json
           url=os.environ['SOKARA_URL'].rstrip('/')
@@ -48,5 +47,7 @@ jobs:
           with urllib.request.urlopen(req,timeout=20) as r:
               assert r.status==200
               data=json.load(r)
-              print('Health response:',data)
+              assert data.get('ok') is True, f'Unexpected health response: {data}'
+              assert data.get('service') == 'Sokara AI', f'Unexpected service: {data}'
+              print('Sokara public health check passed')
           PY
