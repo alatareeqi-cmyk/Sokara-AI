@@ -1,0 +1,43 @@
+name: Live AI evaluation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Deploy isolated evaluation worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          EVAL_KEY: ${{ secrets.SOKARA_EVAL_KEY }}
+        run: |
+          set -eu
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID" && test -n "$EVAL_KEY"
+          npx --yes wrangler@4 deploy -c wrangler.evaluation.jsonc
+          printf '%s' "$EVAL_KEY" | npx --yes wrangler@4 secret put EVAL_KEY -c wrangler.evaluation.jsonc
+      - name: Collect and grade real AI responses
+        env:
+          EVAL_KEY: ${{ secrets.SOKARA_EVAL_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          base='https://sokara-evaluation.alatareeqi.workers.dev/evaluate'
+          tests={'javascript':lambda s:s.strip().strip('`').strip()=='2',
+                 'python':lambda s:s.strip().strip('`').strip()=='[0, 1, 4]'}
+          passed=0
+          for case, grade in tests.items():
+              req=urllib.request.Request(base,data=json.dumps({'case':case}).encode(),headers={'Authorization':'Bearer '+os.environ['EVAL_KEY'],'Content-Type':'application/json'},method='POST')
+              with urllib.request.urlopen(req,timeout=120) as res:
+                  answer=json.load(res)['answer']
+              ok=grade(answer)
+              print(f'{case}: {answer}\nResult: {"PASS" if ok else "FAIL"}',flush=True)
+              passed+=ok
+          print(f'Score: {passed}/{len(tests)}')
+          assert passed==len(tests)
+          PY
