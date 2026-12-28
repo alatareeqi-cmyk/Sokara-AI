@@ -1364,7 +1364,7 @@ document.getElementById("attachButton").onclick=()=>attachMenu.hidden=!attachMen
 attachMenu.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{attachMenu.hidden=true;document.getElementById(b.dataset.pick).click()});
 function renderAttachments(){preview.replaceChildren();pendingFiles.forEach((file,i)=>{const item=document.createElement("div");const isImage=file.type.startsWith("image/");item.className="attachment "+(isImage?"image-attachment":"file-attachment");if(isImage){const img=document.createElement("img");img.alt="معاينة الصورة";img.src=URL.createObjectURL(file);img.onload=img.onerror=()=>URL.revokeObjectURL(img.src);item.append(img);}else{const name=document.createElement("span");name.textContent=file.name;item.append(name);}const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.setAttribute("aria-label","إزالة "+file.name);remove.onclick=()=>{pendingFiles.splice(i,1);renderAttachments()};item.append(remove);preview.append(item);});}
 for(const id of ["attachFiles","attachCamera"]){const input=document.getElementById(id);input.onchange=()=>{for(const file of input.files){const apk=/\.apk$/i.test(file.name);if(pendingFiles.length>=4||file.size>(apk?20:2)*1024*1024||(!file.type.startsWith("image/")&&!fileTypes.test(file.name))){hint.textContent="الحد 4 مرفقات؛ APK حتى 20 ميجابايت وباقي الملفات حتى 2 ميجابايت.";continue}pendingFiles.push(file);if(apk)hint.textContent="تم اختيار APK. الفحص الأولي محلي فقط؛ لن تُرسل بيانات التطبيق أو محتواه للمحادثة."; }input.value="";renderAttachments()}}
-async function deepApkReport(file,zip,entries){
+async function deepApkReport(file,zip,entries,manifestInfo){
  const notes=[],warnings=[],indicators=new Set(),domains=new Set(),components=[],permissions=[];
  const names=entries.map(e=>e.name);
  const bytes=await file.arrayBuffer(),dv=new DataView(bytes);
@@ -1434,6 +1434,7 @@ async function deepApkReport(file,zip,entries){
  "الحجم: "+file.size+" بايت",
  "SHA-256: "+hash,
  "عدد العناصر: "+entries.length,
+ "بيانات Manifest: "+manifestInfo,
  "ملفات DEX: "+dexes.length+"، تم فحص "+dexRead+"، عدد النصوص المفحوصة: "+stringsRead,
  "موارد res: "+names.filter(n=>n.startsWith("res/")).length,
  "ملفات assets: "+assets.length,
@@ -1513,7 +1514,8 @@ async function readAttachment(file){
    }catch(e){manifestInfo="تعذر فك Manifest محليًا: "+e.message;}
   }
   const basicReport="فحص محلي لملف APK، لم يتم إرسال اسم الملف أو محتواه. الحجم: "+file.size+" بايت. عدد العناصر: "+entries.length+". AndroidManifest: "+(manifest?"موجود":"غير موجود")+". ملفات DEX: "+dex+". موارد res: "+resources+". ملفات assets: "+assets+". مكتبات أصلية: "+libs+". معماريات: "+(abis.join(", ")||"لا توجد")+". مؤشرات محركات: "+(engine.join(", ")||"لم تظهر من أسماء المكتبات")+". ملفات توقيع تقليدية: "+cert+". "+manifestInfo+". لم يتم التحقق من التوقيع الرقمي أو تشغيل التطبيق أو تحليل الكود. غياب ملفات التوقيع التقليدية لا يعني غياب التوقيع الحديث.";
-  const report=await deepApkReport(file,zip,entries);\n  return {name:"apk-local-summary.txt",type:"text/plain",text:basicReport+"\\n"+report,localReport:report};
+  const report=await deepApkReport(file,zip,entries,manifestInfo);
+  return {name:"apk-local-summary.txt",type:"text/plain",text:basicReport+"\n"+report,localReport:report};
  }
  return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>resolve(file.type.startsWith("image/")?{name:file.name,type:file.type,data:reader.result.split(",")[1]}:{name:file.name,type:"text/plain",text:String(reader.result)});if(file.type.startsWith("image/"))reader.readAsDataURL(file);else reader.readAsText(file)});
 }
@@ -1572,7 +1574,8 @@ async function sendMessage(text,retryState=null){
 
   work.step("استلام الإجابة وتجهيز عرضها");
   localStorage.setItem("sokara_conversation_id",data.conversationId);
-  status.remove();addMessageTime(userBubble);\n  for(const a of attachments.filter(a=>a.localReport)){const link=document.createElement("a");link.className="secondary";link.textContent="تنزيل تقرير فحص APK";link.download="sokara-apk-report.txt";const url=URL.createObjectURL(new Blob([a.localReport],{type:"text/plain;charset=utf-8"}));link.href=url;userBubble.append(link);}
+  status.remove();addMessageTime(userBubble);
+  for(const a of attachments.filter(a=>a.localReport)){const link=document.createElement("a");link.className="secondary";link.textContent="تنزيل تقرير فحص APK";link.download="sokara-apk-report.txt";const url=URL.createObjectURL(new Blob([a.localReport],{type:"text/plain;charset=utf-8"}));link.href=url;userBubble.append(link);}
   const progressDetails=work.finish();
   await showProgressiveReply(data.reply,replyPlaceholder);
   thinkingBubble.replaceChildren(progressDetails,...replyPlaceholder.childNodes);
