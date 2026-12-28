@@ -1368,6 +1368,10 @@ export default {
       });
     }
 
+    if (path === "/api/health" && method === "GET") {
+      return json({ ok: true, service: "Sokara AI", version: 1 });
+    }
+
     if (path === "/api/auth/status" && method === "GET") {
       const configured = String(env.SOKARA_OWNER_TOKEN || "").trim().length >= 32;
       return json({ success: true, ownerTokenRequired: true, configured,
