@@ -1429,6 +1429,10 @@ export default {
         await securityAudit(env,"vision_license_activation",path,{},"success");
         return json({success:true});
       } catch (e) {
+        if (/5016[\\s\\S]*thank you for agreeing to this model.s terms[\\s\\S]*you may now use the model/i.test(String(e.message))) {
+          await securityAudit(env,"vision_license_activation",path,{},"success");
+          return json({success:true});
+        }
         await securityAudit(env,"vision_license_activation",path,{},"error");
         return json({error:"تعذر تفعيل نموذج الرؤية",details:String(e.message)},502);
       }
