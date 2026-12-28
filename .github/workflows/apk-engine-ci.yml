@@ -68,7 +68,8 @@ jobs:
           curl -fsS -H "Authorization: Bearer ci-only-token" -F file=@fixture.apk -F edits=@edits.json http://127.0.0.1:8000/build -o edited.apk
           docker cp edited.apk engine:/tmp/edited.apk
           docker exec engine apksigner verify /tmp/edited.apk
-          docker exec engine aapt dump badging /tmp/edited.apk | grep 'Sokara Edited'
+          docker exec engine aapt dump xmltree /tmp/edited.apk AndroidManifest.xml | tee manifest.txt
+          grep -F 'Sokara Edited' manifest.txt
       - name: Show logs
         if: always()
         run: docker logs engine
