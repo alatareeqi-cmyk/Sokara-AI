@@ -1,0 +1,1002 @@
+{
+  "version": 2,
+  "description": "مرجع عربي عملي مفهرس، لا يغني عن التوثيق الرسمي.",
+  "sections": [
+    {
+      "id": "javascript",
+      "name": "JavaScript",
+      "aliases": [
+        "javascript",
+        "js",
+        "ecmascript"
+      ],
+      "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript",
+      "chapters": [
+        {
+          "title": "scope closures",
+          "keywords": "scope closures const يمنع إعادة الربط لا تعديل الكائن؛ closure يحتفظ بالبيئة المعجمية",
+          "content": "const يمنع إعادة الربط لا تعديل الكائن؛ closure يحتفظ بالبيئة المعجمية"
+        },
+        {
+          "title": "this prototypes",
+          "keywords": "this prototypes arrow لا يملك this خاصاً؛ prototype سلسلة البحث عن الخصائص",
+          "content": "arrow لا يملك this خاصاً؛ prototype سلسلة البحث عن الخصائص"
+        },
+        {
+          "title": "arrays objects",
+          "keywords": "arrays objects map وfilter وreduce تعيد قيماً؛ spread نسخة سطحية",
+          "content": "map وfilter وreduce تعيد قيماً؛ spread نسخة سطحية"
+        },
+        {
+          "title": "modules",
+          "keywords": "modules import/export لنطاق الوحدات؛ dynamic import يرجع Promise",
+          "content": "import/export لنطاق الوحدات؛ dynamic import يرجع Promise"
+        },
+        {
+          "title": "promises async await",
+          "keywords": "promises async await await داخل async؛ fetch لا يرفض عند HTTP 404 افحص response.ok",
+          "content": "await داخل async؛ fetch لا يرفض عند HTTP 404 افحص response.ok"
+        },
+        {
+          "title": "event loop",
+          "keywords": "event loop الكود المتزامن ثم microtasks ثم المهام وفق البيئة",
+          "content": "الكود المتزامن ثم microtasks ثم المهام وفق البيئة"
+        },
+        {
+          "title": "DOM events",
+          "keywords": "DOM events استخدم addEventListener وtextContent للبيانات غير الموثوقة",
+          "content": "استخدم addEventListener وtextContent للبيانات غير الموثوقة"
+        },
+        {
+          "title": "streams testing",
+          "keywords": "streams testing راع backpressure واختبر الاستثناءات والحواف",
+          "content": "راع backpressure واختبر الاستثناءات والحواف"
+        }
+      ]
+    },
+    {
+      "id": "python",
+      "name": "Python",
+      "aliases": [
+        "python",
+        "py"
+      ],
+      "source": "https://docs.python.org/3/",
+      "chapters": [
+        {
+          "title": "types mutability",
+          "keywords": "types mutability list وdict قابلة للتغيير وtuple لا تدعم تعيين العناصر",
+          "content": "list وdict قابلة للتغيير وtuple لا تدعم تعيين العناصر"
+        },
+        {
+          "title": "functions scope",
+          "keywords": "functions scope LEGB للنطاق وnonlocal للمتغير المحيط",
+          "content": "LEGB للنطاق وnonlocal للمتغير المحيط"
+        },
+        {
+          "title": "generators",
+          "keywords": "generators yield ينتج قيماً كسولة ولا تفترض إعادة استهلاك iterator",
+          "content": "yield ينتج قيماً كسولة ولا تفترض إعادة استهلاك iterator"
+        },
+        {
+          "title": "exceptions context",
+          "keywords": "exceptions context with للتنظيف وtry/finally للموارد",
+          "content": "with للتنظيف وtry/finally للموارد"
+        },
+        {
+          "title": "classes dataclasses",
+          "keywords": "classes dataclasses default_factory للقيم الافتراضية القابلة للتغيير",
+          "content": "default_factory للقيم الافتراضية القابلة للتغيير"
+        },
+        {
+          "title": "typing protocols",
+          "keywords": "typing protocols type hints ليست تحققاً وقت التشغيل وProtocol للعقود البنيوية",
+          "content": "type hints ليست تحققاً وقت التشغيل وProtocol للعقود البنيوية"
+        },
+        {
+          "title": "asyncio threads",
+          "keywords": "asyncio threads asyncio للتعاون وعمليات CPU الثقيلة قد تحتاج processes",
+          "content": "asyncio للتعاون وعمليات CPU الثقيلة قد تحتاج processes"
+        },
+        {
+          "title": "packages testing",
+          "keywords": "packages testing venv وpip وpyproject.toml وpytest وunittest",
+          "content": "venv وpip وpyproject.toml وpytest وunittest"
+        }
+      ]
+    },
+    {
+      "id": "typescript",
+      "name": "TypeScript",
+      "aliases": [
+        "typescript",
+        "ts"
+      ],
+      "source": "https://www.typescriptlang.org/docs/",
+      "chapters": [
+        {
+          "title": "inference unions",
+          "keywords": "inference unions unknown يتطلب تضييقاً وany يعطل التحقق",
+          "content": "unknown يتطلب تضييقاً وany يعطل التحقق"
+        },
+        {
+          "title": "interfaces aliases",
+          "keywords": "interfaces aliases interface قابلة للدمج وtype alias للتراكيب",
+          "content": "interface قابلة للدمج وtype alias للتراكيب"
+        },
+        {
+          "title": "narrowing",
+          "keywords": "narrowing typeof وinstanceof وdiscriminant لتضييق الأنواع",
+          "content": "typeof وinstanceof وdiscriminant لتضييق الأنواع"
+        },
+        {
+          "title": "generics",
+          "keywords": "generics extends للقيود وutility types مثل Pick وOmit",
+          "content": "extends للقيود وutility types مثل Pick وOmit"
+        },
+        {
+          "title": "modules",
+          "keywords": "modules import type للأنواع وdeclaration files للواجهات",
+          "content": "import type للأنواع وdeclaration files للواجهات"
+        },
+        {
+          "title": "strict runtime",
+          "keywords": "strict runtime strictNullChecks مهم والأنواع تمحى عند التشغيل",
+          "content": "strictNullChecks مهم والأنواع تمحى عند التشغيل"
+        }
+      ]
+    },
+    {
+      "id": "html-css",
+      "name": "HTML CSS",
+      "aliases": [
+        "html-css",
+        "html",
+        "css"
+      ],
+      "source": "https://developer.mozilla.org/en-US/docs/Web/",
+      "chapters": [
+        {
+          "title": "semantic forms",
+          "keywords": "semantic forms استخدم main وnav وbutton وlabel المناسبة",
+          "content": "استخدم main وnav وbutton وlabel المناسبة"
+        },
+        {
+          "title": "accessibility",
+          "keywords": "accessibility اختبر لوحة المفاتيح والتباين وابدأ بالعناصر الأصلية",
+          "content": "اختبر لوحة المفاتيح والتباين وابدأ بالعناصر الأصلية"
+        },
+        {
+          "title": "cascade",
+          "keywords": "cascade الترتيب والخصوصية والطبقات يحددون الأولوية",
+          "content": "الترتيب والخصوصية والطبقات يحددون الأولوية"
+        },
+        {
+          "title": "layout",
+          "keywords": "layout Flex لمحور وGrid لشبكة وborder-box للحساب",
+          "content": "Flex لمحور وGrid لشبكة وborder-box للحساب"
+        },
+        {
+          "title": "responsive",
+          "keywords": "responsive استخدم clamp وminmax وmedia/container queries",
+          "content": "استخدم clamp وminmax وmedia/container queries"
+        },
+        {
+          "title": "animation",
+          "keywords": "animation احترم prefers-reduced-motion وقلل تحريك layout",
+          "content": "احترم prefers-reduced-motion وقلل تحريك layout"
+        }
+      ]
+    },
+    {
+      "id": "java",
+      "name": "Java",
+      "aliases": [
+        "java",
+        "jvm"
+      ],
+      "source": "https://docs.oracle.com/en/java/",
+      "chapters": [
+        {
+          "title": "jvm jdk",
+          "keywords": "jvm jdk JDK للتطوير وJVM للتنفيذ",
+          "content": "JDK للتطوير وJVM للتنفيذ"
+        },
+        {
+          "title": "classes records",
+          "keywords": "classes records records للبيانات وinterfaces للعقود",
+          "content": "records للبيانات وinterfaces للعقود"
+        },
+        {
+          "title": "generics collections",
+          "keywords": "generics collections تجنب raw types وراجع قابلية تعديل المجموعات",
+          "content": "تجنب raw types وراجع قابلية تعديل المجموعات"
+        },
+        {
+          "title": "exceptions",
+          "keywords": "exceptions try-with-resources لإغلاق الموارد",
+          "content": "try-with-resources لإغلاق الموارد"
+        },
+        {
+          "title": "streams",
+          "keywords": "streams تجنب side effects غير الضرورية",
+          "content": "تجنب side effects غير الضرورية"
+        },
+        {
+          "title": "concurrency",
+          "keywords": "concurrency ExecutorService وvirtual threads حسب الإصدار والحمل",
+          "content": "ExecutorService وvirtual threads حسب الإصدار والحمل"
+        }
+      ]
+    },
+    {
+      "id": "cpp",
+      "name": "C++",
+      "aliases": [
+        "cpp",
+        "cplusplus"
+      ],
+      "source": "https://en.cppreference.com/w/",
+      "chapters": [
+        {
+          "title": "lifetime",
+          "keywords": "lifetime لا ترجع مرجعاً لمتغير محلي",
+          "content": "لا ترجع مرجعاً لمتغير محلي"
+        },
+        {
+          "title": "raii",
+          "keywords": "raii unique_ptr للملكية الحصرية وshared_ptr عند الحاجة",
+          "content": "unique_ptr للملكية الحصرية وshared_ptr عند الحاجة"
+        },
+        {
+          "title": "templates",
+          "keywords": "templates concepts للقيود وSTL للخوارزميات",
+          "content": "concepts للقيود وSTL للخوارزميات"
+        },
+        {
+          "title": "move",
+          "keywords": "move std::move يحول إلى xvalue ولا ينقل بذاته",
+          "content": "std::move يحول إلى xvalue ولا ينقل بذاته"
+        },
+        {
+          "title": "concurrency",
+          "keywords": "concurrency data race سلوك غير معرف استخدم mutex أو atomic",
+          "content": "data race سلوك غير معرف استخدم mutex أو atomic"
+        },
+        {
+          "title": "tooling",
+          "keywords": "tooling CMake وsanitizers وCTest",
+          "content": "CMake وsanitizers وCTest"
+        }
+      ]
+    },
+    {
+      "id": "c",
+      "name": "C",
+      "aliases": [
+        "c",
+        "clang"
+      ],
+      "source": "https://en.cppreference.com/w/c",
+      "chapters": [
+        {
+          "title": "types",
+          "keywords": "types راجع التحويلات والفيض والتحذيرات",
+          "content": "راجع التحويلات والفيض والتحذيرات"
+        },
+        {
+          "title": "pointers arrays",
+          "keywords": "pointers arrays المصفوفة ليست مؤشراً دائماً",
+          "content": "المصفوفة ليست مؤشراً دائماً"
+        },
+        {
+          "title": "memory",
+          "keywords": "memory تحقق من malloc وحرر مرة واحدة",
+          "content": "تحقق من malloc وحرر مرة واحدة"
+        },
+        {
+          "title": "strings",
+          "keywords": "strings احسب السعة مع NUL",
+          "content": "احسب السعة مع NUL"
+        },
+        {
+          "title": "structs unions",
+          "keywords": "structs unions union تشارك الذاكرة",
+          "content": "union تشارك الذاكرة"
+        },
+        {
+          "title": "undefined behavior",
+          "keywords": "undefined behavior تجنب الوصول خارج الحدود واستخدم sanitizers",
+          "content": "تجنب الوصول خارج الحدود واستخدم sanitizers"
+        }
+      ]
+    },
+    {
+      "id": "csharp",
+      "name": "C#",
+      "aliases": [
+        "csharp",
+        "dotnet"
+      ],
+      "source": "https://learn.microsoft.com/dotnet/csharp/",
+      "chapters": [
+        {
+          "title": "nullable",
+          "keywords": "nullable فعّل nullable reference types",
+          "content": "فعّل nullable reference types"
+        },
+        {
+          "title": "linq",
+          "keywords": "linq التنفيذ مؤجل عند التعداد",
+          "content": "التنفيذ مؤجل عند التعداد"
+        },
+        {
+          "title": "async",
+          "keywords": "async تجنب حجب Task.Result",
+          "content": "تجنب حجب Task.Result"
+        },
+        {
+          "title": "disposal",
+          "keywords": "disposal using وawait using للموارد",
+          "content": "using وawait using للموارد"
+        },
+        {
+          "title": "dependency injection",
+          "keywords": "dependency injection اختر lifetime مناسباً",
+          "content": "اختر lifetime مناسباً"
+        },
+        {
+          "title": "aspnet ef",
+          "keywords": "aspnet ef تحقق من المدخلات وراقب N+1 وSQL",
+          "content": "تحقق من المدخلات وراقب N+1 وSQL"
+        }
+      ]
+    },
+    {
+      "id": "php",
+      "name": "PHP",
+      "aliases": [
+        "php"
+      ],
+      "source": "https://www.php.net/manual/en/",
+      "chapters": [
+        {
+          "title": "types",
+          "keywords": "types strict_types للتحقق الأكثر صرامة",
+          "content": "strict_types للتحقق الأكثر صرامة"
+        },
+        {
+          "title": "arrays",
+          "keywords": "arrays المصفوفات مرتبة وتعمل كخرائط",
+          "content": "المصفوفات مرتبة وتعمل كخرائط"
+        },
+        {
+          "title": "composer",
+          "keywords": "composer استخدم autoload وlockfile",
+          "content": "استخدم autoload وlockfile"
+        },
+        {
+          "title": "exceptions",
+          "keywords": "exceptions سجل الأخطاء دون عرض تفاصيل حساسة",
+          "content": "سجل الأخطاء دون عرض تفاصيل حساسة"
+        },
+        {
+          "title": "pdo",
+          "keywords": "pdo اربط المعاملات واستخدم transactions",
+          "content": "اربط المعاملات واستخدم transactions"
+        },
+        {
+          "title": "http",
+          "keywords": "http اهرب حسب السياق واستخدم حماية CSRF",
+          "content": "اهرب حسب السياق واستخدم حماية CSRF"
+        }
+      ]
+    },
+    {
+      "id": "sql",
+      "name": "SQL",
+      "aliases": [
+        "sql",
+        "sqlite",
+        "postgresql",
+        "mysql"
+      ],
+      "source": "https://www.postgresql.org/docs/",
+      "chapters": [
+        {
+          "title": "joins null",
+          "keywords": "joins null NULL ليست مساوية استخدم IS NULL",
+          "content": "NULL ليست مساوية استخدم IS NULL"
+        },
+        {
+          "title": "grouping windows",
+          "keywords": "grouping windows HAVING بعد التجميع وwindow تحافظ على الصفوف",
+          "content": "HAVING بعد التجميع وwindow تحافظ على الصفوف"
+        },
+        {
+          "title": "cte",
+          "keywords": "cte CTE للتنظيم وليس ضماناً للأداء",
+          "content": "CTE للتنظيم وليس ضماناً للأداء"
+        },
+        {
+          "title": "constraints",
+          "keywords": "constraints primary وforeign وunique لحماية البيانات",
+          "content": "primary وforeign وunique لحماية البيانات"
+        },
+        {
+          "title": "indexes",
+          "keywords": "indexes افحص EXPLAIN ووازن تكلفة الكتابة",
+          "content": "افحص EXPLAIN ووازن تكلفة الكتابة"
+        },
+        {
+          "title": "transactions",
+          "keywords": "transactions افهم العزل وrollback واستخدم placeholders",
+          "content": "افهم العزل وrollback واستخدم placeholders"
+        }
+      ]
+    },
+    {
+      "id": "go",
+      "name": "Go",
+      "aliases": [
+        "go",
+        "golang"
+      ],
+      "source": "https://go.dev/doc/",
+      "chapters": [
+        {
+          "title": "slices maps",
+          "keywords": "slices maps slice تشارك backing array وmap تحتاج مزامنة",
+          "content": "slice تشارك backing array وmap تحتاج مزامنة"
+        },
+        {
+          "title": "errors",
+          "keywords": "errors استخدم errors.Is وAs",
+          "content": "استخدم errors.Is وAs"
+        },
+        {
+          "title": "context",
+          "keywords": "context مرر الإلغاء والمهلة",
+          "content": "مرر الإلغاء والمهلة"
+        },
+        {
+          "title": "goroutines",
+          "keywords": "goroutines تجنب التسرب وأغلق القناة من المرسل عادة",
+          "content": "تجنب التسرب وأغلق القناة من المرسل عادة"
+        },
+        {
+          "title": "race",
+          "keywords": "race استخدم go test -race",
+          "content": "استخدم go test -race"
+        },
+        {
+          "title": "http",
+          "keywords": "http اضبط timeouts وأغلق Body",
+          "content": "اضبط timeouts وأغلق Body"
+        }
+      ]
+    },
+    {
+      "id": "rust",
+      "name": "Rust",
+      "aliases": [
+        "rust"
+      ],
+      "source": "https://doc.rust-lang.org/book/",
+      "chapters": [
+        {
+          "title": "ownership",
+          "keywords": "ownership الاقتراض يحمي صلاحية المراجع",
+          "content": "الاقتراض يحمي صلاحية المراجع"
+        },
+        {
+          "title": "lifetimes",
+          "keywords": "lifetimes تربط صلاحية المراجع ولا تطيل عمر البيانات",
+          "content": "تربط صلاحية المراجع ولا تطيل عمر البيانات"
+        },
+        {
+          "title": "enums",
+          "keywords": "enums match يتحقق من الشمول وOption بديل null",
+          "content": "match يتحقق من الشمول وOption بديل null"
+        },
+        {
+          "title": "errors",
+          "keywords": "errors Result و? بدلاً من unwrap في الإنتاج",
+          "content": "Result و? بدلاً من unwrap في الإنتاج"
+        },
+        {
+          "title": "traits",
+          "keywords": "traits العقود والأنواع العامة",
+          "content": "العقود والأنواع العامة"
+        },
+        {
+          "title": "cargo",
+          "keywords": "cargo fmt وclippy وtest",
+          "content": "fmt وclippy وtest"
+        }
+      ]
+    },
+    {
+      "id": "dart-flutter",
+      "name": "Dart Flutter",
+      "aliases": [
+        "dart-flutter",
+        "dart",
+        "flutter"
+      ],
+      "source": "https://docs.flutter.dev/",
+      "chapters": [
+        {
+          "title": "null safety",
+          "keywords": "null safety ? للأنواع nullable",
+          "content": "? للأنواع nullable"
+        },
+        {
+          "title": "futures",
+          "keywords": "futures Future لقيمة وStream لتتابع",
+          "content": "Future لقيمة وStream لتتابع"
+        },
+        {
+          "title": "widgets",
+          "keywords": "widgets ألغ الموارد في dispose",
+          "content": "ألغ الموارد في dispose"
+        },
+        {
+          "title": "state",
+          "keywords": "state keys للهوية ومصدر واضح للحالة",
+          "content": "keys للهوية ومصدر واضح للحالة"
+        },
+        {
+          "title": "navigation",
+          "keywords": "navigation تحقق من mounted بعد await",
+          "content": "تحقق من mounted بعد await"
+        },
+        {
+          "title": "testing",
+          "keywords": "testing اختبارات widget وتكامل",
+          "content": "اختبارات widget وتكامل"
+        }
+      ]
+    },
+    {
+      "id": "kotlin",
+      "name": "Kotlin",
+      "aliases": [
+        "kotlin"
+      ],
+      "source": "https://kotlinlang.org/docs/",
+      "chapters": [
+        {
+          "title": "null safety",
+          "keywords": "null safety ?. و?: للتعامل الصريح",
+          "content": "?. و?: للتعامل الصريح"
+        },
+        {
+          "title": "data sealed",
+          "keywords": "data sealed data للبيانات وsealed للحالات المغلقة",
+          "content": "data للبيانات وsealed للحالات المغلقة"
+        },
+        {
+          "title": "extensions",
+          "keywords": "extensions لا تغير الكلاس الأصلي",
+          "content": "لا تغير الكلاس الأصلي"
+        },
+        {
+          "title": "coroutines",
+          "keywords": "coroutines structured concurrency تربط عمر المهام",
+          "content": "structured concurrency تربط عمر المهام"
+        },
+        {
+          "title": "flow",
+          "keywords": "flow راع الإلغاء ولا تبتلع CancellationException",
+          "content": "راع الإلغاء ولا تبتلع CancellationException"
+        },
+        {
+          "title": "testing",
+          "keywords": "testing اختبر ViewModel والمستودعات",
+          "content": "اختبر ViewModel والمستودعات"
+        }
+      ]
+    },
+    {
+      "id": "swift",
+      "name": "Swift",
+      "aliases": [
+        "swift"
+      ],
+      "source": "https://docs.swift.org/swift-book/",
+      "chapters": [
+        {
+          "title": "optionals",
+          "keywords": "optionals افحص optional بدل force unwrap",
+          "content": "افحص optional بدل force unwrap"
+        },
+        {
+          "title": "value reference",
+          "keywords": "value reference struct قيمة وclass مرجع",
+          "content": "struct قيمة وclass مرجع"
+        },
+        {
+          "title": "protocols",
+          "keywords": "protocols العقود والأنواع العامة",
+          "content": "العقود والأنواع العامة"
+        },
+        {
+          "title": "arc",
+          "keywords": "arc weak self عند دورات الاحتفاظ",
+          "content": "weak self عند دورات الاحتفاظ"
+        },
+        {
+          "title": "actors",
+          "keywords": "actors actor يعزل الحالة وMainActor للواجهة",
+          "content": "actor يعزل الحالة وMainActor للواجهة"
+        },
+        {
+          "title": "swiftui",
+          "keywords": "swiftui State وBinding حسب الملكية",
+          "content": "State وBinding حسب الملكية"
+        }
+      ]
+    },
+    {
+      "id": "ruby",
+      "name": "Ruby",
+      "aliases": [
+        "ruby"
+      ],
+      "source": "https://docs.ruby-lang.org/en/",
+      "chapters": [
+        {
+          "title": "objects blocks",
+          "keywords": "objects blocks Enumerable يوفر map وselect",
+          "content": "Enumerable يوفر map وselect"
+        },
+        {
+          "title": "modules",
+          "keywords": "modules mixins للأسماء والمشاركة",
+          "content": "mixins للأسماء والمشاركة"
+        },
+        {
+          "title": "exceptions",
+          "keywords": "exceptions rescue محدد وensure للتنظيف",
+          "content": "rescue محدد وensure للتنظيف"
+        },
+        {
+          "title": "bundler",
+          "keywords": "bundler ثبّت Gemfile.lock",
+          "content": "ثبّت Gemfile.lock"
+        },
+        {
+          "title": "rails",
+          "keywords": "rails تجنب N+1 واستخدم strong parameters",
+          "content": "تجنب N+1 واستخدم strong parameters"
+        },
+        {
+          "title": "testing",
+          "keywords": "testing اختبر السلوك واعزل التبعيات",
+          "content": "اختبر السلوك واعزل التبعيات"
+        }
+      ]
+    },
+    {
+      "id": "bash-powershell",
+      "name": "Bash PowerShell",
+      "aliases": [
+        "bash-powershell",
+        "bash",
+        "powershell",
+        "shell"
+      ],
+      "source": "https://www.gnu.org/software/bash/manual/",
+      "chapters": [
+        {
+          "title": "quoting",
+          "keywords": "quoting اقتبس \"$var\" في Bash",
+          "content": "اقتبس \"$var\" في Bash"
+        },
+        {
+          "title": "pipes",
+          "keywords": "pipes pipefail مفيد وset -e له استثناءات",
+          "content": "pipefail مفيد وset -e له استثناءات"
+        },
+        {
+          "title": "files",
+          "keywords": "files find -print0 للأسماء الغريبة",
+          "content": "find -print0 للأسماء الغريبة"
+        },
+        {
+          "title": "traps",
+          "keywords": "traps trap للتنظيف",
+          "content": "trap للتنظيف"
+        },
+        {
+          "title": "objects",
+          "keywords": "objects PowerShell يمرر كائنات في الأنابيب",
+          "content": "PowerShell يمرر كائنات في الأنابيب"
+        },
+        {
+          "title": "errors",
+          "keywords": "errors ErrorAction Stop عند الحاجة",
+          "content": "ErrorAction Stop عند الحاجة"
+        }
+      ]
+    },
+    {
+      "id": "nodejs",
+      "name": "Node.js",
+      "aliases": [
+        "nodejs",
+        "node",
+        "npm"
+      ],
+      "source": "https://nodejs.org/docs/latest/api/",
+      "chapters": [
+        {
+          "title": "modules",
+          "keywords": "modules فرق ESM وCommonJS حسب الإعداد",
+          "content": "فرق ESM وCommonJS حسب الإعداد"
+        },
+        {
+          "title": "event loop",
+          "keywords": "event loop لا تحجب الخيط",
+          "content": "لا تحجب الخيط"
+        },
+        {
+          "title": "streams",
+          "keywords": "streams احترم backpressure",
+          "content": "احترم backpressure"
+        },
+        {
+          "title": "packages",
+          "keywords": "packages npm ci وlockfile وراجع scripts",
+          "content": "npm ci وlockfile وراجع scripts"
+        },
+        {
+          "title": "http",
+          "keywords": "http اختبر status وtimeouts",
+          "content": "اختبر status وtimeouts"
+        }
+      ]
+    },
+    {
+      "id": "git",
+      "name": "Git GitHub",
+      "aliases": [
+        "git",
+        "git",
+        "github"
+      ],
+      "source": "https://git-scm.com/docs",
+      "chapters": [
+        {
+          "title": "commits",
+          "keywords": "commits commit لقطة وbranch مؤشر",
+          "content": "commit لقطة وbranch مؤشر"
+        },
+        {
+          "title": "merge rebase",
+          "keywords": "merge rebase rebase يعيد كتابة التاريخ",
+          "content": "rebase يعيد كتابة التاريخ"
+        },
+        {
+          "title": "reset revert",
+          "keywords": "reset revert revert يسجل عكساً وreset يغير المؤشر",
+          "content": "revert يسجل عكساً وreset يغير المؤشر"
+        },
+        {
+          "title": "remotes",
+          "keywords": "remotes fetch قبل الدمج وforce-with-lease بحذر",
+          "content": "fetch قبل الدمج وforce-with-lease بحذر"
+        },
+        {
+          "title": "github",
+          "keywords": "github راجع PR واحم secrets",
+          "content": "راجع PR واحم secrets"
+        }
+      ]
+    },
+    {
+      "id": "algorithms",
+      "name": "هياكل البيانات والخوارزميات",
+      "aliases": [
+        "algorithms",
+        "algorithm",
+        "complexity"
+      ],
+      "source": "https://opendatastructures.org/",
+      "chapters": [
+        {
+          "title": "complexity",
+          "keywords": "complexity Big O للزمن والذاكرة",
+          "content": "Big O للزمن والذاكرة"
+        },
+        {
+          "title": "arrays maps",
+          "keywords": "arrays maps المصفوفة وصول عشوائي والخريطة تعتمد hash",
+          "content": "المصفوفة وصول عشوائي والخريطة تعتمد hash"
+        },
+        {
+          "title": "stacks queues",
+          "keywords": "stacks queues LIFO وFIFO وheap للأولوية",
+          "content": "LIFO وFIFO وheap للأولوية"
+        },
+        {
+          "title": "trees graphs",
+          "keywords": "trees graphs BFS طبقات وDFS عمق",
+          "content": "BFS طبقات وDFS عمق"
+        },
+        {
+          "title": "sorting",
+          "keywords": "sorting binary search يحتاج ترتيباً",
+          "content": "binary search يحتاج ترتيباً"
+        },
+        {
+          "title": "dynamic programming",
+          "keywords": "dynamic programming حدد الحالة والانتقال والأساس",
+          "content": "حدد الحالة والانتقال والأساس"
+        }
+      ]
+    },
+    {
+      "id": "testing",
+      "name": "الاختبارات وهندسة البرمجيات",
+      "aliases": [
+        "testing",
+        "test",
+        "testing"
+      ],
+      "source": "https://martinfowler.com/articles/practical-test-pyramid.html",
+      "chapters": [
+        {
+          "title": "unit integration e2e",
+          "keywords": "unit integration e2e اختبر الوحدة والحدود والمسار الكامل",
+          "content": "اختبر الوحدة والحدود والمسار الكامل"
+        },
+        {
+          "title": "mocks",
+          "keywords": "mocks اعزل الحدود لا تفاصيل التنفيذ",
+          "content": "اعزل الحدود لا تفاصيل التنفيذ"
+        },
+        {
+          "title": "property fuzz",
+          "keywords": "property fuzz خصائص ومدخلات عشوائية",
+          "content": "خصائص ومدخلات عشوائية"
+        },
+        {
+          "title": "debugging",
+          "keywords": "debugging أعد إنتاج الخطأ وصغره",
+          "content": "أعد إنتاج الخطأ وصغره"
+        },
+        {
+          "title": "ci cd",
+          "keywords": "ci cd اختبارات آلية وخطة تراجع",
+          "content": "اختبارات آلية وخطة تراجع"
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "name": "HTTP APIs والويب",
+      "aliases": [
+        "web",
+        "http",
+        "api",
+        "rest",
+        "graphql",
+        "websocket"
+      ],
+      "source": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+      "chapters": [
+        {
+          "title": "http",
+          "keywords": "http GET للقراءة وstatus جزء من العقد",
+          "content": "GET للقراءة وstatus جزء من العقد"
+        },
+        {
+          "title": "cors",
+          "keywords": "cors CORS سياسة متصفح لا مصادقة",
+          "content": "CORS سياسة متصفح لا مصادقة"
+        },
+        {
+          "title": "rest graphql",
+          "keywords": "rest graphql اختر حسب نمط البيانات",
+          "content": "اختر حسب نمط البيانات"
+        },
+        {
+          "title": "pagination",
+          "keywords": "pagination cursor للتصفح المتغير وbackoff مع jitter",
+          "content": "cursor للتصفح المتغير وbackoff مع jitter"
+        },
+        {
+          "title": "validation",
+          "keywords": "validation تحقق عند الحدود وسجل دون أسرار",
+          "content": "تحقق عند الحدود وسجل دون أسرار"
+        }
+      ]
+    },
+    {
+      "id": "cloud",
+      "name": "Cloudflare والسحابة",
+      "aliases": [
+        "cloud",
+        "cloudflare",
+        "workers",
+        "d1",
+        "r2",
+        "kv",
+        "docker"
+      ],
+      "source": "https://developers.cloudflare.com/workers/",
+      "chapters": [
+        {
+          "title": "workers",
+          "keywords": "workers bindings وأسرار خارج المستودع",
+          "content": "bindings وأسرار خارج المستودع"
+        },
+        {
+          "title": "d1",
+          "keywords": "d1 prepared statements وmigrations",
+          "content": "prepared statements وmigrations"
+        },
+        {
+          "title": "r2 kv",
+          "keywords": "r2 kv KV قد يكون eventual وR2 للكائنات",
+          "content": "KV قد يكون eventual وR2 للكائنات"
+        },
+        {
+          "title": "queues",
+          "keywords": "queues المهام المؤجلة والتنسيق",
+          "content": "المهام المؤجلة والتنسيق"
+        },
+        {
+          "title": "deploy",
+          "keywords": "deploy staging وrollback وlogs",
+          "content": "staging وrollback وlogs"
+        }
+      ]
+    },
+    {
+      "id": "security",
+      "name": "أمن البرمجيات والدفاع",
+      "aliases": [
+        "security",
+        "security",
+        "cybersecurity",
+        "owasp"
+      ],
+      "source": "https://owasp.org/www-project-top-ten/",
+      "chapters": [
+        {
+          "title": "threat modeling",
+          "keywords": "threat modeling حدد الأصول والحدود والمخاطر",
+          "content": "حدد الأصول والحدود والمخاطر"
+        },
+        {
+          "title": "authorization",
+          "keywords": "authorization تحقق من صلاحية كل مورد",
+          "content": "تحقق من صلاحية كل مورد"
+        },
+        {
+          "title": "input output",
+          "keywords": "input output parameterized queries وescaping سياقي",
+          "content": "parameterized queries وescaping سياقي"
+        },
+        {
+          "title": "secrets",
+          "keywords": "secrets استخدم خوارزميات ومكتبات معيارية",
+          "content": "استخدم خوارزميات ومكتبات معيارية"
+        },
+        {
+          "title": "dependencies",
+          "keywords": "dependencies راجع التحديثات وسجل دون بيانات حساسة",
+          "content": "راجع التحديثات وسجل دون بيانات حساسة"
+        },
+        {
+          "title": "incident response",
+          "keywords": "incident response العزل وحفظ الأدلة والاستعادة",
+          "content": "العزل وحفظ الأدلة والاستعادة"
+        }
+      ]
+    }
+  ]
+}
