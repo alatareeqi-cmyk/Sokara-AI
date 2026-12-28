@@ -1718,10 +1718,11 @@ export default {
     // المحادثات
     if (method === "GET" && path === "/api/conversations") {
       try {
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS conversation_titles (conversation_id TEXT PRIMARY KEY, title TEXT NOT NULL)").run();
         const result = await env.DB.prepare(`
           SELECT
             conversation_id,
-            MIN(CASE WHEN role = 'user' THEN content END) AS title,
+            COALESCE((SELECT title FROM conversation_titles t WHERE t.conversation_id = messages.conversation_id), (SELECT m.content FROM messages m WHERE m.conversation_id = messages.conversation_id AND m.role = 'user' ORDER BY m.id ASC LIMIT 1)) AS title,
             (
               SELECT m2.content FROM messages m2
               WHERE m2.conversation_id = messages.conversation_id
@@ -1743,12 +1744,27 @@ export default {
     }
 
     const conversationDeleteMatch = path.match(/^\/api\/conversations\/([^/]+)$/);
+    if (method === "PATCH" && conversationDeleteMatch) {
+      try {
+        const id = decodeURIComponent(conversationDeleteMatch[1]);
+        const body = await request.json();
+        const title = String(body.title || "").trim().slice(0,120);
+        if (!title) return json({error:"العنوان مطلوب"},400);
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS conversation_titles (conversation_id TEXT PRIMARY KEY, title TEXT NOT NULL)").run();
+        const exists = await env.DB.prepare("SELECT id FROM messages WHERE conversation_id = ? LIMIT 1").bind(id).first();
+        if (!exists) return json({error:"المحادثة غير موجودة"},404);
+        await env.DB.prepare("INSERT INTO conversation_titles (conversation_id,title) VALUES (?,?) ON CONFLICT(conversation_id) DO UPDATE SET title=excluded.title").bind(id,title).run();
+        return json({success:true,title});
+      } catch(error) { return json({error:"تعذر تغيير الاسم"},500); }
+    }
     if (method === "DELETE" && conversationDeleteMatch) {
       try {
         const conversationId = decodeURIComponent(conversationDeleteMatch[1]);
         const result = await env.DB.prepare(
           "DELETE FROM messages WHERE conversation_id = ?"
         ).bind(conversationId).run();
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS conversation_titles (conversation_id TEXT PRIMARY KEY, title TEXT NOT NULL)").run();
+        await env.DB.prepare("DELETE FROM conversation_titles WHERE conversation_id = ?").bind(conversationId).run();
 
         return json({ success: true, deleted: result.meta?.changes || 0 });
       } catch (error) {
