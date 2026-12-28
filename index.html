@@ -444,7 +444,7 @@ main>h1,main>.intro{position:relative;z-index:2;text-align:center}main>h1{font-s
 <script>document.getElementById("sokaraIntro")?.remove();</script>
 <style id="sokara-simple-chat">
 body{background:#171717!important;color:#ececec!important}
-body:has(#chatLog:not([hidden])) #emptyWelcome{display:none}
+#emptyWelcome[hidden]{display:none!important}
 main{display:block!important;max-width:820px!important;margin:0 auto!important;padding:72px 16px 120px!important;height:100dvh!important;overflow-y:auto!important}
 header{background:#171717!important;border:0!important}
 #emptyWelcome{text-align:center;margin:25vh auto 0;font-size:24px;font-weight:600}
@@ -453,7 +453,7 @@ main>h1,main>.intro,.avatar-wrap,.wave,.controls,.execution-mode,.code-hint,#sys
 .speech{display:block!important;position:static!important;max-height:none!important;min-height:0!important;height:auto!important;overflow:visible!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important}
 #chatLog,#chatLog[hidden]{display:flex!important;position:static!important;max-height:none!important;min-height:0!important;overflow:visible!important;flex:none!important;gap:18px!important;padding:12px 0!important}
 .chat-line{box-shadow:none!important;backdrop-filter:none!important;font-size:16px!important;line-height:1.7!important}
-.chat-line.assistant{background:none!important;border:0!important;max-width:100%!important;align-self:stretch!important;padding:8px 0!important}
+.chat-line.assistant{background:none!important;border:0!important;max-width:100%!important;align-self:flex-end!important;width:100%!important;padding:8px 0!important}
 .chat-line.user{background:#303030!important;border:0!important;align-self:flex-start!important;max-width:85%!important;padding:10px 16px!important}
 #message,#hint{display:none!important}
 #chatForm{position:fixed!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;left:12px!important;right:12px!important;max-width:790px!important;margin:auto!important;background:#242424!important;border:1px solid #454545!important;box-shadow:none!important;display:flex!important;align-items:center!important;gap:8px!important;padding:8px!important}
@@ -465,11 +465,28 @@ main>h1,main>.intro,.avatar-wrap,.wave,.controls,.execution-mode,.code-hint,#sys
 #sendButton{background:#eee!important;color:#171717!important;box-shadow:none!important}
 #sendButton:after{content:"↑"!important}
 #voiceModeButton{background:transparent!important;color:#eee!important;box-shadow:none!important}
-#voiceModeButton:after{content:"◉"!important}
+#voiceModeButton:after{content:none!important}
 #attachMenu{position:absolute!important;bottom:100%!important;right:0!important;background:#303030!important;z-index:100!important}
 #attachMenu button{width:auto!important;height:auto!important;font-size:14px!important;color:white!important;background:none!important}
 #attachMenu button:after{content:none!important}
 #attachPreview:not(:empty){position:absolute!important;bottom:100%!important;right:0!important;background:#242424;padding:8px;border-radius:12px}
+#voiceModeButton svg{width:24px;height:24px;display:block}
+#voiceModeButton.recording svg{width:20px;height:20px}
+#voiceModeButton.recording{background:#eee!important;color:#171717!important}
+.chat-line.user,.chat-line.assistant{direction:rtl;text-align:right}
+.chat-line.user{align-self:flex-start!important}
+.chat-line.assistant{align-self:flex-end!important}
+.message-meta{font-size:11px;color:#aaa;margin-top:5px;text-align:left;direction:rtl}
+.thinking{display:flex;align-items:center;gap:8px;opacity:.8;animation:thinkfade 1.6s ease-in-out infinite}
+.thinking i{width:6px;height:6px;border-radius:50%;background:#ddd;display:inline-block;margin-inline:2px;animation:thinkfade 1s infinite alternate}
+.thinking i:nth-child(2){animation-delay:.2s}.thinking i:nth-child(3){animation-delay:.4s}
+@keyframes thinkfade{50%{opacity:.35}}
+#voiceWaves{display:none;gap:3px;align-items:center;height:24px;color:#eee}
+#chatForm.recording #voiceWaves{display:flex}
+#voiceWaves i{width:3px;height:6px;background:currentColor;border-radius:4px;animation:voicebar .65s ease-in-out infinite alternate}
+#voiceWaves i:nth-child(2),#voiceWaves i:nth-child(4){animation-delay:.2s}#voiceWaves i:nth-child(3){animation-delay:.35s}
+@keyframes voicebar{to{height:20px}}
+@media(prefers-reduced-motion:reduce){.thinking,.thinking i,#voiceWaves i{animation:none}}
 </style>
 <header>
  <div class="brand">Sokara <span>AI</span>
@@ -611,8 +628,8 @@ main>h1,main>.intro,.avatar-wrap,.wave,.controls,.execution-mode,.code-hint,#sys
   <div id="attachMenu" hidden><button type="button" data-pick="attachFiles">الصور والملفات</button><button type="button" data-pick="attachCamera">الكاميرا</button></div>
   <div id="attachPreview" aria-live="polite"></div>
   <input id="question" placeholder="اكتبلي عايز إيه..." autocomplete="off">
+  <span id="voiceWaves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><button type="button" id="voiceModeButton" aria-label="بدء التسجيل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></button>
   <button class="primary" id="sendButton" aria-label="إرسال">إرسال</button>
-  <button type="button" id="voiceModeButton" aria-label="بدء المحادثة الصوتية">صوت</button>
  </form>
  <div class="code-hint">💻 الأكواد هتظهر في مربعات منفصلة مع أزرار النسخ وتحميل الملف.</div>
 
@@ -963,6 +980,7 @@ function stopVoice(){
  }
 
  listening = false;
+ if(typeof voiceUI==="function")voiceUI(false);
  micButton.textContent = "🎙 اتكلم معايا";
  setTalking(false);
  hint.textContent = "تم إيقاف الصوت والاستماع.";
@@ -977,57 +995,39 @@ speakButton.addEventListener("click",()=>{
 
 stopButton.addEventListener("click",stopVoice);
 
-function startListening(){
- const Recognition =
-  window.SpeechRecognition || window.webkitSpeechRecognition;
-
- if(!Recognition){
-  hint.textContent = "التعرف على الكلام غير مدعوم. جرّب Chrome أو استخدم الكتابة.";
-  return;
- }
-
- if(listening) return;
-
- if("speechSynthesis" in window) speechSynthesis.cancel();
-
- recognition = new Recognition();
- recognition.lang = "ar-EG";
- recognition.interimResults = false;
- recognition.maxAlternatives = 1;
- recognition.continuous = false;
-
- recognition.onstart = ()=>{
-  listening = true;
-  micButton.textContent = "🔴 جاري الاستماع";
-  setTalking(true);
-  hint.textContent = "سُكّرة بتسمعك... اتكلم دلوقتي";
- };
-
- recognition.onresult = async event=>{
-  const transcript = event.results[0][0].transcript;
-  questionInput.value = transcript;
-  hint.textContent = "سمعتك، جاري إرسال كلامك...";
-  await sendMessage(transcript);
- };
-
- recognition.onerror = event=>{
-  hint.textContent = event.error === "not-allowed"
-   ? "اسمح للمتصفح باستخدام المايك."
-   : "ماقدرتش أسمعك. جرّب تاني.";
- };
-
- recognition.onend = ()=>{
-  listening = false;
-  micButton.textContent = "🎙 اتكلم معايا";
-  setTalking(false);
- };
-
- try{recognition.start();}
- catch(error){hint.textContent = "تعذر تشغيل المايك.";}
+const voiceButton=document.getElementById("voiceModeButton");
+const micIcon=voiceButton.innerHTML;
+let voiceBase="";
+let finalVoice="";
+function voiceUI(active){
+ voiceButton.classList.toggle("recording",active);
+ chatForm.classList.toggle("recording",active);
+ voiceButton.innerHTML=active?'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>':micIcon;
+ voiceButton.setAttribute("aria-label",active?"إيقاف التسجيل":"بدء التسجيل");
 }
-
+function startListening(){
+ const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Recognition){hint.textContent="التعرف على الكلام غير مدعوم في المتصفح.";return;}
+ if(listening)return;
+ if("speechSynthesis" in window)speechSynthesis.cancel();
+ voiceBase=questionInput.value.trim();finalVoice="";
+ const rec=new Recognition();recognition=rec;
+ rec.lang="ar-EG";rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=1;
+ rec.onstart=()=>{listening=true;voiceUI(true);};
+ rec.onresult=event=>{
+  let interim="";
+  for(let i=event.resultIndex;i<event.results.length;i++){
+   const t=event.results[i][0].transcript.trim();
+   if(event.results[i].isFinal)finalVoice+=" "+t;else interim+=" "+t;
+  }
+  questionInput.value=[voiceBase,finalVoice,interim].join(" ").trim();
+ };
+ rec.onerror=event=>{if(event.error!=="aborted")hint.textContent=event.error==="not-allowed"?"اسمح للمتصفح باستخدام المايك.":"تعذر الاستماع.";};
+ rec.onend=()=>{if(recognition===rec){listening=false;voiceUI(false);}};
+ try{rec.start();listening=true;voiceUI(true);}catch(e){listening=false;voiceUI(false);}
+}
 micButton.addEventListener("click",startListening);
-document.getElementById("voiceModeButton").addEventListener("click",()=>{autoSpeak.checked=true;startListening();});
+voiceButton.addEventListener("click",()=>{if(listening){recognition?.stop();listening=false;voiceUI(false);}else startListening();});
 
 function openDrawer(){
  drawerBackdrop.classList.add("open");
@@ -1094,13 +1094,13 @@ function appendRichMessage(container,content){
  }
  if(last<source.length||index===0){const p=document.createElement("div");p.className="chat-text";p.textContent=source.slice(last);container.appendChild(p);}
 }
+function addMessageTime(item,date){const meta=document.createElement("div");meta.className="message-meta";const d=date?new Date(date):new Date();meta.textContent=Number.isNaN(d.getTime())?"":d.toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"});item.appendChild(meta);return meta;}
 function showHistory(rows){
  chatLog.hidden=false;message.hidden=true;chatLog.innerHTML="";
  document.getElementById("emptyWelcome").hidden=rows.length>0;
  rows.forEach(row=>{
   const item=document.createElement("div");item.className="chat-line "+(row.role==="user"?"user":"assistant");
-  const prefix=document.createElement("strong");prefix.textContent=row.role==="user"?"أنت: ":"سُكّرة: ";
-  item.appendChild(prefix);appendRichMessage(item,row.content);chatLog.appendChild(item);
+  appendRichMessage(item,row.content);if(row.role==="user")addMessageTime(item,row.created_at||row.createdAt);chatLog.appendChild(item);
  });
  chatLog.scrollTop=chatLog.scrollHeight;
 }
@@ -1282,8 +1282,8 @@ async function sendMessage(text){
 
  document.getElementById("emptyWelcome").hidden=true;
  chatLog.hidden=false;message.hidden=true;
- const userBubble=document.createElement("div");userBubble.className="chat-line user";userBubble.textContent=text;chatLog.appendChild(userBubble);
- const thinkingBubble=document.createElement("div");thinkingBubble.className="chat-line assistant";thinkingBubble.textContent="سُكّرة بتفكر...";chatLog.appendChild(thinkingBubble);thinkingBubble.scrollIntoView({block:"end"});
+ const userBubble=document.createElement("div");userBubble.className="chat-line user";userBubble.textContent=text;const status=document.createElement("div");status.className="message-meta";status.textContent="جاري الإرسال...";userBubble.appendChild(status);chatLog.appendChild(userBubble);questionInput.value="";
+ const thinkingBubble=document.createElement("div");thinkingBubble.className="chat-line assistant";thinkingBubble.classList.add("thinking");thinkingBubble.innerHTML="سُكّرة بتفكر <span><i></i><i></i><i></i></span>";chatLog.appendChild(thinkingBubble);thinkingBubble.scrollIntoView({block:"end"});
  hint.textContent = "جاري الاتصال بالعقل الذكي ❤️";
 
  try{
@@ -1312,9 +1312,8 @@ async function sendMessage(text){
   if(!data.reply) throw new Error("سُكّرة لم ترجع إجابة.");
 
   localStorage.setItem("sokara_conversation_id",data.conversationId);
-  thinkingBubble.remove();
+  thinkingBubble.remove();status.remove();addMessageTime(userBubble);
   showCurrentReply(data.reply);
-  questionInput.value = "";
   pendingFiles.splice(0,sentFiles.length);renderAttachments();
   hint.textContent = "سُكّرة ردّت عليك ❤️";
 
@@ -1322,7 +1321,7 @@ async function sendMessage(text){
   loadConversations();
 
  }catch(error){
-  thinkingBubble.remove();
+  thinkingBubble.remove();status.textContent="فشل في الإرسال";status.style.color="#ff8585";
   showCurrentReply("حصلت مشكلة في الاتصال");
   hint.textContent = error.message;
  }finally{
