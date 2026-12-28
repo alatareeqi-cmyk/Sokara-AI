@@ -499,6 +499,24 @@ main>h1,main>.intro{position:relative;z-index:2;text-align:center}main>h1{font-s
    <span style="color:#b9ed72">●</span> مساحتك الخاصة
   </div>
   <h3>الإعدادات</h3>
+  <section class="voice-panel">
+   <h3>قراءة الصور</h3>
+   <p class="drawer-note">تفعيل ترخيص Meta لنموذج قراءة الصور على Cloudflare.</p>
+   <button class="primary" id="activateVisionLicense" type="button">تفعيل قراءة الصور</button>
+   <p id="visionLicenseStatus" role="status"></p>
+  </section>
+  <script>
+  document.getElementById("activateVisionLicense").addEventListener("click", async function(){
+    const status=document.getElementById("visionLicenseStatus");
+    if(!confirm("هل توافق على ترخيص Meta لتفعيل قراءة الصور؟")) return;
+    this.disabled=true; status.textContent="جاري التفعيل...";
+    try{
+      const r=await fetch("/api/vision/activate",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirm:"agree"})});
+      const d=await r.json(); if(!r.ok) throw new Error(d.details||d.error);
+      status.textContent="تم إرسال الموافقة بنجاح. جرّب رفع صورة الآن.";
+    }catch(e){status.textContent="فشل التفعيل: "+e.message;}finally{this.disabled=false;}
+  });
+  </script>
  <section class="voice-panel">
   <h3>🎙 صوت سُكّرة</h3>
   <p class="drawer-note">سُكّرة تستخدم الصوت العربي المتاح على جهازك أو متصفحك.</p>
