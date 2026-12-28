@@ -35,6 +35,40 @@ jobs:
           assert 'const FINAL_USAGE_POLICY' in w
           print(f"Verified {len(ids)} sections and {sum(len(s['chapters']) for s in lib['sections'])} chapters")
           PY
+      - name: Test JavaScript and Python reference retrieval and AI request
+        run: |
+          cat > .sokara-test.mjs <<'JS'
+          import { readFile, writeFile, unlink } from 'node:fs/promises';
+          import assert from 'node:assert/strict';
+          const source = await readFile('worker.js','utf8');
+          const testFile = '.sokara-test-worker.mjs';
+          await writeFile(testFile, source + '\nexport { getAIReply };\n');
+          try {
+            const { getAIReply } = await import('./' + testFile);
+            const library = await readFile('programming-library/encyclopedia.json','utf8');
+            let captured;
+            const env = {
+              ASSETS: { fetch: async () => new Response(library) },
+              DB: { prepare: () => ({ all: async () => ({ results: [] }) }) },
+              AI: { run: async (_model, request) => {
+                captured = request.messages;
+                return { response: 'mock response' };
+              }}
+            };
+            for (const [question, language] of [
+              ['JavaScript closure scope', 'JavaScript'],
+              ['Python tuple mutability', 'Python']
+            ]) {
+              const reply = await getAIReply(env, question, [], [], '');
+              assert.equal(reply, 'mock response');
+              assert.ok(captured[0].content.includes(language + ' —'), language + ' reference missing');
+              assert.equal(captured.at(-1).content, question);
+              console.log(language + ' reference reached AI request');
+            }
+          } finally { await unlink(testFile); }
+          JS
+          node .sokara-test.mjs
+          rm .sokara-test.mjs
       - name: Check public Sokara health endpoint
         env:
           SOKARA_URL: https://sokara-ai.alatareeqi.workers.dev
