@@ -21,7 +21,7 @@ jobs:
         run: docker build -t sokara-apk-engine ./apk-engine
       - name: Start engine
         run: |
-          docker run -d --name engine -e SOKARA_TOKEN=ci-only-token -p 127.0.0.1:8000:8000 sokara-apk-engine
+          docker run -d --name engine -e SOKARA_TOKEN=ci-only-token -e SOKARA_KEYSTORE=/tmp/test.jks -e SOKARA_KEY_PASSWORD=testpassword -e SOKARA_KEY_ALIAS=test -p 127.0.0.1:8000:8000 sokara-apk-engine
           for i in $(seq 1 30); do
             curl -fsS http://127.0.0.1:8000/health > health.json && break
             sleep 2
@@ -55,6 +55,20 @@ jobs:
               assert report['signature_verification']['valid']
               assert 'com.sokara.ci' in report['manifest']
           PY
+      - name: Edit rebuild and verify APK
+        run: |
+          python - <<'PY'
+          import json, zipfile
+          with zipfile.ZipFile('source.zip') as z:
+              manifest=z.read('decoded/AndroidManifest.xml').decode()
+          assert 'Sokara CI' in manifest
+          with open('edits.json','w') as f:
+              json.dump({'AndroidManifest.xml':manifest.replace('Sokara CI','Sokara Edited')},f)
+          PY
+          curl -fsS -H "Authorization: Bearer ci-only-token" -F file=@fixture.apk -F edits=@edits.json http://127.0.0.1:8000/build -o edited.apk
+          docker cp edited.apk engine:/tmp/edited.apk
+          docker exec engine apksigner verify /tmp/edited.apk
+          docker exec engine aapt dump badging /tmp/edited.apk | grep 'Sokara Edited'
       - name: Show logs
         if: always()
         run: docker logs engine
