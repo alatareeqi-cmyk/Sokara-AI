@@ -285,8 +285,19 @@ function getRelevantMemories(memories, question, limit = 12) {
     .slice(0, limit);
 }
 
+// Search the complete D1 memory table, not only the 100 newest entries.
+async function searchStoredMemories(env, question) {
+  const words = [...new Set(getKeywords(question).filter(w => w.length >= 2))].slice(0, 8);
+  if (!words.length) return [];
+  const escapeLike = s => s.replace(/[\\%_]/g, c => "\\" + c);
+  const clauses = words.map(() => "(memory_key LIKE ? ESCAPE '\\' OR memory_value LIKE ? ESCAPE '\\')");
+  const params = words.flatMap(w => { const q = "%" + escapeLike(w) + "%"; return [q, q]; });
+  const result = await env.DB.prepare("SELECT memory_key, memory_value, updated_at FROM memories WHERE " + clauses.join(" OR ") + " ORDER BY updated_at DESC LIMIT 200").bind(...params).all();
+  return result.results || [];
+}
+
 async function findMemory(env, target) {
-  const memories = await getAllMemories(env);
+  const memories = await searchStoredMemories(env, target);
   const search = normalizeArabic(target);
 
   return memories.find(item =>
@@ -553,7 +564,9 @@ async function handleMemoryCommand(env, message) {
   );
 
   if (forgetMatch) {
-    const found = await findMemory(env, forgetMatch[1].trim());
+    const matches = (await searchStoredMemories(env, forgetMatch[1].trim())).filter(item => normalizeArabic(item.memory_key) === normalizeArabic(forgetMatch[1].trim()) || normalizeArabic(item.memory_value).includes(normalizeArabic(forgetMatch[1].trim())));
+    if (matches.length > 1) return { handled: true, reply: "في أكتر من معلومة مطابقة. حددي المعلومة بالضبط قبل الحذف." };
+    const found = matches[0];
     if (!found) {
       return { handled: true, reply: "مش لاقية المعلومة دي في ذاكرتي." };
     }
@@ -1676,8 +1689,9 @@ export default {
           reply = memoryResult.reply;
         } else {
           progress("تحميل الذاكرة والسياق السابق");
-          const [memories, previousContext] = await Promise.all([
+          const [recentMemories, matchedMemories, previousContext] = await Promise.all([
             getAllMemories(env),
+            searchStoredMemories(env, message),
             getPreviousConversationContext(env, conversationId)
           ]);
 
@@ -1686,7 +1700,7 @@ export default {
             env,
             message,
             history,
-            memories,
+            [...new Map([...matchedMemories, ...recentMemories].map(m => [m.memory_key, m])).values()],
             previousContext,
             advancedMode
           );
