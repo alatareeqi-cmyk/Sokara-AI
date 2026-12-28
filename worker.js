@@ -436,8 +436,8 @@ async function getPreviousConversationContext(env, conversationId) {
 // سيتم توصيل العقل المستقل هنا لاحقاً دون تغيير بقية وحدات التطبيق.
 async function callAI(env, messages, options = {}) {
   if (!env.AI) throw new Error("Workers AI غير مربوط.");
-  const r = await env.AI.run(getConfiguredModel(), { messages, max_tokens: Math.min(options.maxTokens || 1500, 4000), temperature: options.temperature ?? 0.3 });
-  const reply = normalizeText(r.response || r);
+  const r = await env.AI.run(getConfiguredModel(), { messages, max_completion_tokens: Math.min(options.maxTokens || 1500, 4000), chat_template_kwargs: { enable_thinking: false }, temperature: options.temperature ?? 0.3 });
+  const reply = normalizeText(r.response || r.choices?.[0]?.message?.content || "");
   if (!reply) throw new Error("نموذج المحادثة لم يرجع إجابة.");
   return reply;
 }
