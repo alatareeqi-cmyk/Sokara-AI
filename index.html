@@ -1392,6 +1392,11 @@ async function sendMessage(text,retryState=null){
   const progressDetails=work.finish();
   await showProgressiveReply(data.reply,replyPlaceholder);
   thinkingBubble.replaceChildren(progressDetails,...replyPlaceholder.childNodes);
+  if(data.clientAction==="camera"||data.clientAction==="file"){
+   const action=document.createElement("button");action.type="button";action.className="secondary";action.textContent=data.clientAction==="camera"?"📷 فتح الكاميرا":"📎 اختيار الملف";
+   action.onclick=()=>{const input=document.getElementById(data.clientAction==="camera"?"attachCamera":"attachFiles");if(input)input.click();};
+   thinkingBubble.append(action);
+  }
   hint.textContent = "سُكّرة ردّت عليك ❤️";
 
   if(autoSpeak.checked) speak(data.reply);
