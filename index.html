@@ -1364,7 +1364,21 @@ document.getElementById("attachButton").onclick=()=>attachMenu.hidden=!attachMen
 attachMenu.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{attachMenu.hidden=true;document.getElementById(b.dataset.pick).click()});
 function renderAttachments(){preview.replaceChildren();pendingFiles.forEach((file,i)=>{const item=document.createElement("div");const isImage=file.type.startsWith("image/");item.className="attachment "+(isImage?"image-attachment":"file-attachment");if(isImage){const img=document.createElement("img");img.alt="معاينة الصورة";img.src=URL.createObjectURL(file);img.onload=img.onerror=()=>URL.revokeObjectURL(img.src);item.append(img);}else{const name=document.createElement("span");name.textContent=file.name;item.append(name);}const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.setAttribute("aria-label","إزالة "+file.name);remove.onclick=()=>{pendingFiles.splice(i,1);renderAttachments()};item.append(remove);preview.append(item);});}
 for(const id of ["attachFiles","attachCamera"]){const input=document.getElementById(id);input.onchange=()=>{for(const file of input.files){if(pendingFiles.length>=4||file.size>2*1024*1024||(!file.type.startsWith("image/")&&!fileTypes.test(file.name))){hint.textContent="الحد 4 ملفات، 2 ميجابايت للملف، صور أو ملفات نصية مدعومة.";continue}pendingFiles.push(file)}input.value="";renderAttachments()}}
-function readAttachment(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>resolve(file.type.startsWith("image/")?{name:file.name,type:file.type,data:reader.result.split(",")[1]}:{name:file.name,type:"text/plain",text:String(reader.result)});if(file.type.startsWith("image/"))reader.readAsDataURL(file);else reader.readAsText(file)})}
+async function readAttachment(file){
+ if(/\.zip$/i.test(file.name)){
+  if(!window.JSZip)throw Error("مكتبة ZIP غير متاحة.");
+  if(file.size>5*1024*1024)throw Error("ZIP أكبر من 5 ميجابايت للمحادثة.");
+  const zip=await JSZip.loadAsync(file);
+  const entries=Object.values(zip.files).filter(e=>!e.dir);
+  if(entries.length>300||entries.some(e=>e.unsafeOriginalName&&e.unsafeOriginalName!==e.name))throw Error("عدد الملفات أو مسارات ZIP غير آمنة.");
+  let total=0;for(const e of entries){const n=e._data?.uncompressedSize;if(!Number.isSafeInteger(n)||n<0)throw Error("تعذر التحقق من حجم ZIP.");total+=n;if(total>10*1024*1024)throw Error("الحجم المفكوك أكبر من 10 ميجابايت.");}
+  const sources=entries.filter(e=>/\.(js|mjs|cjs|ts|tsx|jsx|html|css|json|py|md|txt|sql|yml|yaml|toml|xml|sh)$/i.test(e.name));
+  if(!sources.length||sources.length>4||sources.some(e=>e._data.uncompressedSize>100000))throw Error("المحادثة تدعم حتى 4 ملفات مصدر، كل ملف 100 كيلوبايت. استخدم مختبر الملفات للحزم الأكبر.");
+  return Promise.all(sources.map(async e=>({name:e.name,type:"text/plain",text:await e.async("string")})));
+ }
+ if(/\.apk$/i.test(file.name))throw Error("ارفع APK في مختبر الملفات للفحص الأولي، وليس في المحادثة.");
+ return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>resolve(file.type.startsWith("image/")?{name:file.name,type:file.type,data:reader.result.split(",")[1]}:{name:file.name,type:"text/plain",text:String(reader.result)});if(file.type.startsWith("image/"))reader.readAsDataURL(file);else reader.readAsText(file)});
+}
 async function sendMessage(text,retryState=null){
  if(document.getElementById("sendButton").disabled)return;
  if(voiceWanted)stopDictation();
@@ -1392,7 +1406,8 @@ async function sendMessage(text,retryState=null){
   }
 
   if(sentFiles.length)work.step("تجهيز المرفقات للإرسال");
-  const attachments=await Promise.all(sentFiles.map(readAttachment));
+  const attachments=(await Promise.all(sentFiles.map(readAttachment))).flat();
+  if(attachments.length>4)throw Error('الحد الأقصى أربعة ملفات مصدر إجمالًا.');
   work.step(sentFiles.length?"إرسال الطلب والمرفقات وانتظار رد سُكّرة":"إرسال الطلب وانتظار رد سُكّرة");
   const response = await fetch("/api/chat",{
    method:"POST",
