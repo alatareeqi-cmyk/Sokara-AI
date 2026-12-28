@@ -459,7 +459,7 @@ async function getStaticProgrammingReferences(env, message, limit = 5) {
   } catch(e) { console.warn("Static library unavailable:",e.message); return []; }
 }
 
-async function getAIReply(env, message, history, memories, previousContext, advancedMode = false) {
+export async function getAIReply(env, message, history, memories, previousContext, advancedMode = false) {
   const relevantMemories = getRelevantMemories(memories, message, 12);
   const programmingReferences = [...await getStaticProgrammingReferences(env, message, 5), ...await getRelevantProgrammingReferences(env, message, 3)].slice(0, 8);
   const securityQuery = /أمن|سيبراني|ثغرة|اختراق|هجوم|دفاع|شبكات|تصيد|malware|phishing|security|cyber|red team|blue team|owasp|vulnerab/i.test(message);
