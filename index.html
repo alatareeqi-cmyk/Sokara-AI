@@ -317,7 +317,7 @@ main>h1,main>.intro,.wave,.speech,.controls,.execution-mode,.code-hint,.note{
   .avatar-wrap img { object-fit:contain!important; }
 }
 
-</style>
+#chatForm{flex-wrap:wrap}#chatForm #attachButton{font-size:28px;transform:none}#chatForm #attachButton:after,#chatForm #attachMenu button:after{content:none}#attachMenu{position:absolute;bottom:100%;inset-inline-start:0;background:#172719;padding:8px;border-radius:12px;z-index:50}#attachMenu:not([hidden]){display:grid;gap:6px}#chatForm #attachMenu button{width:auto;height:auto;font-size:14px;padding:10px;border-radius:8px}#attachPreview{flex:0 0 100%;display:flex;gap:8px;overflow:auto}#attachPreview:empty{display:none}#attachPreview .attachment{display:flex;align-items:center;gap:5px;background:#203624;padding:5px;border-radius:8px;font-size:12px}#attachPreview img{width:44px;height:44px;object-fit:cover;border-radius:6px}#chatForm .attachment button{width:26px;height:26px;flex:0 0 26px;font-size:18px}#chatForm .attachment button:after{content:none}</style>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#071407">
 <meta name="mobile-web-app-capable" content="yes">
@@ -594,6 +594,11 @@ main>h1,main>.intro{position:relative;z-index:2;text-align:center}main>h1{font-s
   <small>يحوّل طلبك لخطة عملية ويستخدم الوظائف المتاحة عند الحاجة.</small>
  </div>
  <form id="chatForm">
+  <button type="button" id="attachButton" aria-label="إضافة مرفق">+</button>
+  <input type="file" id="attachFiles" hidden multiple accept="image/*,.txt,.md,.js,.json,.css,.html,.py,.csv,.ts,.xml,.sql">
+  <input type="file" id="attachCamera" hidden accept="image/*" capture="environment">
+  <div id="attachMenu" hidden><button type="button" data-pick="attachFiles">الصور والملفات</button><button type="button" data-pick="attachCamera">الكاميرا</button></div>
+  <div id="attachPreview" aria-live="polite"></div>
   <input id="question" placeholder="اكتبلي عايز إيه..." autocomplete="off">
   <button class="primary" id="sendButton">إرسال</button>
  </form>
@@ -1244,9 +1249,17 @@ function newConversation(){
 
 document.getElementById("newChatButton").addEventListener("click",newConversation);
 
+const pendingFiles=[];const attachMenu=document.getElementById("attachMenu");const preview=document.getElementById("attachPreview");const fileTypes=/\.(txt|md|js|json|css|html|py|csv|ts|xml|sql)$/i;
+document.getElementById("attachButton").onclick=()=>attachMenu.hidden=!attachMenu.hidden;
+attachMenu.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{attachMenu.hidden=true;document.getElementById(b.dataset.pick).click()});
+function renderAttachments(){preview.replaceChildren();pendingFiles.forEach((file,i)=>{const item=document.createElement("div");item.className="attachment";if(file.type.startsWith("image/")){const img=document.createElement("img");img.src=URL.createObjectURL(file);img.onload=()=>URL.revokeObjectURL(img.src);item.append(img)}const name=document.createElement("span");name.textContent=file.name;const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.setAttribute("aria-label","إزالة "+file.name);remove.onclick=()=>{pendingFiles.splice(i,1);renderAttachments()};item.append(name,remove);preview.append(item)})}
+for(const id of ["attachFiles","attachCamera"]){const input=document.getElementById(id);input.onchange=()=>{for(const file of input.files){if(pendingFiles.length>=4||file.size>2*1024*1024||(!file.type.startsWith("image/")&&!fileTypes.test(file.name))){hint.textContent="الحد 4 ملفات، 2 ميجابايت للملف، صور أو ملفات نصية مدعومة.";continue}pendingFiles.push(file)}input.value="";renderAttachments()}}
+function readAttachment(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>resolve(file.type.startsWith("image/")?{name:file.name,type:file.type,data:reader.result.split(",")[1]}:{name:file.name,type:"text/plain",text:String(reader.result)});if(file.type.startsWith("image/"))reader.readAsDataURL(file);else reader.readAsText(file)})}
 async function sendMessage(text){
  text = String(text || "").trim();
- if(!text) return;
+ if(!text&&!pendingFiles.length) return;
+ const sentFiles=pendingFiles.slice();
+ if(!text)text="حللي المرفقات دي.";
 
  const button = chatForm.querySelector("button");
  button.disabled = true;
@@ -1266,7 +1279,7 @@ async function sendMessage(text){
   const response = await fetch("/api/chat",{
    method:"POST",
    headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({message:text,conversationId,advancedMode:!!document.getElementById("advancedMode")?.checked})
+   body:JSON.stringify({message:text,attachments:await Promise.all(sentFiles.map(readAttachment)),conversationId,advancedMode:!!document.getElementById("advancedMode")?.checked})
   });
 
   const data = await response.json();
@@ -1283,6 +1296,7 @@ async function sendMessage(text){
   localStorage.setItem("sokara_conversation_id",data.conversationId);
   showCurrentReply(data.reply);
   questionInput.value = "";
+  pendingFiles.splice(0,sentFiles.length);renderAttachments();
   hint.textContent = "سُكّرة ردّت عليك ❤️";
 
   if(autoSpeak.checked) speak(data.reply);
