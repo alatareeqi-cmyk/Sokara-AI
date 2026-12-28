@@ -4,7 +4,7 @@ const BRAIN_VERSION = "Cloudflare Workers AI";
 const BRAIN_STATUS = "ready";
 
 function getConfiguredModel() {
-  return "@cf/meta/llama-3.1-8b-instruct-fp8";
+  return "@cf/meta/llama-3.2-3b-instruct";
 }
 
 const SYSTEM_PROMPT = `
