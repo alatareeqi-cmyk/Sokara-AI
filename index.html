@@ -317,7 +317,7 @@ main>h1,main>.intro,.wave,.speech,.controls,.execution-mode,.code-hint,.note{
   .avatar-wrap img { object-fit:contain!important; }
 }
 
-#chatForm{flex-wrap:wrap}#chatForm #attachButton{font-size:28px;transform:none}#chatForm #attachButton:after,#chatForm #attachMenu button:after{content:none}#attachMenu{position:absolute;bottom:100%;inset-inline-start:0;background:#172719;padding:8px;border-radius:12px;z-index:50}#attachMenu:not([hidden]){display:grid;gap:6px}#chatForm #attachMenu button{width:auto;height:auto;font-size:14px;padding:10px;border-radius:8px}#attachPreview{flex:0 0 100%;display:flex;gap:8px;overflow:auto}#attachPreview:empty{display:none}#attachPreview .attachment{display:flex;align-items:center;gap:5px;background:#203624;padding:5px;border-radius:8px;font-size:12px}#attachPreview img{width:44px;height:44px;object-fit:cover;border-radius:6px}#chatForm .attachment button{width:26px;height:26px;flex:0 0 26px;font-size:18px}#chatForm .attachment button:after{content:none}</style>
+#chatForm{flex-wrap:wrap}#chatForm #attachButton{font-size:28px;transform:none}#chatForm #attachButton:after,#chatForm #attachMenu button:after{content:none}#attachMenu{position:absolute;bottom:100%;inset-inline-start:0;background:#172719;padding:8px;border-radius:12px;z-index:50}#attachMenu:not([hidden]){display:grid;gap:6px}#chatForm #attachMenu button{width:auto;height:auto;font-size:14px;padding:10px;border-radius:8px}#attachPreview{flex:0 0 100%;display:flex;gap:8px;overflow:auto}#attachPreview:empty{display:none}#attachPreview .attachment{display:flex;align-items:center;gap:5px;background:#203624;padding:5px;border-radius:8px;font-size:12px}#attachPreview img{width:44px;height:44px;object-fit:cover;border-radius:6px}#chatForm .attachment button{width:26px;height:26px;flex:0 0 26px;font-size:18px}#chatForm .attachment button:after{content:none}\n.chat-text{white-space:normal;line-height:1.85;overflow-wrap:anywhere}.chat-text p{margin:.55em 0;white-space:pre-wrap}.chat-text h1,.chat-text h2,.chat-text h3,.chat-text h4{margin:1em 0 .4em;line-height:1.4}.chat-text ul,.chat-text ol{padding-inline-start:1.5em}.chat-text code{background:#ffffff14;padding:2px 4px;border-radius:4px}.chat-text a{color:#8ee7ad}.reply-actions{display:flex;gap:8px;margin-top:10px}.reply-actions button{border:0;background:transparent;color:#aaa;padding:6px 10px;font-size:13px}.reply-actions button:active{color:white}\n</style>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#071407">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1102,11 +1102,15 @@ function downloadCode(text,filename){
  link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();
  setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
+function sokaraMarkdown(host,source){
+ const inline=(node,text)=>{const re=/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;let last=0,m;while((m=re.exec(text))){node.append(document.createTextNode(text.slice(last,m.index)));let el;if(m[0].startsWith("**")){el=document.createElement("strong");el.textContent=m[0].slice(2,-2);}else if(m[0].startsWith("`")){el=document.createElement("code");el.textContent=m[0].slice(1,-1);}else{const x=m[0].match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);el=document.createElement("a");el.textContent=x[1];el.href=x[2];el.target="_blank";el.rel="noopener noreferrer";}node.append(el);last=re.lastIndex;}node.append(document.createTextNode(text.slice(last)));};
+ let list=null;for(const line of source.split("\n")){const heading=line.match(/^(#{1,4})\s+(.+)/);const bullet=line.match(/^\s*([-*]|\d+\.)\s+(.+)/);if(bullet){const type=/\d/.test(bullet[1][0])?"ol":"ul";if(!list||list.tagName.toLowerCase()!==type){list=document.createElement(type);host.append(list);}const li=document.createElement("li");inline(li,bullet[2]);list.append(li);continue;}list=null;if(heading){const h=document.createElement("h"+heading[1].length);inline(h,heading[2]);host.append(h);}else{const p=document.createElement("p");inline(p,line);host.append(p);}}
+}
 function appendRichMessage(container,content){
  const source=String(content||"");const fence=/```([^\n`]*)\n([\s\S]*?)```/g;
  let last=0,match,index=0;
  while((match=fence.exec(source))){
-  if(match.index>last){const p=document.createElement("div");p.className="chat-text";p.textContent=source.slice(last,match.index);container.appendChild(p);}
+  if(match.index>last){const p=document.createElement("div");p.className="chat-text";sokaraMarkdown(p,source.slice(last,match.index));container.appendChild(p);}
   index++;const info=match[1].trim();
   const lang=(info.match(/^([a-zA-Z0-9_+#.-]+)/)||[])[1]||"code";
   const fm=info.match(/(?:filename|file)\s*=\s*["']?([^\s"']+)/i)||info.match(/^[a-zA-Z0-9_+#.-]+\s+([^\s]+)/);
@@ -1122,7 +1126,7 @@ function appendRichMessage(container,content){
   const pre=document.createElement("pre");const codeEl=document.createElement("code");codeEl.textContent=code;pre.appendChild(codeEl);
   card.append(bar,pre);container.appendChild(card);last=fence.lastIndex;
  }
- if(last<source.length||index===0){const p=document.createElement("div");p.className="chat-text";p.textContent=source.slice(last);container.appendChild(p);}
+ if(last<source.length||index===0){const p=document.createElement("div");p.className="chat-text";sokaraMarkdown(p,source.slice(last));container.appendChild(p);}
 }
 function addMessageTime(item,date){const meta=document.createElement("div");meta.className="message-meta";const d=date?new Date(date):new Date();meta.textContent=Number.isNaN(d.getTime())?"":d.toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"});item.appendChild(meta);return meta;}
 function showHistory(rows){
@@ -1130,13 +1134,13 @@ function showHistory(rows){
  document.getElementById("emptyWelcome").hidden=rows.length>0;
  rows.forEach(row=>{
   const item=document.createElement("div");item.className="chat-line "+(row.role==="user"?"user":"assistant");
-  appendRichMessage(item,row.content);if(row.role==="user")addMessageTime(item,row.created_at||row.createdAt);chatLog.appendChild(item);
+  appendRichMessage(item,row.content);if(row.role==="assistant")sokaraReplyActions(item,row.content);if(row.role==="user")addMessageTime(item,row.created_at||row.createdAt);chatLog.appendChild(item);
  });
  chatLog.scrollTop=chatLog.scrollHeight;
 }
-function showCurrentReply(text){
- chatLog.hidden=false;message.hidden=true;const item=document.createElement("div");item.className="chat-line assistant";appendRichMessage(item,text);chatLog.appendChild(item);item.scrollIntoView({block:"end"});
-}
+function sokaraReplyActions(item,text){const bar=document.createElement("div");bar.className="reply-actions";const copy=document.createElement("button");copy.type="button";copy.textContent="نسخ";copy.addEventListener("click",()=>copyCode(text,copy));bar.append(copy);item.append(bar);}
+function showCurrentReply(text){chatLog.hidden=false;message.hidden=true;const item=document.createElement("div");item.className="chat-line assistant";appendRichMessage(item,text);sokaraReplyActions(item,text);chatLog.appendChild(item);item.scrollIntoView({block:"end"});return item;}
+async function showProgressiveReply(text,placeholder){placeholder.classList.remove("thinking");placeholder.replaceChildren();const view=document.createElement("div");placeholder.append(view);const chars=Array.from(text);let n=0;while(n<chars.length){n=Math.min(chars.length,n+Math.max(3,Math.ceil(chars.length/110)));view.textContent=chars.slice(0,n).join("");chatLog.scrollTop=chatLog.scrollHeight;await new Promise(r=>setTimeout(r,18));}view.remove();appendRichMessage(placeholder,text);sokaraReplyActions(placeholder,text);}
 
 async function loadConversations(){
  conversationList.innerHTML = '<p class="drawer-note">جاري التحميل...</p>';
@@ -1343,8 +1347,8 @@ async function sendMessage(text){
   if(!data.reply) throw new Error("سُكّرة لم ترجع إجابة.");
 
   localStorage.setItem("sokara_conversation_id",data.conversationId);
-  thinkingBubble.remove();status.remove();addMessageTime(userBubble);
-  showCurrentReply(data.reply);
+  status.remove();addMessageTime(userBubble);
+  await showProgressiveReply(data.reply,thinkingBubble);
   pendingFiles.splice(0,sentFiles.length);renderAttachments();
   hint.textContent = "سُكّرة ردّت عليك ❤️";
 
