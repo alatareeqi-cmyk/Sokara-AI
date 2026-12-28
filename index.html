@@ -1364,6 +1364,94 @@ document.getElementById("attachButton").onclick=()=>attachMenu.hidden=!attachMen
 attachMenu.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{attachMenu.hidden=true;document.getElementById(b.dataset.pick).click()});
 function renderAttachments(){preview.replaceChildren();pendingFiles.forEach((file,i)=>{const item=document.createElement("div");const isImage=file.type.startsWith("image/");item.className="attachment "+(isImage?"image-attachment":"file-attachment");if(isImage){const img=document.createElement("img");img.alt="معاينة الصورة";img.src=URL.createObjectURL(file);img.onload=img.onerror=()=>URL.revokeObjectURL(img.src);item.append(img);}else{const name=document.createElement("span");name.textContent=file.name;item.append(name);}const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.setAttribute("aria-label","إزالة "+file.name);remove.onclick=()=>{pendingFiles.splice(i,1);renderAttachments()};item.append(remove);preview.append(item);});}
 for(const id of ["attachFiles","attachCamera"]){const input=document.getElementById(id);input.onchange=()=>{for(const file of input.files){const apk=/\.apk$/i.test(file.name);if(pendingFiles.length>=4||file.size>(apk?20:2)*1024*1024||(!file.type.startsWith("image/")&&!fileTypes.test(file.name))){hint.textContent="الحد 4 مرفقات؛ APK حتى 20 ميجابايت وباقي الملفات حتى 2 ميجابايت.";continue}pendingFiles.push(file);if(apk)hint.textContent="تم اختيار APK. الفحص الأولي محلي فقط؛ لن تُرسل بيانات التطبيق أو محتواه للمحادثة."; }input.value="";renderAttachments()}}
+async function deepApkReport(file,zip,entries){
+ const notes=[],warnings=[],indicators=new Set(),domains=new Set(),components=[],permissions=[];
+ const names=entries.map(e=>e.name);
+ const bytes=await file.arrayBuffer(),dv=new DataView(bytes);
+ const hex=a=>Array.from(new Uint8Array(a),x=>x.toString(16).padStart(2,"0")).join("");
+ const hash=hex(await crypto.subtle.digest("SHA-256",bytes));
+ let signing=[];
+ try{
+  let end=-1;for(let i=bytes.byteLength-22;i>=Math.max(0,bytes.byteLength-65557);i--)if(dv.getUint32(i,true)===0x06054b50&&i+22+dv.getUint16(i+20,true)===bytes.byteLength){end=i;break;}
+  if(end<0)throw Error("EOCD غير موجود");
+  const cd=dv.getUint32(end+16,true);
+  if(cd>=24&&new TextDecoder().decode(new Uint8Array(bytes,cd-16,16))==="APK Sig Block 42"){
+   const size=Number(dv.getBigUint64(cd-24,true)),start=cd-size-8;
+   if(start<0||Number(dv.getBigUint64(start,true))!==size)throw Error("كتلة توقيع غير صالحة");
+   for(let p=start+8;p<cd-24;){const n=Number(dv.getBigUint64(p,true));if(n<4||p+8+n>cd-24)throw Error("عنصر توقيع غير صالح");const id=dv.getUint32(p+8,true);signing.push(({0x7109871a:"v2",0xf05368c0:"v3",0x1b93ad61:"v3.1",0x6dff800d:"v4 source stamp"})[id]||"ID "+id.toString(16));p+=8+n;}
+  }
+ }catch(e){warnings.push("تعذر قراءة كتلة التوقيع: "+e.message);}
+ const dexes=entries.filter(e=>/^classes\d*\.dex$/i.test(e.name));
+ let dexRead=0,stringsRead=0;
+ const patterns=[
+ [/Landroid\/hardware\/SensorManager;|Landroid\/hardware\/Sensor;/,"حساسات الجهاز"],
+ [/Landroid\/location\/|Lcom\/google\/android\/gms\/location\//,"واجهات الموقع"],
+ [/Landroid\/media\/AudioRecord;|Landroid\/media\/MediaRecorder;/,"واجهات تسجيل الصوت"],
+ [/Landroid\/hardware\/Camera|Landroid\/hardware\/camera2\//,"واجهات الكاميرا"],
+ [/Landroid\/telephony\/SmsManager;/,"واجهات الرسائل"],
+ [/Landroid\/telephony\/TelephonyManager;/,"واجهات الهاتف"],
+ [/Landroid\/webkit\/WebView;/,"WebView"],
+ [/Ljava\/lang\/Runtime;|Ljava\/lang\/ProcessBuilder;/,"تنفيذ عمليات النظام"],
+ [/Ljavax\/crypto\/|Ljava\/security\/MessageDigest;/,"واجهات التشفير"],
+ [/Lcom\/google\/firebase\//,"Firebase"],[/Lcom\/google\/android\/gms\/ads\//,"Google Ads"],
+ [/Lcom\/unity3d\/|Lcom\/unity\/|Lcom\/unity3d\//,"Unity"],[/Lorg\/godotengine\//,"Godot"],
+ [/Lorg\/cocos2dx\//,"Cocos2d"],[/Lcom\/epicgames\/|Lcom\/epicgames\//,"Unreal"],
+ [/Lcom\/squareup\/okhttp|Lokhttp3\//,"OkHttp"],[/Lcom\/adjust\/|Lcom\/appsflyer\//,"مؤشرات تتبع إعلاني"],
+ [/Lcom\/facebook\//,"Facebook SDK"],[/Lcom\/google\/android\/gms\//,"Google Play Services"]
+ ];
+ for(const e of dexes.slice(0,12)){
+  try{
+   if(e._data.uncompressedSize>16*1024*1024)throw Error("أكبر من حد الفحص 16 ميجابايت");
+   const b=await e.async("uint8array"),v=new DataView(b.buffer,b.byteOffset,b.byteLength);
+   if(b.length<112||new TextDecoder().decode(b.subarray(0,4))!=="dex\n")throw Error("ترويسة DEX غير مدعومة");
+   const n=v.getUint32(56,true),off=v.getUint32(60,true);
+   if(n>1000000||off+n*4>b.length)throw Error("جدول نصوص غير صالح");
+   const limit=Math.min(n,50000),decoder=new TextDecoder();
+   for(let i=0;i<limit;i++){
+    let p=v.getUint32(off+i*4,true);if(p>=b.length)continue;
+    for(let k=0;k<5&&p<b.length;k++){if(!(b[p++]&128))break;}
+    const start=p;while(p<b.length&&b[p]&&p-start<512)p++;
+    if(p===b.length||p-start>=512)continue;
+    const s=decoder.decode(b.subarray(start,p));stringsRead++;
+    for(const [re,label] of patterns)if(re.test(s))indicators.add(label);
+    for(const m of s.matchAll(/https?:\/\/([a-z0-9.-]+)(?::\d+)?(?:[\/\s"'<>]|$)/ig)){if(domains.size<30)domains.add(m[1].toLowerCase());}
+   }
+   dexRead++;if(n>limit)warnings.push(e.name+": فحص أول "+limit+" نص فقط");
+  }catch(err){warnings.push(e.name+": "+err.message);}
+ }
+ if(dexes.length>12)warnings.push("تم فحص أول 12 ملف DEX فقط");
+ const native=names.filter(n=>/^lib\/[^/]+\/[^/]+\.so$/i.test(n));
+ const assets=names.filter(n=>/^assets\//i.test(n));
+ const engines=[
+ [names.some(n=>/libunity\.so|libil2cpp\.so|assets\/bin\/Data/i.test(n)),"Unity"],
+ [names.some(n=>/libgodot_android\.so|\.pck$/i.test(n)),"Godot"],
+ [names.some(n=>/libcocos2d/i.test(n)),"Cocos2d"],
+ [names.some(n=>/libUE4\.so|libUnreal\.so|pakchunk/i.test(n)),"Unreal"]
+ ].filter(x=>x[0]).map(x=>x[1]);
+ const lines=[
+ "تقرير سُكّرة لفحص APK محليًا",
+ "اسم الملف: "+file.name,
+ "الحجم: "+file.size+" بايت",
+ "SHA-256: "+hash,
+ "عدد العناصر: "+entries.length,
+ "ملفات DEX: "+dexes.length+"، تم فحص "+dexRead+"، عدد النصوص المفحوصة: "+stringsRead,
+ "موارد res: "+names.filter(n=>n.startsWith("res/")).length,
+ "ملفات assets: "+assets.length,
+ "مكتبات أصلية: "+native.length,
+ "معماريات: "+([...new Set(native.map(n=>n.split("/")[1]))].join(", ")||"لا توجد"),
+ "مؤشرات المحرك: "+(engines.join(", ")||"غير محدد"),
+ "مؤشرات واجهات ومكتبات DEX: "+([...indicators].join("، ")||"لم تظهر في الجزء المفحوص"),
+ "نطاقات URL الظاهرة في نصوص DEX: "+([...domains].join(", ")||"لم تظهر"),
+ "مؤشرات التوقيع: "+(signing.join(", ")||"لم تظهر كتلة توقيع حديثة"),
+ "ملفات شهادات تقليدية: "+names.filter(n=>/^META-INF\/[^/]+\.(RSA|DSA|EC)$/i.test(n)).length,
+ "ملفات مكتبات أصلية: "+(native.slice(0,40).join(", ")||"لا توجد"),
+ "عينات مسارات الأصول: "+(assets.slice(0,25).join(", ")||"لا توجد"),
+ "ملاحظات وحدود الفحص: "+(warnings.join(" | ")||"لا توجد أخطاء معلنة"),
+ "التوقيع لم يتم التحقق منه تشفيريًا، ولم يتم تشغيل التطبيق أو تقييم الجرافيك أو تجربة الأداء. المؤشرات لا تثبت أن الواجهة استُخدمت فعليًا. وجود صلاحية أو SDK لا يعني وجود سلوك خبيث.",
+ "لم يتم رفع APK إلى الخادم؛ يرسل الملخص النصي فقط عند إرسال المحادثة."
+ ];
+ return lines.join("\n");
+}
 async function readAttachment(file){
  if(/\.zip$/i.test(file.name)){
   if(!window.JSZip)throw Error("مكتبة ZIP غير متاحة.");
@@ -1424,8 +1512,8 @@ async function readAttachment(file){
     manifestInfo="الحزمة: "+(pkg||"غير معروفة")+"؛ اسم التطبيق/مرجعه: "+(appLabel||"غير معروف")+"؛ الإصدار: "+(version||"غير معروف")+"؛ الأذونات: "+(permissions.join(", ")||"لم تظهر");
    }catch(e){manifestInfo="تعذر فك Manifest محليًا: "+e.message;}
   }
-  const report="فحص محلي لملف APK، لم يتم إرسال اسم الملف أو محتواه. الحجم: "+file.size+" بايت. عدد العناصر: "+entries.length+". AndroidManifest: "+(manifest?"موجود":"غير موجود")+". ملفات DEX: "+dex+". موارد res: "+resources+". ملفات assets: "+assets+". مكتبات أصلية: "+libs+". معماريات: "+(abis.join(", ")||"لا توجد")+". مؤشرات محركات: "+(engine.join(", ")||"لم تظهر من أسماء المكتبات")+". ملفات توقيع تقليدية: "+cert+". "+manifestInfo+". لم يتم التحقق من التوقيع الرقمي أو تشغيل التطبيق أو تحليل الكود. غياب ملفات التوقيع التقليدية لا يعني غياب التوقيع الحديث.";
-  return {name:"apk-local-summary.txt",type:"text/plain",text:report};
+  const basicReport="فحص محلي لملف APK، لم يتم إرسال اسم الملف أو محتواه. الحجم: "+file.size+" بايت. عدد العناصر: "+entries.length+". AndroidManifest: "+(manifest?"موجود":"غير موجود")+". ملفات DEX: "+dex+". موارد res: "+resources+". ملفات assets: "+assets+". مكتبات أصلية: "+libs+". معماريات: "+(abis.join(", ")||"لا توجد")+". مؤشرات محركات: "+(engine.join(", ")||"لم تظهر من أسماء المكتبات")+". ملفات توقيع تقليدية: "+cert+". "+manifestInfo+". لم يتم التحقق من التوقيع الرقمي أو تشغيل التطبيق أو تحليل الكود. غياب ملفات التوقيع التقليدية لا يعني غياب التوقيع الحديث.";
+  const report=await deepApkReport(file,zip,entries);\n  return {name:"apk-local-summary.txt",type:"text/plain",text:basicReport+"\\n"+report,localReport:report};
  }
  return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>resolve(file.type.startsWith("image/")?{name:file.name,type:file.type,data:reader.result.split(",")[1]}:{name:file.name,type:"text/plain",text:String(reader.result)});if(file.type.startsWith("image/"))reader.readAsDataURL(file);else reader.readAsText(file)});
 }
@@ -1462,7 +1550,7 @@ async function sendMessage(text,retryState=null){
   const response = await fetch("/api/chat",{
    method:"POST",
    headers:{"Content-Type":"application/json","Accept":"text/event-stream"},
-   body:JSON.stringify({message:text,attachments,conversationId,advancedMode:!!document.getElementById("advancedMode")?.checked})
+   body:JSON.stringify({message:text,attachments:attachments.map(({localReport,...a})=>a),conversationId,advancedMode:!!document.getElementById("advancedMode")?.checked})
   });
 
   let data;
@@ -1484,7 +1572,7 @@ async function sendMessage(text,retryState=null){
 
   work.step("استلام الإجابة وتجهيز عرضها");
   localStorage.setItem("sokara_conversation_id",data.conversationId);
-  status.remove();addMessageTime(userBubble);
+  status.remove();addMessageTime(userBubble);\n  for(const a of attachments.filter(a=>a.localReport)){const link=document.createElement("a");link.className="secondary";link.textContent="تنزيل تقرير فحص APK";link.download="sokara-apk-report.txt";const url=URL.createObjectURL(new Blob([a.localReport],{type:"text/plain;charset=utf-8"}));link.href=url;userBubble.append(link);}
   const progressDetails=work.finish();
   await showProgressiveReply(data.reply,replyPlaceholder);
   thinkingBubble.replaceChildren(progressDetails,...replyPlaceholder.childNodes);
