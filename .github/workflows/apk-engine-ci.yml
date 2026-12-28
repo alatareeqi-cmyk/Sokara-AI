@@ -40,7 +40,8 @@ jobs:
             <application android:label="Sokara CI" android:hasCode="false"/>
           </manifest>
           EOF
-          docker exec engine aapt package -f -M /fixture/AndroidManifest.xml -I /usr/share/android-framework-res/framework-res.apk -F /tmp/unsigned.apk
+          docker cp fixture/. engine:/tmp/
+          docker exec engine aapt package -f -M /tmp/AndroidManifest.xml -I /usr/share/android-framework-res/framework-res.apk -F /tmp/unsigned.apk
           docker exec engine keytool -genkeypair -keystore /tmp/test.jks -storepass testpassword -keypass testpassword -alias test -dname "CN=Sokara CI" -keyalg RSA -validity 1
           docker exec engine zipalign -f 4 /tmp/unsigned.apk /tmp/aligned.apk
           docker exec engine apksigner sign --ks /tmp/test.jks --ks-pass pass:testpassword --out /tmp/fixture.apk /tmp/aligned.apk
