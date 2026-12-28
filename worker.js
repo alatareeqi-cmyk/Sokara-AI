@@ -1,9 +1,10 @@
+import { analyze as analyzeAttachments } from "./attachment-analysis.js";
 
-const BRAIN_VERSION = "Sokara Independent Brain — Adapter Pending";
-const BRAIN_STATUS = "not_configured";
+const BRAIN_VERSION = "Cloudflare Workers AI";
+const BRAIN_STATUS = "ready";
 
 function getConfiguredModel() {
-  return "internal-brain-pending";
+  return "@cf/meta/llama-3.1-8b-instruct";
 }
 
 const SYSTEM_PROMPT = `
@@ -434,7 +435,11 @@ async function getPreviousConversationContext(env, conversationId) {
 // نقطة اتصال داخلية مؤقتة. لا يوجد مزود استدلال خارجي في هذه النسخة.
 // سيتم توصيل العقل المستقل هنا لاحقاً دون تغيير بقية وحدات التطبيق.
 async function callAI(env, messages, options = {}) {
-  throw new Error("عقل سُكّرة المستقل غير موصول بعد. تم فصل مزودات الذكاء الاصطناعي الخارجية.");
+  if (!env.AI) throw new Error("Workers AI غير مربوط.");
+  const r = await env.AI.run(getConfiguredModel(), { messages, max_tokens: Math.min(options.maxTokens || 1500, 4000), temperature: options.temperature ?? 0.3 });
+  const reply = normalizeText(r.response || r);
+  if (!reply) throw new Error("نموذج المحادثة لم يرجع إجابة.");
+  return reply;
 }
 
 
@@ -1542,7 +1547,7 @@ export default {
 
       const message = String(body.message || "").trim();
       const advancedMode = body.advancedMode === true;
-      if (!message || message.length > 4000) {
+      if (!message || message.length > 4000 || (body.attachments && (!Array.isArray(body.attachments) || body.attachments.length > 4))) {
         return json({ error: "Invalid message" }, 400);
       }
 
@@ -1559,7 +1564,9 @@ export default {
           : await handleMemoryCommand(env, message);
         let reply;
 
-        if (learningResult.handled) {
+        if (body.attachments?.length) {
+          reply = await analyzeAttachments(env, message, body.attachments, history);
+        } else if (learningResult.handled) {
           reply = learningResult.reply;
         } else if (memoryResult.handled) {
           reply = memoryResult.reply;
