@@ -1,0 +1,52 @@
+name: Sokara verification
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check worker syntax
+        run: |
+          cp worker.js /tmp/sokara-worker.mjs
+          node --check /tmp/sokara-worker.mjs
+          cp attachment-analysis.js /tmp/sokara-attachment.mjs
+          node --check /tmp/sokara-attachment.mjs
+      - name: Verify library and security prompt
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          w=Path('worker.js').read_text()
+          lib=json.loads(Path('programming-library/encyclopedia.json').read_text())
+          ids=[s['id'] for s in lib['sections']]
+          assert len(ids)==len(set(ids)) and len(ids)>=24
+          assert all(s['source'].startswith('https://') and s['chapters'] for s in lib['sections'])
+          assert all(c['title'] and c['content'] for s in lib['sections'] for c in s['chapters'])
+          assert '...await getStaticProgrammingReferences' in w
+          assert w.rstrip().endswith('`;')
+          assert 'const FINAL_USAGE_POLICY' in w
+          print(f"Verified {len(ids)} sections and {sum(len(s['chapters']) for s in lib['sections'])} chapters")
+          PY
+      - name: Optional public health check
+        env:
+          SOKARA_URL: ${{ vars.SOKARA_URL }}
+        run: |
+          if [ -z "$SOKARA_URL" ]; then echo "SOKARA_URL not configured; live check skipped"; exit 0; fi
+          python3 - <<'PY'
+          import os, urllib.request, urllib.parse, json
+          url=os.environ['SOKARA_URL'].rstrip('/')
+          assert urllib.parse.urlparse(url).scheme=='https', 'HTTPS required'
+          req=urllib.request.Request(url+'/api/health',headers={'Accept':'application/json'})
+          with urllib.request.urlopen(req,timeout=20) as r:
+              assert r.status==200
+              data=json.load(r)
+              print('Health response:',data)
+          PY
