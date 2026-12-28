@@ -7,6 +7,6 @@ RUN useradd -m -u 10001 sokara && mkdir /keys && chown sokara /keys
 WORKDIR /app
 COPY app.py /app/app.py
 USER sokara
-ENV JAVA_TOOL_OPTIONS=-Xmx1536m
+ENV JAVA_TOOL_OPTIONS=-Xmx1536m HOME=/tmp
 EXPOSE 8000
 CMD ["uvicorn","app:app","--host","0.0.0.0","--port","8000","--workers","1"]
