@@ -1596,7 +1596,27 @@ export default {
         const imageCreateIntent = /(?:اعمل|اعملي|أنشئ|انشئ|أنشئي|انشئي|ارسم|ارسمي|ولد|ولّد|ولدي|صمم|صمّم)\s+(?:لي\s+)?(?:صورة|صوره|رسمة|رسمه|تصميم)/u.test(message);
         const videoIntent = /(?:اعمل|اعملي|أنشئ|انشئ|ارسم|صمم|صمّم|ولد|ولّد)\s+(?:لي\s+)?(?:فيديو|فيلم|مقطع فيديو)/u.test(message);
         const fileIntent = /(?:حلل|حللي|افحص|افحصي|اقرأ|اقرأي|حلّل|حلّلي)\s+(?:لي\s+)?(?:الملف|ملف|المستند)/u.test(message);
-        if (cameraIntent && !body.attachments?.length) {
+        const chatTask = message.match(/^\s*(?:خططي\s+ونفذي|خططى\s+ونفذي|نفذي|نفذ)\s+(?:لي\s+)?(?:مهمة|المهمة)\s*[:：]?\s*([\s\S]+)$/u);
+        if (chatTask && !body.attachments?.length) {
+          const permission = await getPermission(env, "agent.autonomy.execute");
+          if (!permission?.enabled) {
+            reply = "صلاحية تنفيذ المهام غير مفعلة. فعّليها من الإعدادات أولاً.";
+          } else {
+            progress("تجهيز وكلاء التخطيط والتنفيذ");
+            let taskId = null;
+            try {
+              await ensureDefaultAgents(env);
+              taskId = await createTask(env, {title: chatTask[1].slice(0,300), description: chatTask[1]});
+              progress("تقسيم المهمة إلى خطوات");
+              const planned = await planTask(env, taskId);
+              if (!planned?.steps?.length) throw new Error("لم تتكون خطة قابلة للتنفيذ");
+              progress("تنفيذ الخطوات ومراجعة النتائج");
+              const result = await executeTask(env, taskId, "agent_assistant");
+              reply = (result.outputs || []).map(x => "## " + x.title + "\n\n" + x.output).join("\n\n") || result.message;
+              if (result.status !== "completed") reply += "\n\nبعض النتائج تحتاج مراجعة.";
+            } catch(e) { reply = "تعذر إكمال المهمة" + (taskId ? " (رقمها: " + taskId + ")" : "") + ": " + e.message; }
+          }
+        } else if (cameraIntent && !body.attachments?.length) {
           progress("تجهيز طلب الكاميرا بعد موافقتك");
           reply = "اضغط على زر فتح الكاميرا، وبعد التقاط الصورة ابعتها هنا عشان أقدر أحللها. الكاميرا مش هتشتغل من غير موافقتك.";
           clientAction = "camera";
