@@ -1119,10 +1119,20 @@ async function copyCode(text,button){
  }catch(error){button.textContent="تعذر النسخ";}
 }
 function downloadCode(text,filename){
- const blob=new Blob([text],{type:"text/plain;charset=utf-8"});
+ const type=/\.html?$/i.test(filename)?"text/html":/\.css$/i.test(filename)?"text/css":/\.js$/i.test(filename)?"text/javascript":"text/plain";
+ const blob=new Blob([text],{type:type+";charset=utf-8"});
  const url=URL.createObjectURL(blob);const link=document.createElement("a");
  link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();
  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function previewHtml(code){
+ const dialog=document.createElement("dialog");
+ dialog.style.cssText="width:min(95vw,900px);height:85vh;max-height:none;padding:0;border:0;border-radius:12px;background:#222;color:white";
+ const bar=document.createElement("div");bar.style.cssText="display:flex;justify-content:space-between;align-items:center;padding:10px";
+ const label=document.createElement("strong");label.textContent="معاينة اللعبة";
+ const close=document.createElement("button");close.textContent="إغلاق";close.onclick=()=>dialog.close();bar.append(label,close);
+ const frame=document.createElement("iframe");frame.setAttribute("sandbox","allow-scripts");frame.style.cssText="width:100%;height:calc(100% - 48px);border:0;background:white";frame.srcdoc=code;
+ dialog.append(bar,frame);document.body.append(dialog);dialog.addEventListener("close",()=>dialog.remove(),{once:true});dialog.showModal();
 }
 function sokaraMarkdown(host,source){
  const inline=(node,text)=>{const re=/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;let last=0,m;while((m=re.exec(text))){node.append(document.createTextNode(text.slice(last,m.index)));let el;if(m[0].startsWith("**")){el=document.createElement("strong");el.textContent=m[0].slice(2,-2);}else if(m[0].startsWith("`")){el=document.createElement("code");el.textContent=m[0].slice(1,-1);}else{const x=m[0].match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);el=document.createElement("a");el.textContent=x[1];el.href=x[2];el.target="_blank";el.rel="noopener noreferrer";}node.append(el);last=re.lastIndex;}node.append(document.createTextNode(text.slice(last)));};
@@ -1144,7 +1154,9 @@ function appendRichMessage(container,content){
   const actions=document.createElement("div");actions.className="code-actions";
   const copy=document.createElement("button");copy.type="button";copy.className="code-action";copy.textContent="نسخ الكود";copy.addEventListener("click",()=>copyCode(code,copy));
   const dl=document.createElement("button");dl.type="button";dl.className="code-action download";dl.textContent="تحميل الملف";dl.addEventListener("click",()=>downloadCode(code,filename));
-  actions.append(copy,dl);bar.append(label,actions);
+  actions.append(copy,dl);
+  if(lang.toLowerCase()==="html"||/\.html?$/i.test(filename)){const preview=document.createElement("button");preview.type="button";preview.className="code-action";preview.textContent="تشغيل اللعبة";preview.addEventListener("click",()=>previewHtml(code));actions.append(preview);}
+  bar.append(label,actions);
   const pre=document.createElement("pre");const codeEl=document.createElement("code");codeEl.textContent=code;pre.appendChild(codeEl);
   card.append(bar,pre);container.appendChild(card);last=fence.lastIndex;
  }
