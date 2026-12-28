@@ -1368,6 +1368,26 @@ export default {
       });
     }
 
+    // Temporary owner-only evaluation endpoint. Remove after testing.
+    if (path === "/api/owner/evaluate" && method === "POST") {
+      if (String(env.SOKARA_OWNER_TOKEN || "").trim().length < 32 ||
+          !(await ownerAuthenticated(request, env))) {
+        return json({ error: "Owner authentication required" }, 401, { "Cache-Control": "no-store" });
+      }
+      if (!env.AI) return json({ error: "AI unavailable" }, 503, { "Cache-Control": "no-store" });
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400, { "Cache-Control": "no-store" }); }
+      const message = typeof body?.message === "string" ? body.message.trim() : "";
+      if (!message || message.length > 2000) return json({ error: "Message must be 1-2000 characters" }, 400, { "Cache-Control": "no-store" });
+      try {
+        const answer = await getAIReply(env, message, [], [], "", false);
+        return json({ answer }, 200, { "Cache-Control": "no-store" });
+      } catch (error) {
+        console.error("Evaluation failed:", error.message);
+        return json({ error: "AI evaluation failed" }, 502, { "Cache-Control": "no-store" });
+      }
+    }
+
     if (path === "/api/health" && method === "GET") {
       return json({ ok: true, service: "Sokara AI", version: 1 });
     }
