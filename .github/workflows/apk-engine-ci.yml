@@ -1,0 +1,36 @@
+name: APK engine CI
+on:
+  push:
+    paths:
+      - 'apk-engine/**'
+      - '.github/workflows/apk-engine-ci.yml'
+  pull_request:
+    paths:
+      - 'apk-engine/**'
+      - '.github/workflows/apk-engine-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build APK engine image
+        run: docker build -t sokara-apk-engine ./apk-engine
+      - name: Start engine
+        run: |
+          docker run -d --name engine -p 127.0.0.1:8000:8000 sokara-apk-engine
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8000/health > health.json && break
+            sleep 2
+          done
+          cat health.json
+          python -c "import json; d=json.load(open('health.json')); assert d['ready'] and all(d['tools'].values()), d"
+      - name: Check unauthenticated requests are rejected
+        run: |
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/analyze)" = 401 || test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/analyze)" = 422
+      - name: Show logs
+        if: always()
+        run: docker logs engine
