@@ -71,7 +71,13 @@ def verify(apk):
 def decode(apk,root):
     smali=root/"decoded"; java=root/"java"
     run(["apktool","d","-f",str(apk),"-o",str(smali)])
-    run(["jadx","--no-res","-d",str(java),str(apk)])
+    with zipfile.ZipFile(apk) as z:
+        has_dex=any(n.endswith(".dex") for n in z.namelist())
+    if has_dex:
+        run(["jadx","--no-res","-d",str(java),str(apk)])
+    else:
+        java.mkdir()
+        (java/"README.txt").write_text("No DEX bytecode found; this APK has no Java source to decompile.")
     return smali,java
 
 def source_bundle(root,report_data):
