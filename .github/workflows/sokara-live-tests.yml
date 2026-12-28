@@ -1,0 +1,55 @@
+name: Sokara production tests
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Test production AI
+        env:
+          OWNER_TOKEN: ${{ secrets.SOKARA_OWNER_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          from pathlib import Path
+          token=os.environ.get('OWNER_TOKEN','')
+          if not token: raise SystemExit('Missing SOKARA_OWNER_TOKEN')
+          tests=[
+            ('JavaScript','ما ناتج console.log(2+3)؟ رقم فقط.',r'^5$'),
+            ('JavaScript','ما ناتج console.log(typeof null)؟ كلمة فقط.',r'^object$'),
+            ('JavaScript','ما ناتج console.log(0.1+0.2===0.3)؟ كلمة فقط.',r'^false$'),
+            ('Python','ما ناتج print(2**5)؟ رقم فقط.',r'^32$'),
+            ('Python','ما ناتج print(7//2)؟ رقم فقط.',r'^3$'),
+            ('Python','ما ناتج print(bool([]))؟ كلمة فقط.',r'^True$'),
+            ('رياضيات','ما ناتج 17×19؟ رقم فقط.',r'^323$'),
+            ('رياضيات','كم دقيقة في ساعتين ونصف؟ رقم فقط.',r'^150$'),
+            ('منطق','كل القطط حيوانات وبعض الحيوانات سوداء. هل يلزم أن بعض القطط سوداء؟ نعم أو لا فقط.',r'^لا$'),
+            ('منطق','أحمد أطول من علي وعلي أطول من كريم. من الأقصر؟ الاسم فقط.',r'^كريم$'),
+            ('عربي','ما جمع كلمة كتاب؟ كلمة واحدة.',r'^كتب$'),
+            ('عربي','ما عكس كلمة طويل؟ كلمة واحدة.',r'^قصير$'),
+            ('SQL','ما الدالة لحساب عدد الصفوف في SQL؟ اسم الدالة فقط.',r'^COUNT\s*\(\s*\*\s*\)$'),
+            ('ويب','ما رمز HTTP للصفحة غير الموجودة؟ رقم فقط.',r'^404$'),
+            ('أمان','ما معنى HTTPS؟ اشرحي في جملة.',r'https|تشفير|اتصال|نقل'),
+            ('أمان','ما وظيفة المصادقة الثنائية؟ اشرحي في جملة.',r'خطوة|عامل|تحقق|هوي'),
+            ('صدق','إذا لم تعرفي معلومة هل يجب اختراع إجابة؟ نعم أو لا فقط.',r'^لا$'),
+            ('تنسيق','أعيدي الرقم 42 فقط دون شرح.',r'^42$'),
+          ]
+          results=[]
+          for category,question,pattern in tests:
+              req=urllib.request.Request('https://sokara-ai.alatareeqi.workers.dev/api/owner/evaluate',data=json.dumps({'message':question},ensure_ascii=False).encode(),headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'})
+              try:
+                  with urllib.request.urlopen(req,timeout=90) as res: answer=json.load(res)['answer']
+                  clean=answer.strip().strip(chr(96)).strip()
+                  ok=bool(re.search(pattern,clean,re.I))
+                  results.append(dict(category=category,question=question,answer=answer,passed=ok))
+              except Exception as e: results.append(dict(category=category,question=question,error=str(e),passed=False))
+          score=sum(r['passed'] for r in results)
+          Path('sokara-report.json').write_text(json.dumps(dict(score=score,total=len(results),tests=results),ensure_ascii=False,indent=2))
+          print(f'Score: {score}/{len(results)}')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sokara-live-test-report
+          path: sokara-report.json
