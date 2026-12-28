@@ -1149,6 +1149,15 @@ function appendRichMessage(container,content){
  if(last<source.length||index===0){const p=document.createElement("div");p.className="chat-text";sokaraMarkdown(p,source.slice(last));container.appendChild(p);}
 }
 function addMessageTime(item,date){const meta=document.createElement("div");meta.className="message-meta";const d=date?new Date(date):new Date();meta.textContent=Number.isNaN(d.getTime())?"":d.toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"});item.appendChild(meta);return meta;}
+const chatScroller=document.querySelector("main");
+let chatScrollVersion=0;
+if("scrollRestoration" in history)history.scrollRestoration="manual";
+function scrollChatToBottom(settle=false){
+ const version=++chatScrollVersion;
+ const apply=()=>{if(version===chatScrollVersion)chatScroller.scrollTop=chatScroller.scrollHeight;};
+ apply();requestAnimationFrame(apply);
+ if(settle){setTimeout(apply,120);setTimeout(apply,450);setTimeout(apply,1000);}
+}
 function showHistory(rows){
  chatLog.hidden=false;message.hidden=true;chatLog.innerHTML="";
  document.getElementById("emptyWelcome").hidden=rows.length>0;
@@ -1156,12 +1165,13 @@ function showHistory(rows){
   const item=document.createElement("div");item.className="chat-line "+(row.role==="user"?"user":"assistant");
   appendRichMessage(item,row.content);if(row.role==="assistant")sokaraReplyActions(item,row.content);if(row.role==="user")addMessageTime(item,row.created_at||row.createdAt);chatLog.appendChild(item);
  });
- chatLog.scrollTop=chatLog.scrollHeight;
+ scrollChatToBottom(true);
+ chatLog.querySelectorAll("img").forEach(img=>{if(!img.complete)img.addEventListener("load",()=>{if(chatScroller.scrollHeight-chatScroller.clientHeight-chatScroller.scrollTop<200)scrollChatToBottom();},{once:true});});
 }
-function createWorkProgress(item){const started=Date.now(),steps=[];const details=document.createElement("details");details.className="work-progress";details.open=true;const summary=document.createElement("summary");const label=document.createElement("span");summary.append(label);const list=document.createElement("ol");details.append(summary,list);item.append(details);const elapsed=()=>Math.floor((Date.now()-started)/1000);const timer=setInterval(()=>{label.textContent="جاري العمل · "+elapsed()+" ث";},1000);label.textContent="جاري العمل · 0 ث";function step(text){for(const li of steps)li.classList.remove("active");const li=document.createElement("li");li.textContent=text;li.className="active";list.append(li);steps.push(li);chatLog.scrollTop=chatLog.scrollHeight;}function finish(){clearInterval(timer);for(const li of steps)li.classList.remove("active");label.textContent="استغرق التنفيذ "+elapsed()+" ثانية";details.open=false;return details;}function discard(){clearInterval(timer);details.remove();}return{step,finish,discard};}
+function createWorkProgress(item){const started=Date.now(),steps=[];const details=document.createElement("details");details.className="work-progress";details.open=true;const summary=document.createElement("summary");const label=document.createElement("span");summary.append(label);const list=document.createElement("ol");details.append(summary,list);item.append(details);const elapsed=()=>Math.floor((Date.now()-started)/1000);const timer=setInterval(()=>{label.textContent="جاري العمل · "+elapsed()+" ث";},1000);label.textContent="جاري العمل · 0 ث";function step(text){for(const li of steps)li.classList.remove("active");const li=document.createElement("li");li.textContent=text;li.className="active";list.append(li);steps.push(li);scrollChatToBottom();}function finish(){clearInterval(timer);for(const li of steps)li.classList.remove("active");label.textContent="استغرق التنفيذ "+elapsed()+" ثانية";details.open=false;return details;}function discard(){clearInterval(timer);details.remove();}return{step,finish,discard};}
 function sokaraReplyActions(item,text){const bar=document.createElement("div");bar.className="reply-actions";const copy=document.createElement("button");copy.type="button";copy.textContent="نسخ";copy.addEventListener("click",()=>copyCode(text,copy));bar.append(copy);item.append(bar);}
-function showCurrentReply(text){chatLog.hidden=false;message.hidden=true;const item=document.createElement("div");item.className="chat-line assistant";appendRichMessage(item,text);sokaraReplyActions(item,text);chatLog.appendChild(item);item.scrollIntoView({block:"end"});return item;}
-async function showProgressiveReply(text,placeholder){placeholder.classList.remove("thinking");placeholder.replaceChildren();const view=document.createElement("div");placeholder.append(view);const chars=Array.from(text);let n=0;while(n<chars.length){n=Math.min(chars.length,n+Math.max(3,Math.ceil(chars.length/110)));view.textContent=chars.slice(0,n).join("");chatLog.scrollTop=chatLog.scrollHeight;await new Promise(r=>setTimeout(r,18));}view.remove();appendRichMessage(placeholder,text);sokaraReplyActions(placeholder,text);}
+function showCurrentReply(text){chatLog.hidden=false;message.hidden=true;const item=document.createElement("div");item.className="chat-line assistant";appendRichMessage(item,text);sokaraReplyActions(item,text);chatLog.appendChild(item);scrollChatToBottom();return item;}
+async function showProgressiveReply(text,placeholder){placeholder.classList.remove("thinking");placeholder.replaceChildren();const view=document.createElement("div");placeholder.append(view);const chars=Array.from(text);let n=0;while(n<chars.length){n=Math.min(chars.length,n+Math.max(3,Math.ceil(chars.length/110)));view.textContent=chars.slice(0,n).join("");scrollChatToBottom();await new Promise(r=>setTimeout(r,18));}view.remove();appendRichMessage(placeholder,text);sokaraReplyActions(placeholder,text);}
 
 async function loadConversations(){
  conversationList.innerHTML = '<p class="drawer-note">جاري التحميل...</p>';
@@ -1311,6 +1321,7 @@ function newConversationId(){
 }
 
 function newConversation(){
+ ++chatScrollVersion;chatScroller.scrollTop=0;
  localStorage.setItem("sokara_conversation_id",newConversationId());
  chatLog.innerHTML = "";
  document.getElementById("emptyWelcome").hidden=false;
