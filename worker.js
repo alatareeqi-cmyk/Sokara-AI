@@ -467,6 +467,17 @@ async function getRelevantProgrammingReferences(env, message, limit = 5) {
 async function getAIReply(env, message, history, memories, previousContext, advancedMode = false) {
   const relevantMemories = getRelevantMemories(memories, message, 12);
   const programmingReferences = await getRelevantProgrammingReferences(env, message, 5);
+  const securityQuery = /أمن|سيبراني|ثغرة|اختراق|هجوم|دفاع|شبكات|تصيد|malware|phishing|security|cyber|red team|blue team|owasp|vulnerab/i.test(message);
+  let securityReference = "";
+  if (securityQuery && env.ASSETS) {
+    try {
+      const [catalog, policy] = await Promise.all([
+        env.ASSETS.fetch(new Request("https://sokara.internal/cybersecurity-library/01-red-blue.md")),
+        env.ASSETS.fetch(new Request("https://sokara.internal/cybersecurity-library/99-policy.md"))
+      ]);
+      if (catalog.ok && policy.ok) securityReference = (await catalog.text()).slice(0,9000) + "\n\n" + (await policy.text()).slice(0,5000);
+    } catch(e) { console.warn("Security library unavailable:",e.message); }
+  }
 
   const memoryText = relevantMemories.length
     ? relevantMemories.map(item => "- " + item.memory_value).join("\n")
@@ -476,6 +487,7 @@ async function getAIReply(env, message, history, memories, previousContext, adva
     SYSTEM_PROMPT +
     "\n\nالذكريات المرتبطة بالسؤال الحالي:\n" + memoryText +
     "\n\nمراجع البرمجة المسترجعة من مكتبة سُكّرة (إن وجدت):\n" + (programmingReferences.length ? programmingReferences.map((item, i) => `[${i+1}] ${item.title}\nالمصدر: ${item.source || "غير محدد"}\n${item.content}`).join("\n\n") : "لا توجد مقتطفات مرجعية مطابقة في قاعدة المعرفة حالياً.") +
+    "\n\nمرجع الأمن السيبراني وقواعد الاستخدام:\n" + (securityReference || "لا يوجد مرجع محلي متاح لهذا السؤال.") +
     "\n\nمقتطفات من المحادثات السابقة:\n" + previousContext +
     "\n\nتعليمات استخدام السياق:\n" +
     "- استخدمي الذكريات عندما تكون مرتبطة بالسؤال.\n" +
