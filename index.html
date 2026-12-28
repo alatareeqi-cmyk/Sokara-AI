@@ -487,6 +487,13 @@ main>h1,main>.intro,.avatar-wrap,.wave,.controls,.execution-mode,.code-hint,#sys
 #voiceWaves i:nth-child(2),#voiceWaves i:nth-child(4){animation-delay:.2s}#voiceWaves i:nth-child(3){animation-delay:.35s}
 @keyframes voicebar{to{height:20px}}
 @media(prefers-reduced-motion:reduce){.thinking,.thinking i,#voiceWaves i{animation:none}}
+/* Explicit physical sides: parent direction must not reverse flex alignment */
+#chatLog{direction:ltr!important;align-items:stretch!important}
+#chatLog .chat-line.user{align-self:flex-start!important;margin-right:auto!important;margin-left:0!important}
+#chatLog .chat-line.assistant{align-self:flex-end!important;margin-left:auto!important;margin-right:0!important}
+#chatLog .chat-line{direction:rtl!important;text-align:right!important}
+#voiceStatus{display:none;font-size:12px;color:#ddd;padding:0 8px}
+#voiceStatus:not(:empty){display:block}
 </style>
 <header>
  <div class="brand">Sokara <span>AI</span>
@@ -628,7 +635,7 @@ main>h1,main>.intro,.avatar-wrap,.wave,.controls,.execution-mode,.code-hint,#sys
   <div id="attachMenu" hidden><button type="button" data-pick="attachFiles">الصور والملفات</button><button type="button" data-pick="attachCamera">الكاميرا</button></div>
   <div id="attachPreview" aria-live="polite"></div>
   <input id="question" placeholder="اكتبلي عايز إيه..." autocomplete="off">
-  <span id="voiceWaves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><button type="button" id="voiceModeButton" aria-label="بدء التسجيل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></button>
+  <span id="voiceStatus" role="status"></span><span id="voiceWaves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><button type="button" id="voiceModeButton" aria-label="بدء التسجيل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></button>
   <button class="primary" id="sendButton" aria-label="إرسال">إرسال</button>
  </form>
  <div class="code-hint">💻 الأكواد هتظهر في مربعات منفصلة مع أزرار النسخ وتحميل الملف.</div>
@@ -975,12 +982,7 @@ function stopVoice(){
  }
  if("speechSynthesis" in window) speechSynthesis.cancel();
 
- if(recognition){
-  try{recognition.abort();}catch(e){}
- }
-
- listening = false;
- if(typeof voiceUI==="function")voiceUI(false);
+ if(typeof stopDictation==="function")stopDictation();
  micButton.textContent = "🎙 اتكلم معايا";
  setTalking(false);
  hint.textContent = "تم إيقاف الصوت والاستماع.";
@@ -996,38 +998,65 @@ speakButton.addEventListener("click",()=>{
 stopButton.addEventListener("click",stopVoice);
 
 const voiceButton=document.getElementById("voiceModeButton");
+const voiceStatus=document.getElementById("voiceStatus");
 const micIcon=voiceButton.innerHTML;
-let voiceBase="";
-let finalVoice="";
+let voiceBase="",finalVoice="",voiceWanted=false,voiceRetry=null,voiceSession=0,voiceFailures=0;
 function voiceUI(active){
  voiceButton.classList.toggle("recording",active);
  chatForm.classList.toggle("recording",active);
  voiceButton.innerHTML=active?'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>':micIcon;
  voiceButton.setAttribute("aria-label",active?"إيقاف التسجيل":"بدء التسجيل");
 }
+function stopDictation(){
+ voiceWanted=false;voiceSession++;clearTimeout(voiceRetry);voiceRetry=null;
+ const rec=recognition;recognition=null;listening=false;
+ if(rec){try{rec.stop();}catch(e){}}
+ voiceUI(false);
+}
 function startListening(){
  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!Recognition){hint.textContent="التعرف على الكلام غير مدعوم في المتصفح.";return;}
- if(listening)return;
+ if(!Recognition){voiceStatus.textContent="المتصفح لا يدعم تحويل الصوت لنص.";return;}
+ if(voiceWanted)return;
  if("speechSynthesis" in window)speechSynthesis.cancel();
- voiceBase=questionInput.value.trim();finalVoice="";
- const rec=new Recognition();recognition=rec;
- rec.lang="ar-EG";rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=1;
- rec.onstart=()=>{listening=true;voiceUI(true);};
- rec.onresult=event=>{
-  let interim="";
-  for(let i=event.resultIndex;i<event.results.length;i++){
-   const t=event.results[i][0].transcript.trim();
-   if(event.results[i].isFinal)finalVoice+=" "+t;else interim+=" "+t;
-  }
-  questionInput.value=[voiceBase,finalVoice,interim].join(" ").trim();
- };
- rec.onerror=event=>{if(event.error!=="aborted")hint.textContent=event.error==="not-allowed"?"اسمح للمتصفح باستخدام المايك.":"تعذر الاستماع.";};
- rec.onend=()=>{if(recognition===rec){listening=false;voiceUI(false);}};
- try{rec.start();listening=true;voiceUI(true);}catch(e){listening=false;voiceUI(false);}
+ voiceBase=questionInput.value.trim();finalVoice="";voiceWanted=true;voiceFailures=0;
+ const session=++voiceSession;
+ voiceUI(true);voiceStatus.textContent="جاري الاستماع...";
+ function begin(){
+  if(!voiceWanted||session!==voiceSession)return;
+  const rec=new Recognition();recognition=rec;
+  rec.lang="ar-EG";rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=1;
+  let fatal=false;
+  rec.onstart=()=>{if(session!==voiceSession)return;listening=true;voiceUI(true);};
+  rec.onresult=event=>{
+   if(session!==voiceSession)return;
+   voiceFailures=0;let interim="";
+   for(let i=event.resultIndex;i<event.results.length;i++){
+    const t=event.results[i][0].transcript.trim();
+    if(event.results[i].isFinal)finalVoice+=" "+t;else interim+=" "+t;
+   }
+   questionInput.value=[voiceBase,finalVoice,interim].filter(Boolean).join(" ").trim();
+   questionInput.dispatchEvent(new Event("input",{bubbles:true}));
+  };
+  rec.onerror=event=>{
+   if(session!==voiceSession)return;
+   if(["not-allowed","service-not-allowed","audio-capture","language-not-supported"].includes(event.error)){
+    fatal=true;voiceStatus.textContent=event.error==="not-allowed"?"اسمح للمتصفح باستخدام المايك.":event.error==="audio-capture"?"الميكروفون غير متاح.":"خدمة التعرف على الكلام غير متاحة.";
+   }
+  };
+  rec.onend=()=>{
+   if(session!==voiceSession)return;
+   listening=false;recognition=null;
+   if(!voiceWanted||fatal){stopDictation();return;}
+   voiceFailures++;
+   if(voiceFailures>5){voiceStatus.textContent="تعذر استمرار الاستماع. جرّب مرة أخرى.";stopDictation();return;}
+   voiceRetry=setTimeout(begin,Math.min(500*voiceFailures,2500));
+  };
+  try{rec.start();}catch(e){voiceStatus.textContent="تعذر بدء الاستماع.";stopDictation();}
+ }
+ begin();
 }
 micButton.addEventListener("click",startListening);
-voiceButton.addEventListener("click",()=>{if(listening){recognition?.stop();listening=false;voiceUI(false);}else startListening();});
+voiceButton.addEventListener("click",()=>{if(voiceWanted){stopDictation();voiceStatus.textContent="";}else startListening();});
 
 function openDrawer(){
  drawerBackdrop.classList.add("open");
