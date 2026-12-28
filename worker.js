@@ -1592,7 +1592,7 @@ export default {
 
         if (body.attachments?.length) {
           progress(body.attachments.some(f => String(f.type || "").startsWith("image/")) ? "إرسال الصورة لنموذج الرؤية" : "إرسال المرفقات للتحليل");
-          reply = await analyzeAttachments(env, message, body.attachments, history);
+          reply = await analyzeAttachments(env, message, body.attachments, history, progress);
         } else if (learningResult.handled) {
           reply = learningResult.reply;
         } else if (memoryResult.handled) {
