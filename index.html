@@ -504,6 +504,8 @@ main>h1,main>.intro,.avatar-wrap,.wave,.controls,.execution-mode,.code-hint,#sys
 #chatForm #voiceModeButton{grid-column:2;grid-row:2}
 #chatForm #question{grid-column:3;grid-row:2;direction:rtl;text-align:right}
 #chatForm #question{width:100%!important;min-width:0!important;box-sizing:border-box!important;pointer-events:auto!important;touch-action:manipulation;font-size:16px!important}
+#chatForm #question{display:block!important;resize:none;min-height:44px;max-height:160px;height:44px;overflow-y:auto;overflow-x:hidden;padding:12px 8px!important;border:0!important;outline:none;background:transparent!important;color:#fff!important;font-family:inherit;line-height:24px;white-space:pre-wrap;overflow-wrap:anywhere;align-self:center}
+
 #chatForm #voiceStatus:not(:empty){position:absolute!important;display:block!important;width:auto!important;height:auto!important;max-width:calc(100% - 20px);left:10px;right:10px;bottom:calc(100% + 8px);margin:0!important;padding:8px 12px!important;overflow:visible!important;clip:auto!important;white-space:normal!important;border:1px solid #454545!important;border-radius:12px;background:#242424;color:#fff;font-size:14px;pointer-events:none!important;grid-row:auto!important}
 #chatForm #attachButton{grid-column:4;grid-row:2}
 #chatForm #attachPreview{position:static!important;grid-column:1/-1;grid-row:1;display:flex;justify-content:flex-end;align-items:flex-start;gap:8px;overflow-x:auto;background:transparent!important;padding:4px!important;border-radius:0!important}
@@ -652,7 +654,7 @@ main>h1,main>.intro,.avatar-wrap,.wave,.controls,.execution-mode,.code-hint,#sys
   <input type="file" id="attachCamera" hidden accept="image/*" capture="environment">
   <div id="attachMenu" hidden><button type="button" data-pick="attachFiles">الصور والملفات</button><button type="button" data-pick="attachCamera">الكاميرا</button></div>
   <div id="attachPreview" aria-live="polite"></div>
-  <input id="question" placeholder="اكتبلي عايز إيه..." autocomplete="off">
+  <textarea id="question" rows="1" placeholder="اكتبلي عايز إيه..." autocomplete="off" aria-label="اكتب رسالتك"></textarea>
   <span id="voiceStatus" role="status" aria-live="polite"></span><button type="button" id="voiceModeButton" aria-label="بدء التسجيل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></button>
   <button class="primary" id="sendButton" aria-label="إرسال">إرسال</button>
  </form>
@@ -796,6 +798,10 @@ const wave = document.getElementById("wave");
 const message = document.getElementById("message");
 const hint = document.getElementById("hint");
 const questionInput = document.getElementById("question");
+function resizeQuestion(){questionInput.style.height="44px";questionInput.style.height=Math.min(160,Math.max(44,questionInput.scrollHeight))+"px";}
+questionInput.addEventListener("input",resizeQuestion);
+questionInput.form.addEventListener("reset",()=>setTimeout(resizeQuestion,0));
+resizeQuestion();
 const chatForm = document.getElementById("chatForm");
  document.getElementById("quickTasksButton")?.addEventListener("click",()=>document.getElementById("openTasksButton")?.click());
  document.getElementById("quickCyberButton")?.addEventListener("click",()=>document.getElementById("openCyberButton")?.click());
@@ -1344,7 +1350,7 @@ function newConversation(){
  message.textContent = "أهلاً بيك ❤️ أنا سُكّرة، نبدأ كلامنا من جديد؟";
  hint.textContent = "محادثة جديدة جاهزة.";
  closeDrawer();
- questionInput.value = "";
+ questionInput.value = ""; resizeQuestion();
 }
 
 document.getElementById("newChatButton").addEventListener("click",newConversation);
@@ -1371,7 +1377,7 @@ async function sendMessage(text,retryState=null){
 
  document.getElementById("emptyWelcome").hidden=true;
  chatLog.hidden=false;message.hidden=true;
- const userBubble=retryState?retryState.bubble:document.createElement("div");userBubble.className="chat-line user";userBubble.replaceChildren();renderChatAttachments(userBubble,sentFiles);if(text){const userText=document.createElement("div");userText.className="user-message-text";userText.textContent=text;userBubble.append(userText);}const status=document.createElement("div");status.className="message-meta";status.textContent="جاري الإرسال...";userBubble.appendChild(status);if(!retryState){addUserEditAction(userBubble,text,sentFiles);chatLog.appendChild(userBubble);questionInput.value="";questionInput.dispatchEvent(new Event("input",{bubbles:true}));pendingFiles.splice(0,sentFiles.length);renderAttachments();}
+ const userBubble=retryState?retryState.bubble:document.createElement("div");userBubble.className="chat-line user";userBubble.replaceChildren();renderChatAttachments(userBubble,sentFiles);if(text){const userText=document.createElement("div");userText.className="user-message-text";userText.textContent=text;userBubble.append(userText);}const status=document.createElement("div");status.className="message-meta";status.textContent="جاري الإرسال...";userBubble.appendChild(status);if(!retryState){addUserEditAction(userBubble,text,sentFiles);chatLog.appendChild(userBubble);questionInput.value="";resizeQuestion();questionInput.dispatchEvent(new Event("input",{bubbles:true}));pendingFiles.splice(0,sentFiles.length);renderAttachments();}
  const thinkingBubble=document.createElement("div");thinkingBubble.className="chat-line assistant";const work=createWorkProgress(thinkingBubble);const replyPlaceholder=document.createElement("div");replyPlaceholder.className="thinking";replyPlaceholder.innerHTML="سُكّرة بتفكر <span><i></i><i></i><i></i></span>";thinkingBubble.append(replyPlaceholder);chatLog.appendChild(thinkingBubble);work.step("تجهيز الطلب");thinkingBubble.scrollIntoView({block:"end"});
  hint.textContent = "جاري الاتصال بالعقل الذكي ❤️";
 
