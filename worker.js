@@ -1570,7 +1570,7 @@ export default {
 
       const message = String(body.message || "").trim();
       const advancedMode = body.advancedMode === true;
-      if (!message || message.length > 4000 || (body.attachments && (!Array.isArray(body.attachments) || body.attachments.length > 4))) {
+      if ((!message && !body.attachments?.length) || message.length > 4000 || (body.attachments && (!Array.isArray(body.attachments) || body.attachments.length > 4))) {
         return json({ error: "Invalid message" }, 400);
       }
 
@@ -1592,7 +1592,7 @@ export default {
 
         if (body.attachments?.length) {
           progress(body.attachments.some(f => String(f.type || "").startsWith("image/")) ? "إرسال الصورة لنموذج الرؤية" : "إرسال المرفقات للتحليل");
-          reply = await analyzeAttachments(env, message, body.attachments, history, progress);
+          reply = await analyzeAttachments(env, message || "صفي الصور المرفقة، واقرئي النص الظاهر فيها، واذكري ما يمكن استنتاجه منها.", body.attachments, history, progress);
         } else if (learningResult.handled) {
           reply = learningResult.reply;
         } else if (memoryResult.handled) {
