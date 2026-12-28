@@ -318,6 +318,7 @@ main>h1,main>.intro,.wave,.speech,.controls,.execution-mode,.code-hint,.note{
 }
 
 #chatForm{flex-wrap:wrap}#chatForm #attachButton{font-size:28px;transform:none}#chatForm #attachButton:after,#chatForm #attachMenu button:after{content:none}#attachMenu{position:absolute;bottom:100%;inset-inline-start:0;background:#172719;padding:8px;border-radius:12px;z-index:50}#attachMenu:not([hidden]){display:grid;gap:6px}#chatForm #attachMenu button{width:auto;height:auto;font-size:14px;padding:10px;border-radius:8px}#attachPreview{flex:0 0 100%;display:flex;gap:8px;overflow:auto}#attachPreview:empty{display:none}#attachPreview .attachment{display:flex;align-items:center;gap:5px;background:#203624;padding:5px;border-radius:8px;font-size:12px}#attachPreview img{width:44px;height:44px;object-fit:cover;border-radius:6px}#chatForm .attachment button{width:26px;height:26px;flex:0 0 26px;font-size:18px}#chatForm .attachment button:after{content:none}\n.chat-text{white-space:normal;line-height:1.85;overflow-wrap:anywhere}.chat-text p{margin:.55em 0;white-space:pre-wrap}.chat-text h1,.chat-text h2,.chat-text h3,.chat-text h4{margin:1em 0 .4em;line-height:1.4}.chat-text ul,.chat-text ol{padding-inline-start:1.5em}.chat-text code{background:#ffffff14;padding:2px 4px;border-radius:4px}.chat-text a{color:#8ee7ad}.reply-actions{display:flex;gap:8px;margin-top:10px}.reply-actions button{border:0;background:transparent;color:#aaa;padding:6px 10px;font-size:13px}.reply-actions button:active{color:white}\n .work-progress{font-size:14px;color:#a9b1ad;margin:8px 0 14px;direction:rtl;text-align:right}.work-progress summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:5px 0}.work-progress summary::-webkit-details-marker{display:none}.work-progress summary:before{content:"⌄";font-size:18px}.work-progress[open] summary:before{content:"⌃"}.work-progress ol{margin:4px 0 8px;padding:0 24px 0 0;line-height:2}.work-progress li{padding-inline-start:4px}.work-progress li.active{color:#dce5df}.work-progress li.active::marker{color:#80dca2}
+ .drawer details{margin:10px 0}.drawer details>summary{padding:12px;border:1px solid #39552c;border-radius:12px;cursor:pointer}.conversation-row{padding:9px!important;min-width:0}.conversation-row .item-main{overflow:hidden}.conversation-row strong,.conversation-row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.conversation-row[hidden]{display:none!important}
 </style>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#071407">
@@ -531,7 +532,7 @@ main>h1,main>.intro,.avatar-wrap,.wave,.controls,.execution-mode,.code-hint,#sys
   <div class="drawer-note" style="padding:10px 12px;border:1px solid #39552c;border-radius:12px;background:#122214">
    <span style="color:#b9ed72">●</span> مساحتك الخاصة
   </div>
-  <h3>الإعدادات</h3>
+  <details class="drawer-settings"><summary>⚙️ الإعدادات</summary>
   <section class="voice-panel">
    <h3>قراءة الصور</h3>
    <p class="drawer-note">تفعيل ترخيص Meta لنموذج قراءة الصور على Cloudflare.</p>
@@ -590,25 +591,29 @@ main>h1,main>.intro,.avatar-wrap,.wave,.controls,.execution-mode,.code-hint,#sys
   </p>
  </section>
 
+</details>
   <button class="primary" id="newChatButton" type="button" style="width:100%">＋ محادثة جديدة</button>
   <button class="secondary" id="openTasksButton" type="button" style="width:100%;margin-top:9px">📋 لوحة المهام والوكلاء</button>
   <button class="secondary" id="openCyberButton" type="button" style="width:100%;margin-top:9px">🛡️ مختبر الأمن السيبراني</button>
-  <h3>الأدوات والاختصارات</h3>
+  <details class="drawer-tools"><summary>🧰 الأدوات والصلاحيات</summary>
   <div class="drawer-list" aria-label="اختصارات أدوات سُكّرة">
    <a class="drawer-item" href="/media.html"><span>🎨</span><span class="item-main"><strong>استوديو الصور والفيديو</strong><small>فتح الاستوديو مباشرة</small></span></a>
    <button class="drawer-item" type="button" id="drawerFileLabButton"><span>📁</span><span class="item-main"><strong>مختبر الملفات</strong><small>تحليل الملفات محليًا</small></span></button>
    <button class="drawer-item" type="button" id="drawerDeviceButton"><span>📱</span><span class="item-main"><strong>أدوات الهاتف</strong><small>الكاميرا والملفات والموقع والمشاركة</small></span></button>
    <button class="drawer-item" type="button" id="drawerPermissionsButton"><span>🔐</span><span class="item-main"><strong>صلاحيات سُكّرة</strong><small>إدارة الصلاحيات والموافقات</small></span></button>
   </div>
+  </details>
   <h3>المحادثات السابقة</h3>
+  <input id="conversationSearch" type="search" placeholder="بحث في المحادثات" aria-label="بحث في المحادثات" style="width:100%;padding:12px;border-radius:12px;background:#122214;color:inherit;border:1px solid #39552c">
   <div class="drawer-list" id="conversationList">
    <p class="drawer-note">جاري تحميل المحادثات...</p>
   </div>
-  <h3>ذاكرتي</h3>
+  <details class="drawer-memory"><summary>🧠 ذاكرتي</summary>
   <p class="drawer-note">المعلومات التي حفظتها سُكّرة عنك. يمكنك حذف أي معلومة بشكل مستقل.</p>
   <div class="drawer-list" id="memoryList">
    <p class="drawer-note">جاري تحميل الذاكرة...</p>
   </div>
+  </details>
  </aside>
 </div>
 
@@ -1175,7 +1180,8 @@ async function loadConversations(){
 
   data.conversations.forEach(item=>{
    const row = document.createElement("div");
-   row.className = "drawer-item";
+   row.className = "drawer-item conversation-row";
+   row.dataset.search = ((item.title || "") + " " + (item.last_message || "")).toLocaleLowerCase();
 
    const main = document.createElement("button");
    main.className = "item-main";
@@ -1192,18 +1198,22 @@ async function loadConversations(){
 
    const del = document.createElement("button");
    del.className = "danger";
-   del.textContent = "حذف";
+   del.textContent = "⋮";
    del.title = "حذف المحادثة";
-   del.addEventListener("click",()=>deleteConversation(item.conversation_id));
+   del.addEventListener("click",()=>{const action=prompt("اكتب 1 لتغيير الاسم أو 2 لحذف المحادثة");if(action==="1"){const name=prompt("اسم المحادثة",item.title || "محادثة جديدة");if(name&&name.trim())renameConversation(item.conversation_id,name.trim());}else if(action==="2")deleteConversation(item.conversation_id);});
 
    row.append(main,del);
    conversationList.appendChild(row);
   });
+  filterConversations();
  }catch(e){
   conversationList.innerHTML = '<p class="drawer-note">تعذر تحميل المحادثات.</p>';
  }
 }
 
+function filterConversations(){const q=(document.getElementById("conversationSearch").value||"").trim().toLocaleLowerCase();conversationList.querySelectorAll(".conversation-row").forEach(row=>row.hidden=!row.dataset.search.includes(q));}
+document.getElementById("conversationSearch").addEventListener("input",filterConversations);
+async function renameConversation(id,title){try{const r=await fetch("/api/conversations/"+encodeURIComponent(id),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({title})});if(!r.ok)throw Error("تعذر تغيير الاسم");await loadConversations();}catch(e){alert(e.message);}}
 async function openConversation(id){
  try{
   const response = await fetch(
