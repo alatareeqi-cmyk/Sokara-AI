@@ -1589,8 +1589,24 @@ export default {
           ? { handled: false, reply: "" }
           : await handleMemoryCommand(env, message);
         let reply;
-
-        if (body.attachments?.length) {
+        let clientAction = null;
+        // Explicit requests only: never activate a camera from model output or attachment text.
+        const cameraIntent = /(?:افتح|شغل|شغّل|استخدم|استخدمي|فعّل|فعل|التقط|التقطي|صورني|صوّرني)\s*(?:لي|لنا|الآن|دلوقتي)?\s*(?:الكاميرا|كاميرا|صورة بالكاميرا|صورة من الكاميرا|صورة)/u.test(message);
+        const imageEditIntent = /(?:عدّل|عدل|عدلي|حرر|حرري|غير|غيّر)\s+(?:لي\s+)?(?:الصورة|الصوره|صورتي|صوره)/u.test(message);
+        const imageCreateIntent = /(?:اعمل|اعملي|أنشئ|انشئ|أنشئي|انشئي|ارسم|ارسمي|ولد|ولّد|ولدي|صمم|صمّم)\s+(?:لي\s+)?(?:صورة|صوره|رسمة|رسمه|تصميم)/u.test(message);
+        const videoIntent = /(?:اعمل|اعملي|أنشئ|انشئ|ارسم|صمم|صمّم|ولد|ولّد)\s+(?:لي\s+)?(?:فيديو|فيلم|مقطع فيديو)/u.test(message);
+        const fileIntent = /(?:حلل|حللي|افحص|افحصي|اقرأ|اقرأي|حلّل|حلّلي)\s+(?:لي\s+)?(?:الملف|ملف|المستند)/u.test(message);
+        if (cameraIntent && !body.attachments?.length) {
+          progress("تجهيز طلب الكاميرا بعد موافقتك");
+          reply = "اضغط على زر فتح الكاميرا، وبعد التقاط الصورة ابعتها هنا عشان أقدر أحللها. الكاميرا مش هتشتغل من غير موافقتك.";
+          clientAction = "camera";
+        } else if (imageEditIntent || imageCreateIntent || videoIntent) {
+          progress("التحقق من توفر أداة الوسائط");
+          reply = "توليد وتحرير الصور والفيديو مش متاح حاليًا لأن محرك الوسائط غير موصول. أقدر أحلل صورة أو ملف تبعتهولي، لكن مش هادعي إني أنشأت وسائط.";
+        } else if (fileIntent && !body.attachments?.length) {
+          reply = "ارفع الملف هنا في المحادثة، وأنا هحلله مباشرة.";
+          clientAction = "file";
+        } else if (body.attachments?.length) {
           progress(body.attachments.some(f => String(f.type || "").startsWith("image/")) ? "إرسال الصورة لنموذج الرؤية" : "إرسال المرفقات للتحليل");
           reply = await analyzeAttachments(env, message || "صفي الصور المرفقة، واقرئي النص الظاهر فيها، واذكري ما يمكن استنتاجه منها.", body.attachments, history, progress);
         } else if (learningResult.handled) {
@@ -1624,6 +1640,7 @@ export default {
           reply,
           brainReady: true,
           advancedMode,
+          clientAction,
           brainType: BRAIN_VERSION
         });
       };
