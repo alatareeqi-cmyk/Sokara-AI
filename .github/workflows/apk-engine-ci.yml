@@ -30,7 +30,7 @@ jobs:
           python -c "import json; d=json.load(open('health.json')); assert d['ready'] and all(d['tools'].values()), d"
       - name: Check unauthenticated requests are rejected
         run: |
-          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/analyze)" = 401 || test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/analyze)" = 422
+          test "$(curl -s -o /dev/null -w '%{http_code}' -F file=@health.json http://127.0.0.1:8000/analyze)" = 401
       - name: Show logs
         if: always()
         run: docker logs engine
