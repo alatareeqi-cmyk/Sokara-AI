@@ -1,0 +1,8 @@
+{
+  "name":"sokara-evaluation",
+  "main":"evaluation-worker.js",
+  "compatibility_date":"2026-12-18",
+  "workers_dev":true,
+  "ai":{"binding":"AI"},
+  "assets":{"directory":"./programming-library","binding":"ASSETS","run_worker_first":true}
+}
