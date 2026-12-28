@@ -319,6 +319,7 @@ main>h1,main>.intro,.wave,.speech,.controls,.execution-mode,.code-hint,.note{
 
 #chatForm{flex-wrap:wrap}#chatForm #attachButton{font-size:28px;transform:none}#chatForm #attachButton:after,#chatForm #attachMenu button:after{content:none}#attachMenu{position:absolute;bottom:100%;inset-inline-start:0;background:#172719;padding:8px;border-radius:12px;z-index:50}#attachMenu:not([hidden]){display:grid;gap:6px}#chatForm #attachMenu button{width:auto;height:auto;font-size:14px;padding:10px;border-radius:8px}#attachPreview{flex:0 0 100%;display:flex;gap:8px;overflow:auto}#attachPreview:empty{display:none}#attachPreview .attachment{display:flex;align-items:center;gap:5px;background:#203624;padding:5px;border-radius:8px;font-size:12px}#attachPreview img{width:44px;height:44px;object-fit:cover;border-radius:6px}#chatForm .attachment button{width:26px;height:26px;flex:0 0 26px;font-size:18px}#chatForm .attachment button:after{content:none}\n.chat-text{white-space:normal;line-height:1.85;overflow-wrap:anywhere}.chat-text p{margin:.55em 0;white-space:pre-wrap}.chat-text h1,.chat-text h2,.chat-text h3,.chat-text h4{margin:1em 0 .4em;line-height:1.4}.chat-text ul,.chat-text ol{padding-inline-start:1.5em}.chat-text code{background:#ffffff14;padding:2px 4px;border-radius:4px}.chat-text a{color:#8ee7ad}.reply-actions{display:flex;gap:8px;margin-top:10px}.reply-actions button{border:0;background:transparent;color:#aaa;padding:6px 10px;font-size:13px}.reply-actions button:active{color:white}\n .work-progress{font-size:14px;color:#a9b1ad;margin:8px 0 14px;direction:rtl;text-align:right}.work-progress summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:5px 0}.work-progress summary::-webkit-details-marker{display:none}.work-progress summary:before{content:"⌄";font-size:18px}.work-progress[open] summary:before{content:"⌃"}.work-progress ol{margin:4px 0 8px;padding:0 24px 0 0;line-height:2}.work-progress li{padding-inline-start:4px}.work-progress li.active{color:#dce5df}.work-progress li.active::marker{color:#80dca2}
  .drawer details{margin:10px 0}.drawer details>summary{padding:12px;border:1px solid #39552c;border-radius:12px;cursor:pointer}.conversation-row{padding:9px!important;min-width:0}.conversation-row .item-main{overflow:hidden}.conversation-row strong,.conversation-row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.conversation-row[hidden]{display:none!important}
+.drawer-head-actions{display:flex;gap:6px;align-items:center}.drawer-head-actions .icon-btn{min-width:40px;min-height:40px}.drawer-back{width:100%;margin-bottom:10px}.drawer [hidden]{display:none!important}
 </style>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#071407">
@@ -527,12 +528,12 @@ main>h1,main>.intro,.avatar-wrap,.wave,.controls,.execution-mode,.code-hint,#sys
  <aside class="drawer" aria-label="القائمة الجانبية لسُكّرة">
   <div class="drawer-head">
    <strong>مساحة سُكّرة ❤️</strong>
-   <button class="icon-btn" id="closeDrawer" type="button">✕</button>
+   <div class="drawer-head-actions"><button class="icon-btn" id="drawerSettings" type="button" aria-label="الإعدادات" title="الإعدادات">⚙️</button><button class="icon-btn" id="drawerMemory" type="button" aria-label="الذاكرة" title="الذاكرة">🧠</button><button class="icon-btn" id="closeDrawer" type="button" aria-label="إغلاق">✕</button></div>
   </div>
-  <div class="drawer-note" style="padding:10px 12px;border:1px solid #39552c;border-radius:12px;background:#122214">
+  <div id="drawerHome"><div class="drawer-note" style="padding:10px 12px;border:1px solid #39552c;border-radius:12px;background:#122214">
    <span style="color:#b9ed72">●</span> مساحتك الخاصة
   </div>
-  <details class="drawer-settings"><summary>⚙️ الإعدادات</summary>
+  <div id="drawerSettingsPage" hidden><button class="secondary drawer-back" type="button" data-drawer-back>← رجوع</button><h3>⚙️ الإعدادات</h3>
   <section class="voice-panel">
    <h3>قراءة الصور</h3>
    <p class="drawer-note">تفعيل ترخيص Meta لنموذج قراءة الصور على Cloudflare.</p>
@@ -591,29 +592,22 @@ main>h1,main>.intro,.avatar-wrap,.wave,.controls,.execution-mode,.code-hint,#sys
   </p>
  </section>
 
-</details>
+  <button class="drawer-item" type="button" id="drawerPermissionsButton">🔐 إدارة الصلاحيات والموافقات</button>
+</div>
   <button class="primary" id="newChatButton" type="button" style="width:100%">＋ محادثة جديدة</button>
-  <button class="secondary" id="openTasksButton" type="button" style="width:100%;margin-top:9px">📋 لوحة المهام والوكلاء</button>
-  <button class="secondary" id="openCyberButton" type="button" style="width:100%;margin-top:9px">🛡️ مختبر الأمن السيبراني</button>
-  <details class="drawer-tools"><summary>🧰 الأدوات والصلاحيات</summary>
-  <div class="drawer-list" aria-label="اختصارات أدوات سُكّرة">
-   <a class="drawer-item" href="/media.html"><span>🎨</span><span class="item-main"><strong>استوديو الصور والفيديو</strong><small>فتح الاستوديو مباشرة</small></span></a>
-   <button class="drawer-item" type="button" id="drawerFileLabButton"><span>📁</span><span class="item-main"><strong>مختبر الملفات</strong><small>تحليل الملفات محليًا</small></span></button>
-   <button class="drawer-item" type="button" id="drawerDeviceButton"><span>📱</span><span class="item-main"><strong>أدوات الهاتف</strong><small>الكاميرا والملفات والموقع والمشاركة</small></span></button>
-   <button class="drawer-item" type="button" id="drawerPermissionsButton"><span>🔐</span><span class="item-main"><strong>صلاحيات سُكّرة</strong><small>إدارة الصلاحيات والموافقات</small></span></button>
-  </div>
-  </details>
+  <button id="openTasksButton" type="button" hidden></button><button id="openCyberButton" type="button" hidden></button>
   <h3>المحادثات السابقة</h3>
   <input id="conversationSearch" type="search" placeholder="بحث في المحادثات" aria-label="بحث في المحادثات" style="width:100%;padding:12px;border-radius:12px;background:#122214;color:inherit;border:1px solid #39552c">
   <div class="drawer-list" id="conversationList">
    <p class="drawer-note">جاري تحميل المحادثات...</p>
   </div>
-  <details class="drawer-memory"><summary>🧠 ذاكرتي</summary>
+  </div>
+  <div id="drawerMemoryPage" hidden><button class="secondary drawer-back" type="button" data-drawer-back>← رجوع</button><h3>🧠 ذاكرتي</h3>
   <p class="drawer-note">المعلومات التي حفظتها سُكّرة عنك. يمكنك حذف أي معلومة بشكل مستقل.</p>
   <div class="drawer-list" id="memoryList">
    <p class="drawer-note">جاري تحميل الذاكرة...</p>
   </div>
-  </details>
+  </div>
  </aside>
 </div>
 
@@ -1081,12 +1075,16 @@ questionInput.addEventListener("input",()=>{if(!voiceWriting&&voiceWanted)stopDi
 micButton.addEventListener("click",startListening);
 voiceButton.addEventListener("click",()=>{if(voiceWanted){stopDictation();voiceStatus.textContent="";}else startListening();});
 
+function showDrawerPage(page){const home=document.getElementById("drawerHome"),settings=document.getElementById("drawerSettingsPage"),memory=document.getElementById("drawerMemoryPage");home.hidden=page!=="home";settings.hidden=page!=="settings";memory.hidden=page!=="memory";document.getElementById("drawerSettings").setAttribute("aria-pressed",String(page==="settings"));document.getElementById("drawerMemory").setAttribute("aria-pressed",String(page==="memory"));document.querySelector(".drawer").scrollTop=0;if(page==="memory")loadMemories();}
 function openDrawer(){
- drawerBackdrop.classList.add("open");
+ showDrawerPage("home");drawerBackdrop.classList.add("open");
  loadConversations();
  loadMemories();
 }
 function closeDrawer(){drawerBackdrop.classList.remove("open");}
+document.getElementById("drawerSettings").addEventListener("click",()=>showDrawerPage("settings"));
+document.getElementById("drawerMemory").addEventListener("click",()=>showDrawerPage("memory"));
+document.querySelectorAll("[data-drawer-back]").forEach(b=>b.addEventListener("click",()=>showDrawerPage("home")));
 // Sidebar shortcuts open their tools directly; no chat command or activation prompt is needed.
 document.getElementById("drawerFileLabButton")?.addEventListener("click",()=>{closeDrawer();document.getElementById("sokaraFileLabBtn")?.click();});
 document.getElementById("drawerDeviceButton")?.addEventListener("click",()=>{closeDrawer();document.getElementById("sokaraDeviceBtn")?.click();});
