@@ -1419,6 +1419,21 @@ export default {
       if (method !== "GET") await securityAudit(env, "api_mutation", path, { method }, "accepted");
     }
 
+    if (method === "POST" && path === "/api/vision/activate") {
+      if (request.headers.get("Origin") !== url.origin) return json({error:"Origin not allowed"},403);
+      const body = await request.json().catch(()=>({}));
+      if (body.confirm !== "agree") return json({error:"تأكيد الترخيص مطلوب"},400);
+      if (!env.AI) return json({error:"Workers AI غير مربوط"},503);
+      try {
+        await env.AI.run("@cf/meta/llama-3.2-11b-vision-instruct", {prompt:"agree"});
+        await securityAudit(env,"vision_license_activation",path,{},"success");
+        return json({success:true});
+      } catch (e) {
+        await securityAudit(env,"vision_license_activation",path,{},"error");
+        return json({error:"تعذر تفعيل نموذج الرؤية",details:String(e.message)},502);
+      }
+    }
+
     if (method === "GET" && path === "/api/initiative") {
       return json({ success: true, initiatives: await getInitiatives(env) });
     }
