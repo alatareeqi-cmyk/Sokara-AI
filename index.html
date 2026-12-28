@@ -1376,7 +1376,21 @@ async function readAttachment(file){
   if(!sources.length||sources.length>4||sources.some(e=>e._data.uncompressedSize>100000))throw Error("المحادثة تدعم حتى 4 ملفات مصدر، كل ملف 100 كيلوبايت. استخدم مختبر الملفات للحزم الأكبر.");
   return Promise.all(sources.map(async e=>({name:e.name,type:"text/plain",text:await e.async("string")})));
  }
- if(/\.apk$/i.test(file.name)){const head=new Uint8Array(await file.slice(0,4).arrayBuffer());const valid=head.length===4&&head[0]===80&&head[1]===75&&head[2]===3&&head[3]===4;return {name:"apk-local-summary.txt",type:"text/plain",text:"فحص APK محلي فقط: حجم الملف "+file.size+" بايت؛ "+(valid?"توقيع ZIP مبدئي مطابق":"توقيع ZIP غير مطابق")+". لم يتم رفع اسم الملف أو محتواه. لم يتم استخراج Manifest أو التحقق من التوقيع الرقمي أو تشغيل التطبيق. لا تستنتجي هوية التطبيق أو سلامته من هذه البيانات."};}
+ if(/\.apk$/i.test(file.name)){
+  if(!window.JSZip)throw Error("مكتبة تحليل APK غير متاحة.");
+  const head=new Uint8Array(await file.slice(0,4).arrayBuffer());
+  if(head.length!==4||head[0]!==80||head[1]!==75||head[2]!==3||head[3]!==4)throw Error("توقيع APK غير مطابق لأرشيف ZIP.");
+  const zip=await JSZip.loadAsync(file),entries=Object.values(zip.files).filter(e=>!e.dir);
+  if(entries.length>5000)throw Error("APK يتجاوز حد 5000 عنصر.");
+  let total=0;
+  for(const e of entries){const n=e._data?.uncompressedSize;if(e.unsafeOriginalName&&e.unsafeOriginalName!==e.name||!Number.isSafeInteger(n)||n<0)throw Error("مسار أو حجم غير آمن.");total+=n;if(total>200*1024*1024)throw Error("الحجم المفكوك يتجاوز 200 ميجابايت.");}
+  const names=entries.map(e=>e.name),count=re=>names.filter(n=>re.test(n)).length;
+  const manifest=names.includes("AndroidManifest.xml"),dex=count(/(^|\/)classes\d*\.dex$/i),resources=count(/^res\//),assets=count(/^assets\//),libs=count(/^lib\/[^/]+\/[^/]+\.so$/i);
+  const abis=[...new Set(names.filter(n=>/^lib\/[^/]+\/[^/]+\.so$/i.test(n)).map(n=>n.split('/')[1]))].slice(0,20);
+  const cert=count(/^META-INF\/[^/]+\.(RSA|DSA|EC)$/i),engine=["libunity.so","libgodot_android.so","libcocos2dcpp.so","libil2cpp.so"].filter(x=>names.some(n=>n.toLowerCase().endsWith("/"+x)));
+  const report="فحص محلي لملف APK، لم يتم إرسال اسم الملف أو محتواه. الحجم: "+file.size+" بايت. عدد العناصر: "+entries.length+". AndroidManifest: "+(manifest?"موجود":"غير موجود")+". ملفات DEX: "+dex+". موارد res: "+resources+". ملفات assets: "+assets+". مكتبات أصلية: "+libs+". معماريات: "+(abis.join(", ")||"لا توجد")+". مؤشرات محركات: "+(engine.join(", ")||"لم تظهر من أسماء المكتبات")+". ملفات توقيع تقليدية: "+cert+". لم يتم فك Manifest أو استخراج الاسم والحزمة والإصدار والأذونات. لم يتم التحقق من التوقيع الرقمي أو تشغيل التطبيق أو تحليل الكود. غياب ملفات التوقيع التقليدية لا يعني غياب التوقيع الحديث.";
+  return {name:"apk-local-summary.txt",type:"text/plain",text:report};
+ }
  return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>resolve(file.type.startsWith("image/")?{name:file.name,type:file.type,data:reader.result.split(",")[1]}:{name:file.name,type:"text/plain",text:String(reader.result)});if(file.type.startsWith("image/"))reader.readAsDataURL(file);else reader.readAsText(file)});
 }
 async function sendMessage(text,retryState=null){
