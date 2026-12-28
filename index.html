@@ -495,6 +495,22 @@ main>h1,main>.intro,.avatar-wrap,.wave,.controls,.execution-mode,.code-hint,#sys
 #chatLog .chat-line{direction:rtl!important;text-align:right!important}
 #voiceStatus{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;pointer-events:none!important}
 #chatForm #question{flex:1 1 0!important;width:0!important;min-width:0!important;}
+
+/* Inline image preview inside expanding composer */
+#chatForm{display:grid!important;direction:ltr;grid-template-columns:40px 40px minmax(0,1fr) 40px;align-items:center!important;gap:8px!important}
+#chatForm #sendButton{grid-column:1;grid-row:2}
+#chatForm #voiceModeButton{grid-column:2;grid-row:2}
+#chatForm #question{grid-column:3;grid-row:2;direction:rtl;text-align:right}
+#chatForm #attachButton{grid-column:4;grid-row:2}
+#chatForm #attachPreview{position:static!important;grid-column:1/-1;grid-row:1;display:flex;justify-content:flex-end;align-items:flex-start;gap:8px;overflow-x:auto;background:transparent!important;padding:4px!important;border-radius:0!important}
+#chatForm #attachPreview:empty{display:none!important}
+#chatForm #attachMenu{left:auto;right:0;bottom:100%}
+#chatForm #attachPreview .attachment{position:relative;display:block;flex:0 0 auto;background:transparent;padding:0;border-radius:14px;max-width:150px}
+#chatForm #attachPreview .attachment.image-attachment img{display:block;width:clamp(110px,32vw,150px);height:clamp(130px,42vw,200px);object-fit:cover;border-radius:14px}
+#chatForm #attachPreview .attachment.image-attachment button{position:absolute!important;top:5px;left:5px;width:30px!important;height:30px!important;min-width:30px;min-height:30px;background:#f2f2f2!important;color:#222!important;box-shadow:0 2px 8px #0005;font-size:23px!important;line-height:1}
+#chatForm #attachPreview .attachment.file-attachment{display:flex;align-items:center;gap:8px;background:#343434;padding:8px;max-width:220px;direction:rtl}
+#chatForm #attachPreview .attachment.file-attachment span{overflow-wrap:anywhere;font-size:12px}
+#chatForm #attachPreview .attachment.file-attachment button{width:30px!important;height:30px!important;flex:0 0 30px!important;background:#eee!important;color:#222!important;box-shadow:none}
 </style>
 <header>
  <div class="brand">Sokara <span>AI</span>
@@ -1305,7 +1321,7 @@ function addUserEditAction(bubble,text,files){const bar=document.createElement("
 const pendingFiles=[];const attachMenu=document.getElementById("attachMenu");const preview=document.getElementById("attachPreview");const fileTypes=/\.(txt|md|js|json|css|html|py|csv|ts|xml|sql)$/i;
 document.getElementById("attachButton").onclick=()=>attachMenu.hidden=!attachMenu.hidden;
 attachMenu.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{attachMenu.hidden=true;document.getElementById(b.dataset.pick).click()});
-function renderAttachments(){preview.replaceChildren();pendingFiles.forEach((file,i)=>{const item=document.createElement("div");item.className="attachment";if(file.type.startsWith("image/")){const img=document.createElement("img");img.src=URL.createObjectURL(file);img.onload=()=>URL.revokeObjectURL(img.src);item.append(img)}const name=document.createElement("span");name.textContent=file.name;const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.setAttribute("aria-label","إزالة "+file.name);remove.onclick=()=>{pendingFiles.splice(i,1);renderAttachments()};item.append(name,remove);preview.append(item)})}
+function renderAttachments(){preview.replaceChildren();pendingFiles.forEach((file,i)=>{const item=document.createElement("div");const isImage=file.type.startsWith("image/");item.className="attachment "+(isImage?"image-attachment":"file-attachment");if(isImage){const img=document.createElement("img");img.alt="معاينة الصورة";img.src=URL.createObjectURL(file);img.onload=img.onerror=()=>URL.revokeObjectURL(img.src);item.append(img);}else{const name=document.createElement("span");name.textContent=file.name;item.append(name);}const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.setAttribute("aria-label","إزالة "+file.name);remove.onclick=()=>{pendingFiles.splice(i,1);renderAttachments()};item.append(remove);preview.append(item);});}
 for(const id of ["attachFiles","attachCamera"]){const input=document.getElementById(id);input.onchange=()=>{for(const file of input.files){if(pendingFiles.length>=4||file.size>2*1024*1024||(!file.type.startsWith("image/")&&!fileTypes.test(file.name))){hint.textContent="الحد 4 ملفات، 2 ميجابايت للملف، صور أو ملفات نصية مدعومة.";continue}pendingFiles.push(file)}input.value="";renderAttachments()}}
 function readAttachment(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>resolve(file.type.startsWith("image/")?{name:file.name,type:file.type,data:reader.result.split(",")[1]}:{name:file.name,type:"text/plain",text:String(reader.result)});if(file.type.startsWith("image/"))reader.readAsDataURL(file);else reader.readAsText(file)})}
 async function sendMessage(text,retryState=null){
