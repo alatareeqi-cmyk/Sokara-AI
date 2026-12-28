@@ -1000,7 +1000,7 @@ stopButton.addEventListener("click",stopVoice);
 const voiceButton=document.getElementById("voiceModeButton");
 const voiceStatus=document.getElementById("voiceStatus");
 const micIcon=voiceButton.innerHTML;
-let voiceBase="",finalVoice="",voiceWanted=false,voiceRetry=null,voiceSession=0,voiceFailures=0;
+let voiceBase="",finalVoice="",voiceWanted=false,voiceRetry=null,voiceSession=0,voiceFailures=0,voiceWriting=false;
 function voiceUI(active){
  voiceButton.classList.toggle("recording",active);
  chatForm.classList.toggle("recording",active);
@@ -1010,7 +1010,7 @@ function voiceUI(active){
 function stopDictation(){
  voiceWanted=false;voiceSession++;clearTimeout(voiceRetry);voiceRetry=null;
  const rec=recognition;recognition=null;listening=false;
- if(rec){try{rec.stop();}catch(e){}}
+ if(rec){try{rec.abort();}catch(e){}}
  voiceUI(false);
 }
 function startListening(){
@@ -1035,10 +1035,11 @@ function startListening(){
     if(event.results[i].isFinal)finalVoice+=" "+t;else interim+=" "+t;
    }
    questionInput.value=[voiceBase,finalVoice,interim].filter(Boolean).join(" ").trim();
-   questionInput.dispatchEvent(new Event("input",{bubbles:true}));
+   voiceWriting=true;questionInput.dispatchEvent(new Event("input",{bubbles:true}));voiceWriting=false;
   };
   rec.onerror=event=>{
    if(session!==voiceSession)return;
+   if(event.error==="no-speech"){voiceFailures=0;return;}
    if(["not-allowed","service-not-allowed","audio-capture","language-not-supported"].includes(event.error)){
     fatal=true;voiceStatus.textContent=event.error==="not-allowed"?"اسمح للمتصفح باستخدام المايك.":event.error==="audio-capture"?"الميكروفون غير متاح.":"خدمة التعرف على الكلام غير متاحة.";
    }
@@ -1047,14 +1048,14 @@ function startListening(){
    if(session!==voiceSession)return;
    listening=false;recognition=null;
    if(!voiceWanted||fatal){stopDictation();return;}
-   voiceFailures++;
-   if(voiceFailures>5){voiceStatus.textContent="تعذر استمرار الاستماع. جرّب مرة أخرى.";stopDictation();return;}
-   voiceRetry=setTimeout(begin,Math.min(500*voiceFailures,2500));
+   voiceBase=questionInput.value.trim();finalVoice="";
+   voiceRetry=setTimeout(begin,voiceFailures?1000:300);
   };
   try{rec.start();}catch(e){voiceStatus.textContent="تعذر بدء الاستماع.";stopDictation();}
  }
  begin();
 }
+questionInput.addEventListener("input",()=>{if(!voiceWriting&&voiceWanted)stopDictation();});
 micButton.addEventListener("click",startListening);
 voiceButton.addEventListener("click",()=>{if(voiceWanted){stopDictation();voiceStatus.textContent="";}else startListening();});
 
@@ -1300,18 +1301,19 @@ function renderAttachments(){preview.replaceChildren();pendingFiles.forEach((fil
 for(const id of ["attachFiles","attachCamera"]){const input=document.getElementById(id);input.onchange=()=>{for(const file of input.files){if(pendingFiles.length>=4||file.size>2*1024*1024||(!file.type.startsWith("image/")&&!fileTypes.test(file.name))){hint.textContent="الحد 4 ملفات، 2 ميجابايت للملف، صور أو ملفات نصية مدعومة.";continue}pendingFiles.push(file)}input.value="";renderAttachments()}}
 function readAttachment(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>resolve(file.type.startsWith("image/")?{name:file.name,type:file.type,data:reader.result.split(",")[1]}:{name:file.name,type:"text/plain",text:String(reader.result)});if(file.type.startsWith("image/"))reader.readAsDataURL(file);else reader.readAsText(file)})}
 async function sendMessage(text){
+ if(voiceWanted)stopDictation();
  text = String(text || "").trim();
  if(!text&&!pendingFiles.length) return;
  const sentFiles=pendingFiles.slice();
  if(!text)text="حللي المرفقات دي.";
 
- const button = chatForm.querySelector("button");
+ const button = document.getElementById("sendButton");
  button.disabled = true;
  micButton.disabled = true;
 
  document.getElementById("emptyWelcome").hidden=true;
  chatLog.hidden=false;message.hidden=true;
- const userBubble=document.createElement("div");userBubble.className="chat-line user";userBubble.textContent=text;const status=document.createElement("div");status.className="message-meta";status.textContent="جاري الإرسال...";userBubble.appendChild(status);chatLog.appendChild(userBubble);questionInput.value="";
+ const userBubble=document.createElement("div");userBubble.className="chat-line user";userBubble.textContent=text;const status=document.createElement("div");status.className="message-meta";status.textContent="جاري الإرسال...";userBubble.appendChild(status);chatLog.appendChild(userBubble);questionInput.value="";questionInput.dispatchEvent(new Event("input",{bubbles:true}));
  const thinkingBubble=document.createElement("div");thinkingBubble.className="chat-line assistant";thinkingBubble.classList.add("thinking");thinkingBubble.innerHTML="سُكّرة بتفكر <span><i></i><i></i><i></i></span>";chatLog.appendChild(thinkingBubble);thinkingBubble.scrollIntoView({block:"end"});
  hint.textContent = "جاري الاتصال بالعقل الذكي ❤️";
 
