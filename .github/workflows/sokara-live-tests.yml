@@ -9,7 +9,7 @@ jobs:
       - name: Run real AI tests
         run: |
           python3 - <<'PY'
-          import json, urllib.request, urllib.error
+          import json, urllib.request, urllib.error, re
           from pathlib import Path
           tests={'js':'5','python':'32','math':'323','logic':'لا'}
           results=[]
@@ -19,13 +19,24 @@ jobs:
                   with urllib.request.urlopen(req,timeout=90) as res: answer=json.load(res)['answer']
                   clean=answer.strip().strip(chr(96)).strip()
                   results.append({'case':case,'answer':answer,'expected':expected,'passed':clean==expected})
+              except urllib.error.HTTPError as e:
+                  raw=e.read(4096).decode('utf-8','replace')
+                  try:
+                      detail=json.loads(raw).get('error','No error field')
+                  except ValueError:
+                      match=re.search(r'<title>(.*?)</title>',raw,re.I|re.S)
+                      detail=match.group(1) if match else 'Non-JSON response'
+                  results.append({'case':case,'status':e.code,'error':str(e),'detail':detail,'cf_ray':e.headers.get('cf-ray'),'passed':False})
               except Exception as e: results.append({'case':case,'error':str(e),'passed':False})
           score=sum(r['passed'] for r in results)
           Path('sokara-report.json').write_text(json.dumps({'score':score,'total':len(results),'tests':results},ensure_ascii=False,indent=2))
           print(f'Score: {score}/{len(results)}')
           for r in results: print(json.dumps(r,ensure_ascii=False))
           PY
-      - uses: actions/upload-artifact@v4
+      - if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: sokara-live-test-report
           path: sokara-report.json
+      - name: Fail when any test fails
+        run: python3 -c "import json; assert all(t['passed'] for t in json.load(open('sokara-report.json'))['tests']), 'Live tests failed'"
