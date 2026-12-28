@@ -40,6 +40,7 @@ jobs:
             <application android:label="Sokara CI" android:hasCode="false"/>
           </manifest>
           EOF
+          docker cp fixture engine:/fixture
           docker exec engine apktool b /fixture -o /tmp/unsigned.apk
           docker exec engine keytool -genkeypair -keystore /tmp/test.jks -storepass testpassword -keypass testpassword -alias test -dname "CN=Sokara CI" -keyalg RSA -validity 1
           docker exec engine zipalign -f 4 /tmp/unsigned.apk /tmp/aligned.apk
