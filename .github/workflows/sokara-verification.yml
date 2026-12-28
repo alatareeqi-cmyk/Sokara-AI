@@ -42,7 +42,7 @@ jobs:
           import assert from 'node:assert/strict';
           const source = await readFile('worker.js','utf8');
           const testFile = '.sokara-test-worker.mjs';
-          await writeFile(testFile, source + '\nexport { getAIReply };\n');
+          await writeFile(testFile, source + (source.includes('export async function getAIReply') ? '' : '\nexport { getAIReply };\n'));
           try {
             const { getAIReply } = await import('./' + testFile);
             const library = await readFile('programming-library/encyclopedia.json','utf8');
