@@ -1388,7 +1388,43 @@ async function readAttachment(file){
   const manifest=names.includes("AndroidManifest.xml"),dex=count(/(^|\/)classes\d*\.dex$/i),resources=count(/^res\//),assets=count(/^assets\//),libs=count(/^lib\/[^/]+\/[^/]+\.so$/i);
   const abis=[...new Set(names.filter(n=>/^lib\/[^/]+\/[^/]+\.so$/i.test(n)).map(n=>n.split('/')[1]))].slice(0,20);
   const cert=count(/^META-INF\/[^/]+\.(RSA|DSA|EC)$/i),engine=["libunity.so","libgodot_android.so","libcocos2dcpp.so","libil2cpp.so"].filter(x=>names.some(n=>n.toLowerCase().endsWith("/"+x)));
-  const report="فحص محلي لملف APK، لم يتم إرسال اسم الملف أو محتواه. الحجم: "+file.size+" بايت. عدد العناصر: "+entries.length+". AndroidManifest: "+(manifest?"موجود":"غير موجود")+". ملفات DEX: "+dex+". موارد res: "+resources+". ملفات assets: "+assets+". مكتبات أصلية: "+libs+". معماريات: "+(abis.join(", ")||"لا توجد")+". مؤشرات محركات: "+(engine.join(", ")||"لم تظهر من أسماء المكتبات")+". ملفات توقيع تقليدية: "+cert+". لم يتم فك Manifest أو استخراج الاسم والحزمة والإصدار والأذونات. لم يتم التحقق من التوقيع الرقمي أو تشغيل التطبيق أو تحليل الكود. غياب ملفات التوقيع التقليدية لا يعني غياب التوقيع الحديث.";
+  let manifestInfo="لم يتم استخراج الاسم والحزمة والإصدار والأذونات.";
+  if(manifest){
+   try{
+    const entry=zip.file("AndroidManifest.xml");
+    if(entry._data.uncompressedSize>2*1024*1024)throw Error("Manifest كبير");
+    const b=await entry.async("uint8array"),v=new DataView(b.buffer,b.byteOffset,b.byteLength),dec=new TextDecoder();
+    let strings=[],pkg="",version="",appLabel="",permissions=[];
+    const u16=p=>v.getUint16(p,true),u32=p=>v.getUint32(p,true);
+    if(b.length<8||u16(0)!==3)throw Error("ليس AXML");
+    for(let p=u16(2);p+8<=b.length;){
+     const type=u16(p),hs=u16(p+2),size=u32(p+4);
+     if(hs<8||size<hs||p+size>b.length)throw Error("بنية AXML غير صالحة");
+     if(type===1){
+      const count=u32(p+8),flags=u32(p+16),base=p+u32(p+20);
+      if(count>100000||p+hs+count*4>p+size)throw Error("جدول النصوص غير صالح");
+      const len8=q=>b[q]&128?[(b[q]&127)*128+b[q+1],2]:[b[q],1];
+      const len16=q=>u16(q)&32768?[(u16(q)&32767)*65536+u16(q+2),4]:[u16(q),2];
+      for(let i=0;i<count;i++){
+       let q=base+u32(p+hs+i*4);if(q<p||q>=p+size)throw Error("إزاحة نص غير صالحة");
+       let n;if(flags&256){let a=len8(q);q+=a[1];let c=len8(q);q+=c[1];n=c[0];if(q+n>p+size)throw Error("نص غير صالح");strings.push(dec.decode(b.subarray(q,q+n)));}
+       else{let a=len16(q);q+=a[1];n=a[0]*2;if(q+n>p+size)throw Error("نص غير صالح");strings.push(new TextDecoder("utf-16le").decode(b.subarray(q,q+n)));}
+      }
+     }else if(type===0x102){
+      const tag=strings[u32(p+20)],off=u16(p+24),sz=u16(p+26),cnt=u16(p+28),base=p+16+off;
+      if(sz<20||base+sz*cnt>p+size)throw Error("خصائص غير صالحة");
+      const attrs={};
+      for(let i=0;i<cnt;i++){const q=base+i*sz,key=strings[u32(q+4)],raw=u32(q+8),dt=b[q+15],data=u32(q+16);attrs[key]=raw!==0xffffffff?strings[raw]:dt===3?strings[data]:dt===1?"@0x"+data.toString(16):String(data);}
+      if(tag==="manifest"){pkg=attrs.package||"";version=attrs.versionName||"";}
+      if(tag==="application")appLabel=attrs.label||"";
+      if(tag==="uses-permission"||tag==="uses-permission-sdk-23")if(attrs.name)permissions.push(attrs.name);
+     }
+     p+=size;
+    }
+    manifestInfo="الحزمة: "+(pkg||"غير معروفة")+"؛ اسم التطبيق/مرجعه: "+(appLabel||"غير معروف")+"؛ الإصدار: "+(version||"غير معروف")+"؛ الأذونات: "+(permissions.join(", ")||"لم تظهر");
+   }catch(e){manifestInfo="تعذر فك Manifest محليًا: "+e.message;}
+  }
+  const report="فحص محلي لملف APK، لم يتم إرسال اسم الملف أو محتواه. الحجم: "+file.size+" بايت. عدد العناصر: "+entries.length+". AndroidManifest: "+(manifest?"موجود":"غير موجود")+". ملفات DEX: "+dex+". موارد res: "+resources+". ملفات assets: "+assets+". مكتبات أصلية: "+libs+". معماريات: "+(abis.join(", ")||"لا توجد")+". مؤشرات محركات: "+(engine.join(", ")||"لم تظهر من أسماء المكتبات")+". ملفات توقيع تقليدية: "+cert+". "+manifestInfo+". لم يتم التحقق من التوقيع الرقمي أو تشغيل التطبيق أو تحليل الكود. غياب ملفات التوقيع التقليدية لا يعني غياب التوقيع الحديث.";
   return {name:"apk-local-summary.txt",type:"text/plain",text:report};
  }
  return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>resolve(file.type.startsWith("image/")?{name:file.name,type:file.type,data:reader.result.split(",")[1]}:{name:file.name,type:"text/plain",text:String(reader.result)});if(file.type.startsWith("image/"))reader.readAsDataURL(file);else reader.readAsText(file)});
