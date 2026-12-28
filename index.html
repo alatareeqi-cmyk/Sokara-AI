@@ -1853,7 +1853,7 @@ document.getElementById("cyberCodeForm").addEventListener("submit",async event=>
   <button id="flClose" type="button">إغلاق</button>
   <h2>مختبر سُكّرة للملفات</h2>
   <p class="muted">حلّل ZIP والصور والملفات النصية محليًا على هاتفك. لا يتم رفع ملفاتك تلقائيًا ولا يتم تشغيل أي كود بداخلها.</p>
-  <input id="flInput" type="file" multiple accept=".zip,.js,.mjs,.cjs,.ts,.tsx,.jsx,.html,.css,.json,.md,.txt,.py,.sql,.png,.jpg,.jpeg,.webp,.gif,.pdf,.yml,.yaml,.toml,.xml,.sh">
+  <input id="flInput" type="file" multiple accept=".zip,.apk,.js,.mjs,.cjs,.ts,.tsx,.jsx,.html,.css,.json,.md,.txt,.py,.sql,.png,.jpg,.jpeg,.webp,.gif,.pdf,.yml,.yaml,.toml,.xml,.sh">
   <p><button id="flAnalyze" type="button">تحليل الملفات</button> <button id="flClear" type="button">مسح النتائج</button></p>
   <p><button id="flExportZip" type="button">تجميع الملفات المحددة في ZIP</button></p>
   <div id="flStatus" class="muted" aria-live="polite">لم يتم اختيار ملفات بعد.</div>
@@ -1928,7 +1928,10 @@ document.getElementById("cyberCodeForm").addEventListener("submit",async event=>
     }catch(e){lines.push('تعذر قراءة ZIP: '+e.message);}
    }else if(codeExt.test(file.name)){
     try{const text=await file.text();const found=inspect(file.name,text);analyzed++;if(found.length){issues+=found.length;found.forEach(x=>lines.push('⚠ '+x));}else lines.push('لم تظهر مؤشرات من قواعد الفحص الأولي.');}catch(e){lines.push('تعذر قراءة الملف: '+e.message);}
-   }else if(/^image\//.test(file.type)){lines.push('صورة: '+file.type+' — '+Math.round(file.size/1024)+' KB. التحليل البصري المتقدم غير موصول بعد.');}
+   }else if(/\.apk$/i.test(file.name)){
+    try{const head=new Uint8Array(await file.slice(0,4).arrayBuffer());const valid=head.length===4&&head[0]===80&&head[1]===75&&head[2]===3&&head[3]===4;lines.push('APK: '+(valid?'توقيع ZIP صالح مبدئيًا':'التوقيع غير مطابق لأرشيف ZIP المعتاد'));lines.push('الحجم: '+file.size+' بايت. لم يتم استخراج AndroidManifest أو فحص التوقيع الرقمي أو تشغيل التطبيق؛ هذه نتيجة أولية فقط.');analyzed++;}catch(e){lines.push('تعذر فحص رأس APK: '+e.message);}
+   }
+   else if(/^image\//.test(file.type)){lines.push('صورة: '+file.type+' — '+Math.round(file.size/1024)+' KB. التحليل البصري المتقدم غير موصول بعد.');}
    else if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){lines.push('PDF: تم التعرف على الملف، واستخراج النص وتحليل الصفحات غير موصول بعد.');}
    else lines.push('نوع الملف معروف لكن لا يوجد محلل له في هذه المرحلة.');
    lines.push('');
