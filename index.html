@@ -317,7 +317,8 @@ main>h1,main>.intro,.wave,.speech,.controls,.execution-mode,.code-hint,.note{
   .avatar-wrap img { object-fit:contain!important; }
 }
 
-#chatForm{flex-wrap:wrap}#chatForm #attachButton{font-size:28px;transform:none}#chatForm #attachButton:after,#chatForm #attachMenu button:after{content:none}#attachMenu{position:absolute;bottom:100%;inset-inline-start:0;background:#172719;padding:8px;border-radius:12px;z-index:50}#attachMenu:not([hidden]){display:grid;gap:6px}#chatForm #attachMenu button{width:auto;height:auto;font-size:14px;padding:10px;border-radius:8px}#attachPreview{flex:0 0 100%;display:flex;gap:8px;overflow:auto}#attachPreview:empty{display:none}#attachPreview .attachment{display:flex;align-items:center;gap:5px;background:#203624;padding:5px;border-radius:8px;font-size:12px}#attachPreview img{width:44px;height:44px;object-fit:cover;border-radius:6px}#chatForm .attachment button{width:26px;height:26px;flex:0 0 26px;font-size:18px}#chatForm .attachment button:after{content:none}\n.chat-text{white-space:normal;line-height:1.85;overflow-wrap:anywhere}.chat-text p{margin:.55em 0;white-space:pre-wrap}.chat-text h1,.chat-text h2,.chat-text h3,.chat-text h4{margin:1em 0 .4em;line-height:1.4}.chat-text ul,.chat-text ol{padding-inline-start:1.5em}.chat-text code{background:#ffffff14;padding:2px 4px;border-radius:4px}.chat-text a{color:#8ee7ad}.reply-actions{display:flex;gap:8px;margin-top:10px}.reply-actions button{border:0;background:transparent;color:#aaa;padding:6px 10px;font-size:13px}.reply-actions button:active{color:white}\n</style>
+#chatForm{flex-wrap:wrap}#chatForm #attachButton{font-size:28px;transform:none}#chatForm #attachButton:after,#chatForm #attachMenu button:after{content:none}#attachMenu{position:absolute;bottom:100%;inset-inline-start:0;background:#172719;padding:8px;border-radius:12px;z-index:50}#attachMenu:not([hidden]){display:grid;gap:6px}#chatForm #attachMenu button{width:auto;height:auto;font-size:14px;padding:10px;border-radius:8px}#attachPreview{flex:0 0 100%;display:flex;gap:8px;overflow:auto}#attachPreview:empty{display:none}#attachPreview .attachment{display:flex;align-items:center;gap:5px;background:#203624;padding:5px;border-radius:8px;font-size:12px}#attachPreview img{width:44px;height:44px;object-fit:cover;border-radius:6px}#chatForm .attachment button{width:26px;height:26px;flex:0 0 26px;font-size:18px}#chatForm .attachment button:after{content:none}\n.chat-text{white-space:normal;line-height:1.85;overflow-wrap:anywhere}.chat-text p{margin:.55em 0;white-space:pre-wrap}.chat-text h1,.chat-text h2,.chat-text h3,.chat-text h4{margin:1em 0 .4em;line-height:1.4}.chat-text ul,.chat-text ol{padding-inline-start:1.5em}.chat-text code{background:#ffffff14;padding:2px 4px;border-radius:4px}.chat-text a{color:#8ee7ad}.reply-actions{display:flex;gap:8px;margin-top:10px}.reply-actions button{border:0;background:transparent;color:#aaa;padding:6px 10px;font-size:13px}.reply-actions button:active{color:white}\n .work-progress{font-size:14px;color:#a9b1ad;margin:8px 0 14px;direction:rtl;text-align:right}.work-progress summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:5px 0}.work-progress summary::-webkit-details-marker{display:none}.work-progress summary:before{content:"⌄";font-size:18px}.work-progress[open] summary:before{content:"⌃"}.work-progress ol{margin:4px 0 8px;padding:0 24px 0 0;line-height:2}.work-progress li{padding-inline-start:4px}.work-progress li.active{color:#dce5df}.work-progress li.active::marker{color:#80dca2}
+</style>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#071407">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1138,6 +1139,7 @@ function showHistory(rows){
  });
  chatLog.scrollTop=chatLog.scrollHeight;
 }
+function createWorkProgress(item){const started=Date.now(),steps=[];const details=document.createElement("details");details.className="work-progress";details.open=true;const summary=document.createElement("summary");const label=document.createElement("span");summary.append(label);const list=document.createElement("ol");details.append(summary,list);item.append(details);const elapsed=()=>Math.floor((Date.now()-started)/1000);const timer=setInterval(()=>{label.textContent="جاري العمل · "+elapsed()+" ث";},1000);label.textContent="جاري العمل · 0 ث";function step(text){for(const li of steps)li.classList.remove("active");const li=document.createElement("li");li.textContent=text;li.className="active";list.append(li);steps.push(li);chatLog.scrollTop=chatLog.scrollHeight;}function finish(){clearInterval(timer);for(const li of steps)li.classList.remove("active");label.textContent="استغرق التنفيذ "+elapsed()+" ثانية";details.open=false;return details;}function discard(){clearInterval(timer);details.remove();}return{step,finish,discard};}
 function sokaraReplyActions(item,text){const bar=document.createElement("div");bar.className="reply-actions";const copy=document.createElement("button");copy.type="button";copy.textContent="نسخ";copy.addEventListener("click",()=>copyCode(text,copy));bar.append(copy);item.append(bar);}
 function showCurrentReply(text){chatLog.hidden=false;message.hidden=true;const item=document.createElement("div");item.className="chat-line assistant";appendRichMessage(item,text);sokaraReplyActions(item,text);chatLog.appendChild(item);item.scrollIntoView({block:"end"});return item;}
 async function showProgressiveReply(text,placeholder){placeholder.classList.remove("thinking");placeholder.replaceChildren();const view=document.createElement("div");placeholder.append(view);const chars=Array.from(text);let n=0;while(n<chars.length){n=Math.min(chars.length,n+Math.max(3,Math.ceil(chars.length/110)));view.textContent=chars.slice(0,n).join("");chatLog.scrollTop=chatLog.scrollHeight;await new Promise(r=>setTimeout(r,18));}view.remove();appendRichMessage(placeholder,text);sokaraReplyActions(placeholder,text);}
@@ -1319,7 +1321,7 @@ async function sendMessage(text,retryState=null){
  document.getElementById("emptyWelcome").hidden=true;
  chatLog.hidden=false;message.hidden=true;
  const userBubble=retryState?retryState.bubble:document.createElement("div");userBubble.className="chat-line user";userBubble.replaceChildren(document.createTextNode(text));const status=document.createElement("div");status.className="message-meta";status.textContent="جاري الإرسال...";userBubble.appendChild(status);if(!retryState){chatLog.appendChild(userBubble);questionInput.value="";questionInput.dispatchEvent(new Event("input",{bubbles:true}));pendingFiles.splice(0,sentFiles.length);renderAttachments();}
- const thinkingBubble=document.createElement("div");thinkingBubble.className="chat-line assistant";thinkingBubble.classList.add("thinking");thinkingBubble.innerHTML="سُكّرة بتفكر <span><i></i><i></i><i></i></span>";chatLog.appendChild(thinkingBubble);thinkingBubble.scrollIntoView({block:"end"});
+ const thinkingBubble=document.createElement("div");thinkingBubble.className="chat-line assistant";const work=createWorkProgress(thinkingBubble);const replyPlaceholder=document.createElement("div");replyPlaceholder.className="thinking";replyPlaceholder.innerHTML="سُكّرة بتفكر <span><i></i><i></i><i></i></span>";thinkingBubble.append(replyPlaceholder);chatLog.appendChild(thinkingBubble);work.step("تجهيز الطلب");thinkingBubble.scrollIntoView({block:"end"});
  hint.textContent = "جاري الاتصال بالعقل الذكي ❤️";
 
  try{
@@ -1330,10 +1332,13 @@ async function sendMessage(text,retryState=null){
    localStorage.setItem("sokara_conversation_id",conversationId);
   }
 
+  if(sentFiles.length)work.step("تجهيز المرفقات للإرسال");
+  const attachments=await Promise.all(sentFiles.map(readAttachment));
+  work.step(sentFiles.length?"إرسال الطلب والمرفقات وانتظار رد سُكّرة":"إرسال الطلب وانتظار رد سُكّرة");
   const response = await fetch("/api/chat",{
    method:"POST",
    headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({message:text,attachments:await Promise.all(sentFiles.map(readAttachment)),conversationId,advancedMode:!!document.getElementById("advancedMode")?.checked})
+   body:JSON.stringify({message:text,attachments,conversationId,advancedMode:!!document.getElementById("advancedMode")?.checked})
   });
 
   const data = await response.json();
@@ -1347,16 +1352,19 @@ async function sendMessage(text,retryState=null){
 
   if(!data.reply) throw new Error("سُكّرة لم ترجع إجابة.");
 
+  work.step("استلام الإجابة وتجهيز عرضها");
   localStorage.setItem("sokara_conversation_id",data.conversationId);
   status.remove();addMessageTime(userBubble);
-  await showProgressiveReply(data.reply,thinkingBubble);
+  const progressDetails=work.finish();
+  await showProgressiveReply(data.reply,replyPlaceholder);
+  thinkingBubble.replaceChildren(progressDetails,...replyPlaceholder.childNodes);
   hint.textContent = "سُكّرة ردّت عليك ❤️";
 
   if(autoSpeak.checked) speak(data.reply);
   loadConversations();
 
  }catch(error){
-  thinkingBubble.remove();status.textContent="فشل في الإرسال";status.style.color="#ff8585";
+  work.discard();thinkingBubble.remove();status.textContent="فشل في الإرسال";status.style.color="#ff8585";
   const actions=document.createElement("div");actions.className="reply-actions";const retry=document.createElement("button");retry.type="button";retry.textContent="إعادة المحاولة";retry.onclick=()=>sendMessage(text,{bubble:userBubble,files:sentFiles});const edit=document.createElement("button");edit.type="button";edit.textContent="تعديل الرسالة";edit.onclick=()=>{if(questionInput.value.trim()){hint.textContent="امسح المسودة الحالية أو أرسلها قبل تعديل الرسالة.";return;}questionInput.value=text;questionInput.dispatchEvent(new Event("input",{bubbles:true}));for(const f of sentFiles){if(pendingFiles.length<4)pendingFiles.push(f);}renderAttachments();userBubble.remove();questionInput.focus();};actions.append(retry,edit);userBubble.append(actions);
   hint.textContent = error.message;
  }finally{
