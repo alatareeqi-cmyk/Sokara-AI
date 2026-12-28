@@ -441,44 +441,36 @@ main>h1,main>.intro{position:relative;z-index:2;text-align:center}main>h1{font-s
   <div class="cinema-caption" id="sokaraIntroAudioStatus">يبدأ الترحيب الصوتي تلقائيًا إذا سمح المتصفح</div>
  </main>
 </div>
-<script>
-/* Cinematic intro controller: app remains mounted underneath. */
-(function () {
- var intro=document.getElementById("sokaraIntro"); if(!intro)return;
- var closed=false,spoken=false;
- function sayWelcome(){
-  if(spoken||!("speechSynthesis" in window))return;
-  spoken=true;
-  try{
-   var u=new SpeechSynthesisUtterance("أهلاً بيك. أنا سُكّرة، مساعدك الذكي الشخصي. جاهزة أتعلم معاك، أساعدك في البرمجة، ونحوّل أفكارك لمشاريع حقيقية. يلا نبدأ رحلتنا سوا!");
-   u.lang="ar-EG";u.rate=.9;u.pitch=1.08;u.volume=1;
-   var voices=window.speechSynthesis.getVoices();
-   var voice=voices.find(function(v){return (v.lang||"").toLowerCase()==="ar-eg";})||voices.find(function(v){return (v.lang||"").toLowerCase().indexOf("ar")===0;});
-   if(voice)u.voice=voice;
-   window.speechSynthesis.speak(u);
-   var status=document.getElementById("sokaraIntroAudioStatus");
-   if(status)status.textContent="سُكّرة بترحب بيك بالصوت";
-  }catch(e){}
- }
- function closeIntro(){
-  if(closed)return;closed=true;
-  try{if("speechSynthesis"in window)window.speechSynthesis.cancel();}catch(e){}
-  intro.classList.add("is-leaving");
-  window.setTimeout(function(){if(intro.parentNode)intro.parentNode.removeChild(intro);},950);
- }
- intro.style.display="grid";
- /* Attempt voice immediately. Browsers may block audible autoplay until a user gesture. */
- if("speechSynthesis"in window){
-  window.speechSynthesis.onvoiceschanged=function(){if(!spoken)sayWelcome();};
-  sayWelcome();
- }
- var skip=document.getElementById("sokaraIntroSkip"),enter=document.getElementById("sokaraIntroEnter");
- if(skip)skip.addEventListener("click",closeIntro);
- if(enter)enter.addEventListener("click",closeIntro);
- window.setTimeout(closeIntro,14000);
-})();
-</script>
-
+<script>document.getElementById("sokaraIntro")?.remove();</script>
+<style id="sokara-simple-chat">
+body{background:#171717!important;color:#ececec!important}
+body:has(#chatLog:not([hidden])) #emptyWelcome{display:none}
+main{display:block!important;max-width:820px!important;margin:0 auto!important;padding:72px 16px 120px!important;height:100dvh!important;overflow-y:auto!important}
+header{background:#171717!important;border:0!important}
+#emptyWelcome{text-align:center;margin:25vh auto 0;font-size:24px;font-weight:600}
+#emptyWelcome p{margin:0}
+main>h1,main>.intro,.avatar-wrap,.wave,.controls,.execution-mode,.code-hint,#systemNote{display:none!important}
+.speech{display:block!important;position:static!important;max-height:none!important;min-height:0!important;height:auto!important;overflow:visible!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important}
+#chatLog,#chatLog[hidden]{display:flex!important;position:static!important;max-height:none!important;min-height:0!important;overflow:visible!important;flex:none!important;gap:18px!important;padding:12px 0!important}
+.chat-line{box-shadow:none!important;backdrop-filter:none!important;font-size:16px!important;line-height:1.7!important}
+.chat-line.assistant{background:none!important;border:0!important;max-width:100%!important;align-self:stretch!important;padding:8px 0!important}
+.chat-line.user{background:#303030!important;border:0!important;align-self:flex-start!important;max-width:85%!important;padding:10px 16px!important}
+#message,#hint{display:none!important}
+#chatForm{position:fixed!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;left:12px!important;right:12px!important;max-width:790px!important;margin:auto!important;background:#242424!important;border:1px solid #454545!important;box-shadow:none!important;display:flex!important;align-items:center!important;gap:8px!important;padding:8px!important}
+#chatForm input{flex:1;min-width:0;background:transparent!important;color:#fff!important;border:0!important}
+#chatForm button{position:static!important;transform:none!important;width:40px!important;height:40px!important;flex:0 0 40px!important;border-radius:50%!important;font-size:0!important;padding:0!important}
+#chatForm button:after{font-size:22px!important;transform:none!important}
+#attachButton{background:transparent!important;color:#eee!important;box-shadow:none!important}
+#attachButton:after{content:"+"!important}
+#sendButton{background:#eee!important;color:#171717!important;box-shadow:none!important}
+#sendButton:after{content:"↑"!important}
+#voiceModeButton{background:transparent!important;color:#eee!important;box-shadow:none!important}
+#voiceModeButton:after{content:"◉"!important}
+#attachMenu{position:absolute!important;bottom:100%!important;right:0!important;background:#303030!important;z-index:100!important}
+#attachMenu button{width:auto!important;height:auto!important;font-size:14px!important;color:white!important;background:none!important}
+#attachMenu button:after{content:none!important}
+#attachPreview:not(:empty){position:absolute!important;bottom:100%!important;right:0!important;background:#242424;padding:8px;border-radius:12px}
+</style>
 <header>
  <div class="brand">Sokara <span>AI</span>
   <small>سُكّرة · مساعدتك الذكية</small>
@@ -580,6 +572,7 @@ main>h1,main>.intro{position:relative;z-index:2;text-align:center}main>h1{font-s
 </div>
 
 <main>
+ <div id="emptyWelcome"><p>أهلاً بيك، أنا سُكّرة ❤️</p></div>
  <h1>أهلاً بيك ❤️</h1>
  <p class="intro">أنا سُكّرة، أقدر أساعدك إزاي؟</p>
 
@@ -618,7 +611,8 @@ main>h1,main>.intro{position:relative;z-index:2;text-align:center}main>h1{font-s
   <div id="attachMenu" hidden><button type="button" data-pick="attachFiles">الصور والملفات</button><button type="button" data-pick="attachCamera">الكاميرا</button></div>
   <div id="attachPreview" aria-live="polite"></div>
   <input id="question" placeholder="اكتبلي عايز إيه..." autocomplete="off">
-  <button class="primary" id="sendButton">إرسال</button>
+  <button class="primary" id="sendButton" aria-label="إرسال">إرسال</button>
+  <button type="button" id="voiceModeButton" aria-label="بدء المحادثة الصوتية">صوت</button>
  </form>
  <div class="code-hint">💻 الأكواد هتظهر في مربعات منفصلة مع أزرار النسخ وتحميل الملف.</div>
 
@@ -1033,6 +1027,7 @@ function startListening(){
 }
 
 micButton.addEventListener("click",startListening);
+document.getElementById("voiceModeButton").addEventListener("click",()=>{autoSpeak.checked=true;startListening();});
 
 function openDrawer(){
  drawerBackdrop.classList.add("open");
@@ -1101,6 +1096,7 @@ function appendRichMessage(container,content){
 }
 function showHistory(rows){
  chatLog.hidden=false;message.hidden=true;chatLog.innerHTML="";
+ document.getElementById("emptyWelcome").hidden=rows.length>0;
  rows.forEach(row=>{
   const item=document.createElement("div");item.className="chat-line "+(row.role==="user"?"user":"assistant");
   const prefix=document.createElement("strong");prefix.textContent=row.role==="user"?"أنت: ":"سُكّرة: ";
@@ -1109,7 +1105,7 @@ function showHistory(rows){
  chatLog.scrollTop=chatLog.scrollHeight;
 }
 function showCurrentReply(text){
- chatLog.hidden=true;message.hidden=false;message.innerHTML="";appendRichMessage(message,text);
+ chatLog.hidden=false;message.hidden=true;const item=document.createElement("div");item.className="chat-line assistant";appendRichMessage(item,text);chatLog.appendChild(item);item.scrollIntoView({block:"end"});
 }
 
 async function loadConversations(){
@@ -1257,6 +1253,7 @@ function newConversationId(){
 function newConversation(){
  localStorage.setItem("sokara_conversation_id",newConversationId());
  chatLog.innerHTML = "";
+ document.getElementById("emptyWelcome").hidden=false;
  chatLog.hidden = true;
  message.hidden = false;
  message.textContent = "أهلاً بيك ❤️ أنا سُكّرة، نبدأ كلامنا من جديد؟";
@@ -1283,7 +1280,10 @@ async function sendMessage(text){
  button.disabled = true;
  micButton.disabled = true;
 
- message.textContent = "لحظة، سُكّرة بتفكر...";
+ document.getElementById("emptyWelcome").hidden=true;
+ chatLog.hidden=false;message.hidden=true;
+ const userBubble=document.createElement("div");userBubble.className="chat-line user";userBubble.textContent=text;chatLog.appendChild(userBubble);
+ const thinkingBubble=document.createElement("div");thinkingBubble.className="chat-line assistant";thinkingBubble.textContent="سُكّرة بتفكر...";chatLog.appendChild(thinkingBubble);thinkingBubble.scrollIntoView({block:"end"});
  hint.textContent = "جاري الاتصال بالعقل الذكي ❤️";
 
  try{
@@ -1312,6 +1312,7 @@ async function sendMessage(text){
   if(!data.reply) throw new Error("سُكّرة لم ترجع إجابة.");
 
   localStorage.setItem("sokara_conversation_id",data.conversationId);
+  thinkingBubble.remove();
   showCurrentReply(data.reply);
   questionInput.value = "";
   pendingFiles.splice(0,sentFiles.length);renderAttachments();
@@ -1321,6 +1322,7 @@ async function sendMessage(text){
   loadConversations();
 
  }catch(error){
+  thinkingBubble.remove();
   showCurrentReply("حصلت مشكلة في الاتصال");
   hint.textContent = error.message;
  }finally{
