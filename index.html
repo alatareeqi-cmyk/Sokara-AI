@@ -503,6 +503,8 @@ main>h1,main>.intro,.avatar-wrap,.wave,.controls,.execution-mode,.code-hint,#sys
 #chatForm #sendButton{grid-column:1;grid-row:2}
 #chatForm #voiceModeButton{grid-column:2;grid-row:2}
 #chatForm #question{grid-column:3;grid-row:2;direction:rtl;text-align:right}
+#chatForm #question{width:100%!important;min-width:0!important;box-sizing:border-box!important;pointer-events:auto!important;touch-action:manipulation;font-size:16px!important}
+#chatForm #voiceStatus:not(:empty){position:absolute!important;display:block!important;width:auto!important;height:auto!important;max-width:calc(100% - 20px);left:10px;right:10px;bottom:calc(100% + 8px);margin:0!important;padding:8px 12px!important;overflow:visible!important;clip:auto!important;white-space:normal!important;border:1px solid #454545!important;border-radius:12px;background:#242424;color:#fff;font-size:14px;pointer-events:none!important;grid-row:auto!important}
 #chatForm #attachButton{grid-column:4;grid-row:2}
 #chatForm #attachPreview{position:static!important;grid-column:1/-1;grid-row:1;display:flex;justify-content:flex-end;align-items:flex-start;gap:8px;overflow-x:auto;background:transparent!important;padding:4px!important;border-radius:0!important}
 #chatForm #attachPreview:empty{display:none!important}
@@ -1040,7 +1042,7 @@ function startListening(){
  function begin(){
   if(!voiceWanted||session!==voiceSession)return;
   const rec=new Recognition();recognition=rec;
-  rec.lang="ar-EG";rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=1;
+  rec.lang="ar-EG";rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
   let fatal=false;
   rec.onstart=()=>{if(session!==voiceSession)return;listening=true;voiceUI(true);};
   rec.onresult=event=>{
