@@ -1388,6 +1388,24 @@ export default {
       }
     }
 
+    // Public, fixed evaluation only: no arbitrary prompts or owner data.
+    if (path === "/api/public-evaluation" && method === "POST") {
+      const tests = {
+        js: "ما ناتج console.log(2+3) في JavaScript؟ رقم فقط.",
+        python: "ما ناتج print(2**5) في Python؟ رقم فقط.",
+        math: "ما ناتج 17×19؟ رقم فقط.",
+        logic: "كل القطط حيوانات وبعض الحيوانات سوداء. هل يلزم أن بعض القطط سوداء؟ نعم أو لا فقط."
+      };
+      const body = await request.json().catch(() => null);
+      if (!body || !Object.hasOwn(tests, body.case)) return json({error:"Unknown test"},400,{"Cache-Control":"no-store"});
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      if (!env.PUBLIC_TEST_RATE_LIMIT) return json({error:"Rate limiter unavailable"},503,{"Cache-Control":"no-store"});
+      const limit = await env.PUBLIC_TEST_RATE_LIMIT.limit({key:ip});
+      if (!limit.success) return json({error:"Rate limited"},429,{"Cache-Control":"no-store"});
+      const answer = await getAIReply(env, tests[body.case], [], [], "", false);
+      return json({answer},200,{"Cache-Control":"no-store"});
+    }
+
     if (path === "/api/health" && method === "GET") {
       return json({ ok: true, service: "Sokara AI", version: 1 });
     }
