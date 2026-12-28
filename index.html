@@ -1304,11 +1304,12 @@ attachMenu.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{attachMenu.
 function renderAttachments(){preview.replaceChildren();pendingFiles.forEach((file,i)=>{const item=document.createElement("div");item.className="attachment";if(file.type.startsWith("image/")){const img=document.createElement("img");img.src=URL.createObjectURL(file);img.onload=()=>URL.revokeObjectURL(img.src);item.append(img)}const name=document.createElement("span");name.textContent=file.name;const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.setAttribute("aria-label","إزالة "+file.name);remove.onclick=()=>{pendingFiles.splice(i,1);renderAttachments()};item.append(name,remove);preview.append(item)})}
 for(const id of ["attachFiles","attachCamera"]){const input=document.getElementById(id);input.onchange=()=>{for(const file of input.files){if(pendingFiles.length>=4||file.size>2*1024*1024||(!file.type.startsWith("image/")&&!fileTypes.test(file.name))){hint.textContent="الحد 4 ملفات، 2 ميجابايت للملف، صور أو ملفات نصية مدعومة.";continue}pendingFiles.push(file)}input.value="";renderAttachments()}}
 function readAttachment(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>resolve(file.type.startsWith("image/")?{name:file.name,type:file.type,data:reader.result.split(",")[1]}:{name:file.name,type:"text/plain",text:String(reader.result)});if(file.type.startsWith("image/"))reader.readAsDataURL(file);else reader.readAsText(file)})}
-async function sendMessage(text){
+async function sendMessage(text,retryState=null){
+ if(document.getElementById("sendButton").disabled)return;
  if(voiceWanted)stopDictation();
  text = String(text || "").trim();
  if(!text&&!pendingFiles.length) return;
- const sentFiles=pendingFiles.slice();
+ const sentFiles=retryState?retryState.files:pendingFiles.slice();
  if(!text)text="حللي المرفقات دي.";
 
  const button = document.getElementById("sendButton");
@@ -1317,7 +1318,7 @@ async function sendMessage(text){
 
  document.getElementById("emptyWelcome").hidden=true;
  chatLog.hidden=false;message.hidden=true;
- const userBubble=document.createElement("div");userBubble.className="chat-line user";userBubble.textContent=text;const status=document.createElement("div");status.className="message-meta";status.textContent="جاري الإرسال...";userBubble.appendChild(status);chatLog.appendChild(userBubble);questionInput.value="";questionInput.dispatchEvent(new Event("input",{bubbles:true}));
+ const userBubble=retryState?retryState.bubble:document.createElement("div");userBubble.className="chat-line user";userBubble.replaceChildren(document.createTextNode(text));const status=document.createElement("div");status.className="message-meta";status.textContent="جاري الإرسال...";userBubble.appendChild(status);if(!retryState){chatLog.appendChild(userBubble);questionInput.value="";questionInput.dispatchEvent(new Event("input",{bubbles:true}));pendingFiles.splice(0,sentFiles.length);renderAttachments();}
  const thinkingBubble=document.createElement("div");thinkingBubble.className="chat-line assistant";thinkingBubble.classList.add("thinking");thinkingBubble.innerHTML="سُكّرة بتفكر <span><i></i><i></i><i></i></span>";chatLog.appendChild(thinkingBubble);thinkingBubble.scrollIntoView({block:"end"});
  hint.textContent = "جاري الاتصال بالعقل الذكي ❤️";
 
@@ -1349,7 +1350,6 @@ async function sendMessage(text){
   localStorage.setItem("sokara_conversation_id",data.conversationId);
   status.remove();addMessageTime(userBubble);
   await showProgressiveReply(data.reply,thinkingBubble);
-  pendingFiles.splice(0,sentFiles.length);renderAttachments();
   hint.textContent = "سُكّرة ردّت عليك ❤️";
 
   if(autoSpeak.checked) speak(data.reply);
@@ -1357,7 +1357,7 @@ async function sendMessage(text){
 
  }catch(error){
   thinkingBubble.remove();status.textContent="فشل في الإرسال";status.style.color="#ff8585";
-  showCurrentReply("حصلت مشكلة في الاتصال");
+  const actions=document.createElement("div");actions.className="reply-actions";const retry=document.createElement("button");retry.type="button";retry.textContent="إعادة المحاولة";retry.onclick=()=>sendMessage(text,{bubble:userBubble,files:sentFiles});const edit=document.createElement("button");edit.type="button";edit.textContent="تعديل الرسالة";edit.onclick=()=>{if(questionInput.value.trim()){hint.textContent="امسح المسودة الحالية أو أرسلها قبل تعديل الرسالة.";return;}questionInput.value=text;questionInput.dispatchEvent(new Event("input",{bubbles:true}));for(const f of sentFiles){if(pendingFiles.length<4)pendingFiles.push(f);}renderAttachments();userBubble.remove();questionInput.focus();};actions.append(retry,edit);userBubble.append(actions);
   hint.textContent = error.message;
  }finally{
   button.disabled = false;
