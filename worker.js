@@ -1,6 +1,27 @@
 import { analyze as analyzeAttachments } from "./attachment-analysis.js";
 import { findKaliReferences } from "./kali-catalog.js";
 
+// Exact package metadata lookup. Never fetch or execute package code.
+async function lookupKaliPackage(query, assets) {
+  if (!assets || !/kali|كالي/i.test(query)) return "";
+  const candidates = query.toLowerCase().match(/[a-z0-9][a-z0-9+.-]{1,100}/g) || [];
+  for (const name of candidates.slice(0,12)) {
+    if (!/^[a-z]/.test(name)) continue;
+    try {
+      const response = await assets.fetch(new Request("https://sokara.internal/kali-index/" + name[0] + ".json"));
+      if (!response.ok) continue;
+      const index = await response.json();
+      const p = index[name];
+      if (!p) continue;
+      const sensitive = /exploit|password|wireless|sniff|spoof|forensic|reverse|vulnerability|hacking|fuzz|database/i.test(p.s);
+      return "حزمة Kali رسمية: " + p.n + "، الإصدار: " + p.v + "، القسم: " + p.s +
+        (sensitive ? " (بيانات تعريف فقط؛ لا تقدم إرشادات هجومية)." : "، الوصف: " + p.d) +
+        "، المصدر: https://pkg.kali.org/ . لا تدعِ أنها مثبتة.";
+    } catch { return ""; }
+  }
+  return "";
+}
+
 const BRAIN_VERSION = "Cloudflare Workers AI";
 const BRAIN_STATUS = "ready";
 
@@ -486,7 +507,7 @@ export async function getAIReply(env, message, history, memories, previousContex
     } catch(e) { console.warn("Security library unavailable:",e.message); }
   }
 
-  const kaliReferences = findKaliReferences(message);
+  const kaliReferences = findKaliReferences(message);\n  const kaliPackage = await lookupKaliPackage(message, env.ASSETS);
 
   const memoryText = relevantMemories.length
     ? relevantMemories.map(item => "- " + item.memory_value).join("\n")
