@@ -69,6 +69,21 @@ jobs:
           JS
           node .sokara-test.mjs
           rm .sokara-test.mjs
+      - name: Test Linux and Termux reference integration
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { findLinuxReferences } from './linux-termux-catalog.js';
+          import { readFile } from 'node:fs/promises';
+          assert.match(findLinuxReferences('مساحة التخزين في Termux'), /df/);
+          assert.match(findLinuxReferences('command not found في Termux'), /الأمر غير موجود/);
+          assert.match(findLinuxReferences('اشرح Linux'), /pkg/);
+          assert.equal(findLinuxReferences('صباح الخير'), '');
+          const worker = await readFile('worker.js', 'utf8');
+          assert.ok(worker.includes('const linuxReferences = findLinuxReferences(message)'));
+          assert.ok(worker.includes('(linuxReferences ||'));
+          console.log('Linux and Termux reference integration passed');
+          JS
       - name: Check public Sokara health endpoint
         env:
           SOKARA_URL: https://sokara-ai.alatareeqi.workers.dev
@@ -78,10 +93,21 @@ jobs:
           url=os.environ['SOKARA_URL'].rstrip('/')
           assert urllib.parse.urlparse(url).scheme=='https', 'HTTPS required'
           req=urllib.request.Request(url+'/api/health',headers={'Accept':'application/json'})
-          with urllib.request.urlopen(req,timeout=20) as r:
-              assert r.status==200
-              data=json.load(r)
-              assert data.get('ok') is True, f'Unexpected health response: {data}'
-              assert data.get('service') == 'Sokara AI', f'Unexpected service: {data}'
-              print('Sokara public health check passed')
+          import time, urllib.error
+          for attempt in range(3):
+              try:
+                  with urllib.request.urlopen(req,timeout=20) as r:
+                      assert r.status==200
+                      data=json.load(r)
+                      assert data.get('ok') is True, f'Unexpected health response: {data}'
+                      assert data.get('service') == 'Sokara AI', f'Unexpected service: {data}'
+                      print('Sokara public health check passed')
+                      break
+              except urllib.error.HTTPError as e:
+                  print(f'Health check attempt {attempt+1}: HTTP {e.code}', flush=True)
+                  if attempt==2: raise
+              except urllib.error.URLError as e:
+                  print(f'Health check attempt {attempt+1}: {e.reason}', flush=True)
+                  if attempt==2: raise
+              time.sleep(5)
           PY
