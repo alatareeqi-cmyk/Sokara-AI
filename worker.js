@@ -1705,7 +1705,8 @@ export default {
         const videoIntent = /(?:اعمل|اعملي|أنشئ|انشئ|ارسم|صمم|صمّم|ولد|ولّد)\s+(?:لي\s+)?(?:فيديو|فيلم|مقطع فيديو)/u.test(message);
         const fileIntent = /(?:حلل|حللي|افحص|افحصي|اقرأ|اقرأي|حلّل|حلّلي)\s+(?:لي\s+)?(?:الملف|ملف|المستند)/u.test(message);
         const chatTask = message.match(/^\s*(?:خططي\s+ونفذي|خططى\s+ونفذي|نفذي|نفذ)\s+(?:لي\s+)?(?:مهمة|المهمة)\s*[:：]?\s*([\s\S]+)$/u);
-        if ((chatEditIntent(message) || resendEditIntent(message) || reviewEditIntent(message)) && !body.attachments?.length) {
+        const projectRequest = /(?:سُكّرة|سكرة|سوكارا)/iu.test(message) && /(?:زر|زرار|زرار|نقط|علامة|كيبورد|لوحة|كتابة|محادثة|قائمة|شاشة|واجهة|ملف)/iu.test(message) && /(?:كبر|كبري|صغر|صغري|حرك|حركي|مش شغال|لا يعمل|مشكلة|عطل|بطيء|اختفى|مش ظاهر|مش بيستجيب)/iu.test(message);
+        if ((chatEditIntent(message) || resendEditIntent(message) || reviewEditIntent(message) || projectRequest) && !body.attachments?.length) {
           progress("تجهيز تعديل ملفات سُكّرة");
           const editResult = await chatEdit({message,conversationId,request,env,authorized:await ownerAuthenticated(request,env),github:handleGitHub,generate:m=>getAIReply(env,m,[],[],"",false)});
           if(typeof editResult==="string") reply=editResult; else {reply=editResult.reply; if(editResult.approval) clientAction={type:"github-edit-approval",...editResult.approval};}
