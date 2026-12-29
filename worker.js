@@ -228,8 +228,6 @@ async function validOwnerSession(request, env) {
 
 async function ownerAuthenticated(request, env) {
   const expected = String(env.SOKARA_OWNER_TOKEN || "").trim();
-  const supplied = String(request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-  if (await constantTimeTokenMatch(expected, supplied)) return true;
   return validOwnerSession(request, env);
 }
 
@@ -1467,7 +1465,14 @@ export default {
       let body;
       try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
       const supplied = String(body.token || "").trim();
-      if (!(await constantTimeTokenMatch(String(env.SOKARA_OWNER_TOKEN || ""), supplied))) {
+      const pin = String(env.SOKARA_OWNER_PIN || "");
+      if (!/^\d{6}$/.test(pin) || String(env.SOKARA_OWNER_TOKEN || "").trim().length < 32 || !env.DB) return json({error:"Owner PIN or session key not configured"},503);
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      const bucket = Math.floor(Date.now()/900);
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS owner_pin_attempts (ip TEXT NOT NULL, bucket INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(ip,bucket))").run();
+      const attempt = await env.DB.prepare("INSERT INTO owner_pin_attempts (ip,bucket,count) VALUES (?,?,1) ON CONFLICT(ip,bucket) DO UPDATE SET count=count+1 RETURNING count").bind(ip,bucket).first();
+      if (attempt.count > 5) return json({error:"محاولات كثيرة، انتظر قليلاً."},429,{"Cache-Control":"no-store"});
+      if (!(await constantTimeTokenMatch(pin, supplied))) {
         await ensureSecurityTables(env).catch(() => {});
         await securityAudit(env, "authentication_denied", "/api/auth/login", {}, "denied");
         return json({ error: "رمز المالك غير صحيح أو لم يتم ضبطه في Cloudflare." }, 401);
@@ -1475,7 +1480,8 @@ export default {
       const remember = body.remember === true;
       const ttl = remember ? 7 * 24 * 60 * 60 : 12 * 60 * 60;
       const expiresAt = Math.floor(Date.now() / 1000) + ttl;
-      const signature = await signOwnerSession(supplied, expiresAt);
+      await env.DB.prepare("DELETE FROM owner_pin_attempts WHERE ip=?").bind(ip).run();
+      const signature = await signOwnerSession(String(env.SOKARA_OWNER_TOKEN).trim(), expiresAt);
       const cookie = `sokara_owner_session=${expiresAt}.${signature}; Path=/; HttpOnly; Secure; SameSite=Strict${remember ? `; Max-Age=${ttl}` : ""}`;
       await ensureSecurityTables(env);
       await securityAudit(env, "authentication_success", "/api/auth/login", { remember, expiresAt }, "success");
