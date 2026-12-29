@@ -1894,7 +1894,28 @@ export default {
       if(!/^[0-9a-f-]{36}$/i.test(id||""))return json({error:"Invalid project"},400);
       const row=await env.DB.prepare("SELECT data FROM sokara_artifacts WHERE id=? AND created_at>?").bind(id,Date.now()-86400000).first();
       if(!row)return json({error:"Project expired or unavailable"},404);
-      return new Response(row.data,{headers:{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=\"Sokara-Project.zip\"","Cache-Control":"no-store"}});
+      // D1 BLOBs may be returned as a number array rather than an ArrayBuffer.
+      const stored=row.data;
+      let bytes;
+      if(stored instanceof ArrayBuffer) bytes=new Uint8Array(stored);
+      else if(ArrayBuffer.isView(stored)) bytes=new Uint8Array(stored.buffer,stored.byteOffset,stored.byteLength);
+      else if(Array.isArray(stored) && stored.every(b=>Number.isInteger(b)&&b>=0&&b<=255)) bytes=Uint8Array.from(stored);
+      else {
+        console.error("Invalid project ZIP storage representation",id);
+        return json({error:"Stored project has an invalid binary representation"},500);
+      }
+      // A generated project is non-empty and must begin with a ZIP local-file header.
+      if(bytes.byteLength<22 || bytes[0]!==0x50 || bytes[1]!==0x4b || bytes[2]!==0x03 || bytes[3]!==0x04){
+        console.error("Invalid project ZIP bytes",id,bytes.byteLength);
+        return json({error:"Stored project is empty or is not a valid ZIP"},500);
+      }
+      return new Response(bytes,{headers:{
+        "Content-Type":"application/zip",
+        "Content-Length":String(bytes.byteLength),
+        "Content-Disposition":"attachment; filename=\"Sokara-Project.zip\"",
+        "Cache-Control":"no-store",
+        "X-Content-Type-Options":"nosniff"
+      }});
     }
 
     // المحادثة
