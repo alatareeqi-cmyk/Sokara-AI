@@ -6,7 +6,7 @@ const decode=s=>new TextDecoder("utf-8",{fatal:true}).decode(Uint8Array.from(ato
 const encode=s=>{const a=new TextEncoder().encode(s);let v="";for(let i=0;i<a.length;i+=8192)v+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(v)};
 async function github(token,path,init={}) {
  const r=await fetch("https://api.github.com/repos/"+repo+path,{...init,headers:{...headers(token),...(init.body?{"Content-Type":"application/json"}:{})}});
- if(!r.ok) {if(r.status===404) throw Object.assign(new Error("File not found"),{status:404});if(r.status===409||r.status===422)throw Object.assign(new Error("File changed on GitHub; reload before saving"),{status:409});throw Object.assign(new Error("GitHub request failed ("+r.status+")"),{status:r.status===401||r.status===403?503:502});}
+ if(!r.ok) {if(r.status===404) throw Object.assign(new Error("File not found"),{status:404});if(r.status===409||r.status===422)throw Object.assign(new Error("File changed on GitHub; reload before saving"),{status:409});let detail=""; try { const data=await r.json(); const msg=String(data.message||""); if(/resource not accessible|integration.*access|protected branch|branch protection|ruleset|permission|bad credentials|expired|rate limit|secondary rate|abuse/i.test(msg)) detail=": "+msg; } catch {} throw Object.assign(new Error("GitHub request failed ("+r.status+")"+detail),{status:r.status===401||r.status===403?503:502});}
  return r.json();
 }
 export async function handleGitHub(request,env,action) {
