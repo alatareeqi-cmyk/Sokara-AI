@@ -1,6 +1,6 @@
 const intent = /(?:عدل|عدّل|عدلي|حدث|حدّث|غير|غيّر|اضف|أضف|ضيف).{0,100}(?:سكرة|سُكّرة|سوكارا|ملفاتك|ملفاتها)|(?:سكرة|سُكّرة|سوكارا).{0,100}(?:عدل|عدّل|عدلي|حدث|حدّث|غير|غيّر|اضف|أضف)/u;
 const uuid="[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
-export function chatEditIntent(message){ return intent.test(message) || /(?:عدل|عدّل|عدلي|حدث|حدّث|غير|غيّر|اضف|أضف|أضيفي|اضيفي|ضيف|حرر|حرري).{0,120}README\\.md/iu.test(message) || new RegExp("^(?:أوافق على التعديل|أرفض التعديل)\\s+"+uuid+"$","iu").test(message); }
+export function chatEditIntent(message){ return intent.test(message) || /(?:عدل|عدّل|عدلي|حدث|حدّث|غير|غيّر|اضف|أضف|أضيفي|اضيفي|ضيف|حرر|حرري).{0,120}README\.md/iu.test(message) || new RegExp("^(?:أوافق على التعديل|أرفض التعديل)\\s+"+uuid+"$","iu").test(message); }
 export async function chatEdit({message, conversationId, request, env, authorized, github, generate}) {
  if(!authorized) return "سجّل دخول المالك أولاً قبل تعديل ملفات سُكّرة."; 
  if(!env.SOKARA_GITHUB_TOKEN || !env.DB) return "ربط GitHub أو قاعدة البيانات غير جاهز."; 
