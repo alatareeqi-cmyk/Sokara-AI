@@ -1,4 +1,5 @@
 import { analyze as analyzeAttachments } from "./attachment-analysis.js";
+import { findKaliReferences } from "./kali-catalog.js";
 
 const BRAIN_VERSION = "Cloudflare Workers AI";
 const BRAIN_STATUS = "ready";
@@ -485,6 +486,8 @@ export async function getAIReply(env, message, history, memories, previousContex
     } catch(e) { console.warn("Security library unavailable:",e.message); }
   }
 
+  const kaliReferences = findKaliReferences(message);
+
   const memoryText = relevantMemories.length
     ? relevantMemories.map(item => "- " + item.memory_value).join("\n")
     : "لم يتم العثور على ذكريات مرتبطة مباشرة بالسؤال.";
@@ -493,6 +496,7 @@ export async function getAIReply(env, message, history, memories, previousContex
     "\n\nالذكريات المرتبطة بالسؤال الحالي:\n" + memoryText +
     "\n\nمراجع البرمجة المسترجعة من مكتبة سُكّرة (إن وجدت):\n" + (programmingReferences.length ? programmingReferences.map((item, i) => `[${i+1}] ${item.title}\nالمصدر: ${item.source || "غير محدد"}\n${item.content}`).join("\n\n") : "لا توجد مقتطفات مرجعية مطابقة في قاعدة المعرفة حالياً.") +
     "\n\nمرجع الأمن السيبراني وقواعد الاستخدام:\n" + (securityReference || "لا يوجد مرجع محلي متاح لهذا السؤال.") +
+    "\n\nفهرس أدوات Kali Linux:\n" + (kaliReferences || "لا توجد أدوات مطابقة في الفهرس المصغر.") +
     "\n\nمقتطفات من المحادثات السابقة:\n" + previousContext +
     "\n\nتعليمات استخدام السياق:\n" +
     "- استخدمي الذكريات عندما تكون مرتبطة بالسؤال.\n" +
