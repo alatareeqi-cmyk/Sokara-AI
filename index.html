@@ -465,7 +465,7 @@ main>h1,main>.intro,.avatar-wrap,.wave,.controls,.execution-mode,.code-hint,#sys
 #chatForm button:after{font-size:22px!important;transform:none!important}
 #attachButton{background:transparent!important;color:#eee!important;box-shadow:none!important}
 #attachButton:after{content:"+"!important}
-#sendButton{background:#eee!important;color:#171717!important;box-shadow:none!important}
+#chatForm #sendButton{background:#eee!important;color:#171717!important;box-shadow:none!important;width:48px!important;height:48px!important;flex:0 0 48px!important;min-width:48px!important;min-height:48px!important;padding:0!important}
 #sendButton:after{content:"↑"!important}
 #voiceModeButton{background:transparent!important;color:#eee!important;box-shadow:none!important}
 #voiceModeButton:after{content:none!important}
@@ -658,7 +658,7 @@ main>h1,main>.intro,.avatar-wrap,.wave,.controls,.execution-mode,.code-hint,#sys
   <div id="attachPreview" aria-live="polite"></div>
   <textarea id="question" rows="1" placeholder="اكتبلي عايز إيه..." autocomplete="off" aria-label="اكتب رسالتك"></textarea>
   <span id="voiceStatus" role="status" aria-live="polite"></span><button type="button" id="voiceModeButton" aria-label="بدء التسجيل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></button>
-<button class="primary" id="sendButton" aria-label="إرسال" style="padding: 10px 20px;">إرسال</button>
+<button class="primary" id="sendButton" type="submit" aria-label="إرسال">إرسال</button>
  </form>
  <div class="code-hint">💻 الأكواد هتظهر في مربعات منفصلة مع أزرار النسخ وتحميل الملف.</div>
 
@@ -1195,6 +1195,31 @@ function sokaraReplyActions(item,text){const bar=document.createElement("div");b
 function showCurrentReply(text){chatLog.hidden=false;message.hidden=true;const item=document.createElement("div");item.className="chat-line assistant";appendRichMessage(item,text);sokaraReplyActions(item,text);chatLog.appendChild(item);scrollChatToBottom();return item;}
 async function showProgressiveReply(text,placeholder){placeholder.classList.remove("thinking");placeholder.replaceChildren();const view=document.createElement("div");placeholder.append(view);const chars=Array.from(text);let n=0;while(n<chars.length){n=Math.min(chars.length,n+Math.max(3,Math.ceil(chars.length/110)));view.textContent=chars.slice(0,n).join("");scrollChatToBottom();await new Promise(r=>setTimeout(r,18));}view.remove();appendRichMessage(placeholder,text);sokaraReplyActions(placeholder,text);}
 
+
+function renderEditApproval(proposal,conversationId,target){
+ if(!proposal?.id||!proposal?.path||!target||document.querySelector('[data-edit-id="'+proposal.id+'"]'))return;
+   const card=document.createElement("section");card.dataset.editId=proposal.id;
+   card.style.cssText="border:1px solid #8b9b90;border-radius:12px;padding:12px;margin:10px 0;display:grid;gap:8px";
+   const title=document.createElement("strong");title.textContent="مراجعة تعديل GitHub";
+   const detail=document.createElement("div");detail.textContent="الملف: "+proposal.path+" · صلاحية الاقتراح 10 دقائق";
+   const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
+   const approve=document.createElement("button");approve.type="button";approve.textContent="موافقة وحفظ";
+   const reject=document.createElement("button");reject.type="button";reject.className="secondary";reject.textContent="رفض التعديل";
+   const feedback=document.createElement("div");feedback.setAttribute("role","status");
+   actions.append(approve,reject);card.append(title,detail,actions,feedback);target.append(card);
+   const decide=async decision=>{
+    approve.disabled=true;reject.disabled=true;feedback.textContent="جاري تنفيذ اختيارك...";
+    try{
+     const response=await fetch("/api/chat/edit-decision",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:proposal.id,conversationId:conversationId,decision})});
+     const result=await response.json();
+     if(!response.ok||result.error)throw Error(result.reply||result.error||"تعذر تنفيذ القرار");
+     if(!["approved","rejected","expired"].includes(result.status))throw Error(result.reply||"تعذر تنفيذ القرار");
+     card.replaceChildren(feedback);feedback.textContent=result.reply;sessionStorage.removeItem("sokara_pending_edit");
+    }catch(error){feedback.textContent=error.message;approve.disabled=false;reject.disabled=false;}
+   };
+   approve.addEventListener("click",()=>decide("approve"));reject.addEventListener("click",()=>decide("reject"));
+}
+function restoreEditApproval(){try{const p=JSON.parse(sessionStorage.getItem("sokara_pending_edit")||"null");if(!p||p.expires<=Date.now()){sessionStorage.removeItem("sokara_pending_edit");return;}const id=localStorage.getItem("sokara_conversation_id");if(id!==p.conversationId)return;const target=[...chatLog.querySelectorAll(".chat-line.assistant")].at(-1);renderEditApproval(p,id,target);}catch{}}
 async function loadConversations(){
  conversationList.innerHTML = '<p class="drawer-note">جاري التحميل...</p>';
 
@@ -1254,7 +1279,7 @@ async function openConversation(id){
   if(!response.ok) throw new Error(data.error || "تعذر التحميل");
 
   localStorage.setItem("sokara_conversation_id",id);
-  showHistory(data.messages || []);
+  showHistory(data.messages || []);restoreEditApproval();
   hint.textContent = "فتحنا محادثتك السابقة ❤️";
   closeDrawer();
  }catch(e){
@@ -1580,27 +1605,9 @@ async function sendMessage(text,retryState=null){
   await showProgressiveReply(data.reply,replyPlaceholder);
   thinkingBubble.replaceChildren(progressDetails,...replyPlaceholder.childNodes);
   if(data.clientAction?.type==="github-edit-approval"){
-   const proposal=data.clientAction;
-   const card=document.createElement("section");
-   card.style.cssText="border:1px solid #8b9b90;border-radius:12px;padding:12px;margin:10px 0;display:grid;gap:8px";
-   const title=document.createElement("strong");title.textContent="مراجعة تعديل GitHub";
-   const detail=document.createElement("div");detail.textContent="الملف: "+proposal.path+" · صلاحية الاقتراح 10 دقائق";
-   const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
-   const approve=document.createElement("button");approve.type="button";approve.textContent="موافقة وحفظ";
-   const reject=document.createElement("button");reject.type="button";reject.className="secondary";reject.textContent="رفض التعديل";
-   const feedback=document.createElement("div");feedback.setAttribute("role","status");
-   actions.append(approve,reject);card.append(title,detail,actions,feedback);thinkingBubble.append(card);
-   const decide=async decision=>{
-    approve.disabled=true;reject.disabled=true;feedback.textContent="جاري تنفيذ اختيارك...";
-    try{
-     const response=await fetch("/api/chat/edit-decision",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:proposal.id,conversationId:data.conversationId,decision})});
-     const result=await response.json();
-     if(!response.ok||result.error)throw Error(result.reply||result.error||"تعذر تنفيذ القرار");
-     if(!["approved","rejected","expired"].includes(result.status))throw Error(result.reply||"تعذر تنفيذ القرار");
-     card.replaceChildren(feedback);feedback.textContent=result.reply;
-    }catch(error){feedback.textContent=error.message;approve.disabled=false;reject.disabled=false;}
-   };
-   approve.addEventListener("click",()=>decide("approve"));reject.addEventListener("click",()=>decide("reject"));
+   sessionStorage.setItem("sokara_pending_edit",JSON.stringify({...data.clientAction,conversationId:data.conversationId}));
+   renderEditApproval(data.clientAction,data.conversationId,thinkingBubble);
+   scrollChatToBottom(true);
   }
   if(data.clientAction==="camera"||data.clientAction==="file"){
    const action=document.createElement("button");action.type="button";action.className="secondary";action.textContent=data.clientAction==="camera"?"📷 فتح الكاميرا":"📎 اختيار الملف";
@@ -1638,7 +1645,7 @@ chatForm.addEventListener("submit",async event=>{
   const data = await response.json();
 
   if(response.ok && data.messages?.length){
-   showHistory(data.messages);
+   showHistory(data.messages);restoreEditApproval();
   }
  }catch(error){}
 })();
