@@ -1579,6 +1579,29 @@ async function sendMessage(text,retryState=null){
   const progressDetails=work.finish();
   await showProgressiveReply(data.reply,replyPlaceholder);
   thinkingBubble.replaceChildren(progressDetails,...replyPlaceholder.childNodes);
+  if(data.clientAction?.type==="github-edit-approval"){
+   const proposal=data.clientAction;
+   const card=document.createElement("section");
+   card.style.cssText="border:1px solid #8b9b90;border-radius:12px;padding:12px;margin:10px 0;display:grid;gap:8px";
+   const title=document.createElement("strong");title.textContent="مراجعة تعديل GitHub";
+   const detail=document.createElement("div");detail.textContent="الملف: "+proposal.path+" · صلاحية الاقتراح 10 دقائق";
+   const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
+   const approve=document.createElement("button");approve.type="button";approve.textContent="موافقة وحفظ";
+   const reject=document.createElement("button");reject.type="button";reject.className="secondary";reject.textContent="رفض التعديل";
+   const feedback=document.createElement("div");feedback.setAttribute("role","status");
+   actions.append(approve,reject);card.append(title,detail,actions,feedback);thinkingBubble.append(card);
+   const decide=async decision=>{
+    approve.disabled=true;reject.disabled=true;feedback.textContent="جاري تنفيذ اختيارك...";
+    try{
+     const response=await fetch("/api/chat/edit-decision",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:proposal.id,conversationId:data.conversationId,decision})});
+     const result=await response.json();
+     if(!response.ok||result.error)throw Error(result.reply||result.error||"تعذر تنفيذ القرار");
+     if(!["approved","rejected","expired"].includes(result.status))throw Error(result.reply||"تعذر تنفيذ القرار");
+     card.replaceChildren(feedback);feedback.textContent=result.reply;
+    }catch(error){feedback.textContent=error.message;approve.disabled=false;reject.disabled=false;}
+   };
+   approve.addEventListener("click",()=>decide("approve"));reject.addEventListener("click",()=>decide("reject"));
+  }
   if(data.clientAction==="camera"||data.clientAction==="file"){
    const action=document.createElement("button");action.type="button";action.className="secondary";action.textContent=data.clientAction==="camera"?"📷 فتح الكاميرا":"📎 اختيار الملف";
    action.onclick=()=>{const input=document.getElementById(data.clientAction==="camera"?"attachCamera":"attachFiles");if(input)input.click();};
