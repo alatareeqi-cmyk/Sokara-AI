@@ -583,7 +583,36 @@ async function runtimeProjectTest(env,files){
    }
   }
   await page.waitForTimeout(300);
-  return {errors:[...new Set(errors)],blocked:[...new Set(blocked)],clicked,changed};
+  let gameplay=null;
+  const canvas=page.locator("canvas").first();
+  if(await canvas.count()){
+   const snapshot=()=>canvas.evaluate(c=>{
+    const x=c.getContext("2d");if(!x)throw Error("تعذر قراءة لوحة اللعب");
+    const d=x.getImageData(0,0,c.width,c.height).data;
+    let hash=2166136261;for(let i=0;i<d.length;i++)hash=Math.imul(hash^d[i],16777619);
+    return hash;
+   });
+   try{
+    const before=await snapshot();
+    const start=page.getByRole("button",{name:/ابدأ|ابدا|ابدئي|ابدأي|start|play|حاول مرة|إعادة|اعادة/i}).first();
+    if(!(await start.count())||!(await start.isVisible()))throw Error("اختبار اللعب: زر البداية غير ظاهر");
+    await start.click({timeout:3000});
+    await page.waitForTimeout(250);
+    if(await start.isVisible())throw Error("اختبار اللعب: زر البداية لم يختف بعد الضغط");
+    const initial=await snapshot();
+    await page.waitForTimeout(450);
+    const moving=await snapshot();
+    if(initial===before&&moving===before)throw Error("اختبار اللعب: زر البداية لم يرسم اللعبة أو يحركها");
+    if(initial===moving)throw Error("اختبار اللعب: لوحة اللعبة لا تتغير بعد البداية");
+    const direction=page.locator("#btn-left,#btn-right,#btn-up,#btn-down,[aria-label*=اتجاه],[aria-label*=يمين],[aria-label*=يسار]").first();
+    if(await direction.count()&&await direction.isVisible()){
+      const prior=await snapshot();await direction.click({timeout:2000});await page.waitForTimeout(300);
+      if(prior===await snapshot())throw Error("اختبار اللعب: لم تتغير اللوحة بعد ضغط زر الاتجاه");
+    }
+    gameplay={started:true,moving:true};
+   }catch(e){errors.push(String(e.message||e));gameplay={started:false,moving:false};}
+  }
+  return {errors:[...new Set(errors)],blocked:[...new Set(blocked)],clicked,changed,gameplay};
  };
  const shown=files.map(f=>f.path==="index.html"?{path:f.path,content:inlinePreview(files)}:f);
  const code=runner.toString().replace("FILES_PLACEHOLDER",()=>JSON.stringify(shown));
@@ -602,7 +631,7 @@ async function autoVerifyProject(env,files,message,progress){
   if(!test.errors.length)return history;
   if(attempt===2)break;
   progress("إصلاح الأخطاء وإعادة الاختبار");
-  const prompt="أصلح أخطاء تشغيل المشروع. أعد JSON فقط مصفوفة [{path,content}] للملفات المعدلة فقط كاملة، بدون إضافة أو تغيير أسماء الملفات. الطلب: "+message+"\nالأخطاء: "+JSON.stringify(test.errors).slice(0,3500)+"\nالملفات: "+JSON.stringify(files).slice(0,85000);
+  const prompt="أصلح أخطاء تشغيل المشروع. أعد JSON فقط مصفوفة [{path,content}] للملفات المعدلة فقط كاملة، بدون إضافة أو تغيير أسماء الملفات. الطلب: "+message+"\nعند تعطل localStorage داخل iframe معزول، استخدم try/catch وقيمة احتياطية ولا توقف تشغيل اللعبة. اختبر زر البداية والحركة وأزرار اللمس.\nالأخطاء: "+JSON.stringify(test.errors).slice(0,3500)+"\nالملفات: "+JSON.stringify(files).slice(0,85000);
   const fixes=projectJSON(await callAI(env,[{role:"system",content:"أنت مهندس إصلاح واختبار. أعد JSON فقط."},{role:"user",content:prompt}],{maxTokens:12000,temperature:0.1,complete:true}));
   if(!Array.isArray(fixes)||!fixes.length)throw Error("فشل محرك الإصلاح؛ لم يتم التسليم");
   for(const fix of fixes){const f=files.find(x=>x.path===fix.path);if(!f||typeof fix.content!=="string")throw Error("ملف إصلاح غير صالح");validateProjectFile(f.path,fix.content);f.content=fix.content;}
@@ -635,7 +664,7 @@ async function projectFollowup(env,conversationId,message,progress){
  try{test=await runtimeProjectTest(env,files);}catch(e){return {reply:"تعذر تشغيل التحليل السحابي: "+e.message};}
  const report=await callAI(env,[{role:"system",content:"أنت مراجع برمجي. حلل الملفات ونتيجة الاختبار الفعلية. فرق بين الأخطاء المرصودة والمحتملة. اذكر اسم الملف والموضع إن أمكن ولا تخترع أرقام أسطر."},{role:"user",content:"طلب المستخدم: "+message+"\nنتيجة التشغيل: "+JSON.stringify(test)+"\nالملفات:\n"+files.map(f=>f.path+"\n"+f.content).join("\n\n").slice(0,70000)}],{maxTokens:1800,temperature:0.1});
  const wantsFix=projectFollowupWantsFix(message);
- if(!wantsFix)return {reply:"حللت المشروع السابق نفسه، وليس نتائج الإنترنت.\n\n"+report+"\n\nالاختبار السحابي رصد: "+test.errors.length+" أخطاء تشغيل، وجرّب "+test.clicked+" أزرار. الاختبار المحدود لا يضمن سلامة كل منطق اللعبة."};
+ if(!wantsFix)return {reply:"حللت المشروع السابق نفسه، وليس نتائج الإنترنت.\n\n"+report+"\n\nالاختبار السحابي رصد: "+test.errors.length+" أخطاء تشغيل، وجرّب "+test.clicked+" أزرار. اختبار الحركة: "+JSON.stringify(test.gameplay||"غير متاح")+". الاختبار المحدود لا يضمن سلامة كل منطق اللعبة."};
  progress("إصلاح المشروع بناءً على التحليل");
  const fixes=projectJSON(await callAI(env,[{role:"system",content:"أعد JSON فقط مصفوفة [{path,content}] للملفات المعدلة كاملة."},{role:"user",content:"أصلح طلب المستخدم: "+message+"\nالتقرير: "+report+"\nالملفات: "+JSON.stringify(files).slice(0,70000)}],{maxTokens:12000,temperature:0.1,complete:true}));
  if(!Array.isArray(fixes)||!fixes.length)throw Error("لم يرجع محرك الإصلاح ملفات صالحة");
