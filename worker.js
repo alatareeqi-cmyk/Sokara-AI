@@ -1794,8 +1794,12 @@ export default {
       const body=await request.json().catch(()=>null);
       const id=body?.id, conversationId=body?.conversationId;
       if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id||"") || typeof conversationId!=="string" || !conversationId || conversationId.length>100 || !["approve","reject"].includes(body?.decision))return json({error:"Invalid decision"},400);
+      if(!(await ownerAuthenticated(request,env)))return json({error:"Owner authentication required"},401);
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS sokara_dev_mode (conversation_id TEXT PRIMARY KEY)").run();
+      const mode=await env.DB.prepare("SELECT conversation_id FROM sokara_dev_mode WHERE conversation_id=?").bind(conversationId).first();
+      if(!mode)return json({error:"Development mode is not active"},403);
       const message=(body.decision==="approve"?"أوافق على التعديل ":"أرفض التعديل ")+id;
-      const result=await chatEdit({message,conversationId,request,env,authorized:ownerEdit,github:handleGitHub,intent:editKind==="chat"?null:editKind});
+      const result=await chatEdit({message,conversationId,request,env,authorized:true,github:handleGitHub});
       if(typeof result==="string")return json({error:result},403);
       return json(result,result.status==="error"?409:200,{"Cache-Control":"no-store"});
     }
@@ -1837,14 +1841,25 @@ export default {
         const videoIntent = /(?:اعمل|اعملي|أنشئ|انشئ|ارسم|صمم|صمّم|ولد|ولّد)\s+(?:لي\s+)?(?:فيديو|فيلم|مقطع فيديو)/u.test(message);
         const fileIntent = /(?:حلل|حللي|افحص|افحصي|اقرأ|اقرأي|حلّل|حلّلي)\s+(?:لي\s+)?(?:الملف|ملف|المستند)/u.test(message);
         const chatTask = message.match(/^\s*(?:خططي\s+ونفذي|خططى\s+ونفذي|نفذي|نفذ)\s+(?:لي\s+)?(?:مهمة|المهمة)\s*[:：]?\s*([\s\S]+)$/u);
-        const explicitEdit=chatEditIntent(message)||resendEditIntent(message)||reviewEditIntent(message);
-        const projectCandidate=/(?:سُكّرة|سكرة|سوكارا|تطبيقك|واجهتك|المشروع|الزر|زرار|الكيبورد|لوحة المفاتيح|القائمة|المحادثة|التلات نقط|علامة|شاشة)/iu.test(message);
-        const ownerEdit=!body.attachments?.length&&await ownerAuthenticated(request,env);
-        const editKind=ownerEdit&&projectCandidate&&!resendEditIntent(message)&&!/^\s*(?:أوافق على التعديل|أرفض التعديل)/u.test(message)?await classifyProjectRequest(message,history,m=>getAIReply(env,m,[],[],"",false)):null;
-        if((explicitEdit||(editKind&&editKind!=="chat"))&&!body.attachments?.length){
+        const ownerEdit=await ownerAuthenticated(request,env);
+        const command=message.normalize("NFKC").replace(/[\u064b-\u065f\u0670]/gu,"").replace(/[،,.!؟]+/gu," ").replace(/\s+/gu," ").trim();
+        const startDev=/^(?:سكرة\s+)?(?:هنبدأ|حنبدأ|نبدأ|ابدأ|ابدا)\s+تطوير\s+ملفاتك$/u.test(command);
+        const stopDev=/^(?:سكرة\s+)?(?:إلغاء|الغاء|الغي|ألغي)\s+تطوير\s+ملفاتك$/u.test(command);
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS sokara_dev_mode (conversation_id TEXT PRIMARY KEY)").run();
+        const devMode=!!(await env.DB.prepare("SELECT conversation_id FROM sokara_dev_mode WHERE conversation_id=?").bind(conversationId).first());
+        if(startDev||stopDev){
+          if(!ownerEdit)reply="وضع تطوير ملفات سُكّرة متاح للمالك فقط.";
+          else if(startDev){
+            await env.DB.prepare("INSERT OR IGNORE INTO sokara_dev_mode (conversation_id) VALUES (?)").bind(conversationId).run();
+            reply="بدأنا تطوير ملفاتي. أي طلب تعديل بعد كده في المحادثة دي هيتوجه لملفاتي فقط. لما تخلص قول: إلغاء تطوير ملفاتك.";
+          }else{
+            await env.DB.prepare("DELETE FROM sokara_dev_mode WHERE conversation_id=?").bind(conversationId).run();
+            reply="تم إلغاء وضع تطوير ملفاتي. رجعنا للمحادثة العادية، ومش هعدل ملفاتي إلا لما تفعّل الوضع من جديد.";
+          }
+        } else if(devMode&&ownerEdit&&!body.attachments?.length){
           progress("تجهيز تعديل ملفات سُكّرة");
-          const editResult = await chatEdit({message,conversationId,request,env,authorized:await ownerAuthenticated(request,env),github:handleGitHub,generate:m=>getAIReply(env,m,[],[],"",false)});
-          if(typeof editResult==="string") reply=editResult; else {reply=editResult.reply; if(editResult.approval) clientAction={type:"github-edit-approval",...editResult.approval};}
+          const editResult=await chatEdit({message,conversationId,request,env,authorized:true,github:handleGitHub,generate:m=>getAIReply(env,m,[],[],"",false)});
+          if(typeof editResult==="string")reply=editResult;else{reply=editResult.reply;if(editResult.approval)clientAction={type:"github-edit-approval",...editResult.approval};}
         } else if (chatTask && !body.attachments?.length) {
           const permission = await getPermission(env, "agent.autonomy.execute");
           if (!permission?.enabled) {
