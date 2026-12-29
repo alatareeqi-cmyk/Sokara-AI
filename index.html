@@ -1394,8 +1394,8 @@ async function syncDevMode(){
  catch(e){if(seq===devRequest)devStatus.textContent="تعذر التحقق: "+e.message;}
 }
 devToggle.addEventListener("click",async()=>{
- if(devBusy)return;const id=localStorage.getItem("sokara_conversation_id");
- if(!id){devStatus.textContent="ابدأ محادثة أولاً.";return;}
+ if(devBusy)return;let id=localStorage.getItem("sokara_conversation_id");
+ if(!id){id=newConversationId();localStorage.setItem("sokara_conversation_id",id);}
  devBusy=true;devToggle.disabled=true;devStatus.textContent="جاري تغيير الوضع...";
  try{const r=await fetch("/api/chat/dev-mode",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({conversationId:id,enabled:!devActive})});const d=await r.json();if(!r.ok)throw Error(d.error||"تعذر تغيير الوضع");if(id===localStorage.getItem("sokara_conversation_id")){paintDevMode(d.enabled);devStatus.textContent=d.enabled?"وضع التطوير متصل.":"وضع التطوير غير متصل.";}}
  catch(e){devStatus.textContent="فشل تغيير الوضع: "+e.message;}
