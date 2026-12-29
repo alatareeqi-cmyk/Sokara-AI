@@ -1197,7 +1197,7 @@ async function showProgressiveReply(text,placeholder){placeholder.classList.remo
 
 
 function renderEditApproval(proposal,conversationId,target){
- if(!proposal?.id||!proposal?.path||!target||document.querySelector('[data-edit-id="'+proposal.id+'"]'))return;
+ if(!proposal?.id||!proposal?.path||!target)return;const previous=document.querySelector('[data-edit-id="'+proposal.id+'"]');if(previous)previous.remove();
    const card=document.createElement("section");card.dataset.editId=proposal.id;
    card.style.cssText="border:1px solid #8b9b90;border-radius:12px;padding:12px;margin:10px 0;display:grid;gap:8px";
    const title=document.createElement("strong");title.textContent="مراجعة تعديل GitHub";
@@ -1251,13 +1251,9 @@ async function loadConversations(){
    main.append(title,sub);
    main.addEventListener("click",()=>openConversation(item.conversation_id));
 
-   const del = document.createElement("button");
-   del.className = "danger";
-   del.textContent = "⋮";
-   del.title = "حذف المحادثة";
-   del.addEventListener("click",()=>{const action=prompt("اكتب 1 لتغيير الاسم أو 2 لحذف المحادثة");if(action==="1"){const name=prompt("اسم المحادثة",item.title || "محادثة جديدة");if(name&&name.trim())renameConversation(item.conversation_id,name.trim());}else if(action==="2")deleteConversation(item.conversation_id);});
-
-   row.append(main,del);
+   const menu=document.createElement("details");menu.style.cssText="position:relative;flex:none";const dots=document.createElement("summary");dots.textContent="⋮";dots.setAttribute("aria-label","خيارات المحادثة");dots.style.cssText="cursor:pointer;list-style:none;padding:8px";const rename=document.createElement("button");rename.type="button";rename.textContent="تغيير الاسم";rename.addEventListener("click",()=>{menu.open=false;const name=prompt("اسم المحادثة",item.title||"محادثة جديدة");if(name?.trim())renameConversation(item.conversation_id,name.trim());});menu.append(dots,rename);
+   const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="×";del.title="حذف المحادثة";del.setAttribute("aria-label","حذف المحادثة");del.addEventListener("click",()=>{if(confirm("حذف المحادثة نهائيًا؟"))deleteConversation(item.conversation_id);});
+   row.append(main,menu,del);
    conversationList.appendChild(row);
   });
   filterConversations();
