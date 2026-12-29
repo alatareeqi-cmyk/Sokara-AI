@@ -1195,7 +1195,16 @@ function needsLiveSearch(message){
 }
 async function answerWithWeb(env,message,history,memories,previousContext,advancedMode){
   if(!needsLiveSearch(message))return getAIReply(env,message,history,memories,previousContext,advancedMode);
-  const sources=await searchGeneralWeb(message,env);
+  let query=message;
+  try {
+    const rewritten=await callAI(env,[
+      {role:"system",content:"حوّل سؤال المستخدم لعبارة بحث قصيرة ودقيقة فقط، بدون إجابة. استخدم السياق القريب لفهم الضمائر والسؤال المتابع."},
+      {role:"user",content:JSON.stringify({question:message,context:history.slice(-4)})}
+    ],{maxTokens:100,temperature:0});
+    if(typeof rewritten==="string"&&rewritten.trim()&&rewritten.length<300)query=rewritten.trim();
+  } catch(e) { console.warn("Query rewrite failed",String(e)); }
+  let sources=await searchGeneralWeb(query,env);
+  if(!sources.length&&query!==message)sources=await searchGeneralWeb(message,env);
   if(!sources.length)return "حاولت أبحث على الإنترنت، لكن ما وصلتش لنتائج أقدر أستند عليها دلوقتي. مش هخمن الإجابة. جرب تسألني تاني.";
   const data=sources.map((x,i)=>({id:i+1,title:x.title,url:x.url,date:x.date,excerpt:x.excerpt})).slice(0,8);
   const answer=await callAI(env,[
