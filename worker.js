@@ -507,7 +507,8 @@ export async function getAIReply(env, message, history, memories, previousContex
     } catch(e) { console.warn("Security library unavailable:",e.message); }
   }
 
-  const kaliReferences = findKaliReferences(message);\n  const kaliPackage = await lookupKaliPackage(message, env.ASSETS);
+  const kaliReferences = findKaliReferences(message);
+  const kaliPackage = await lookupKaliPackage(message, env.ASSETS);
 
   const memoryText = relevantMemories.length
     ? relevantMemories.map(item => "- " + item.memory_value).join("\n")
