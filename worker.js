@@ -1195,16 +1195,19 @@ function needsLiveSearch(message){
 }
 async function answerWithWeb(env,message,history,memories,previousContext,advancedMode){
   if(!needsLiveSearch(message))return getAIReply(env,message,history,memories,previousContext,advancedMode);
-  let query=message;
-  try {
-    const rewritten=await callAI(env,[
-      {role:"system",content:"حوّل سؤال المستخدم لعبارة بحث قصيرة ودقيقة فقط، بدون إجابة. استخدم السياق القريب لفهم الضمائر والسؤال المتابع."},
-      {role:"user",content:JSON.stringify({question:message,context:history.slice(-4)})}
-    ],{maxTokens:100,temperature:0});
-    if(typeof rewritten==="string"&&rewritten.trim()&&rewritten.length<300)query=rewritten.trim();
-  } catch(e) { console.warn("Query rewrite failed",String(e)); }
-  let sources=await searchGeneralWeb(query,env);
-  if(!sources.length&&query!==message)sources=await searchGeneralWeb(message,env);
+  const ignored=new Set(["ابحث","ابحثي","دوري","هاتي","جيبي","لي","عايز","عايزه","ممكن","سعر","اسعار","ثمن","موبايل","هواتف","هاتف","تليفون","مصر","المصري","النهارده","اليوم","ترتيب","نتائج","اخبار","ما","ايه","عن","في","من","على"]);
+  const terms=getKeywords(message).filter(x=>!ignored.has(x));
+  const aliases={سامسونج:["سامسونج","samsung","galaxy","جالاكسي"],ايفون:["ايفون","iphone"],شاومي:["شاومي","xiaomi","redmi"],بايثون:["بايثون","python"],جافاسكربت:["جافاسكربت","javascript"]};
+  const anchors=terms.map(t=>aliases[t]||[t]).filter(g=>g.some(t=>t.length>=3));
+  function relevant(x){
+    if(!anchors.length)return false;
+    const title=normalizeArabic(x.title);
+    const body=normalizeArabic(x.title+" "+x.excerpt);
+    return anchors.some(g=>g.some(t=>t.length>=3&&(title.includes(t)||body.includes(t))));
+  }
+  // Search the user's exact request first. Never replace it with model-generated text.
+  let sources=(await searchGeneralWeb(message,env)).filter(relevant);
+  if(!sources.length)return "بحثت عن سؤالك، لكن النتائج اللي وصلتني مش مرتبطة بالموضوع بشكل كافي. مش هعرض مراجع غير مناسبة ولا هخمن الإجابة. حاول تحدد الموديل أو الموضوع أكثر.";
   if(!sources.length)return "حاولت أبحث على الإنترنت، لكن ما وصلتش لنتائج أقدر أستند عليها دلوقتي. مش هخمن الإجابة. جرب تسألني تاني.";
   const data=sources.map((x,i)=>({id:i+1,title:x.title,url:x.url,date:x.date,excerpt:x.excerpt})).slice(0,8);
   const answer=await callAI(env,[
