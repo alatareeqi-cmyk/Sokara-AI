@@ -1119,7 +1119,7 @@ async function searchGeneralWeb(question, env) {
   const out=[];
   const jobs=[];
   if(env.BRAVE_SEARCH_API_KEY) jobs.push((async()=>{
-    const u="https://api.search.brave.com/res/v1/web/search?"+new URLSearchParams({q,count:"8",search_lang:"ar"});
+    const u="https://api.search.brave.com/res/v1/web/search?"+new URLSearchParams({q,count:"8"});
     const r=await fetch(u,{headers:{Accept:"application/json","X-Subscription-Token":env.BRAVE_SEARCH_API_KEY},signal:AbortSignal.timeout(10000)});
     if(!r.ok)throw Error("search unavailable");
     const d=await r.json();
@@ -1135,6 +1135,22 @@ async function searchGeneralWeb(question, env) {
       if(raw.startsWith("//"))raw="https:"+raw;
       const u=new URL(raw); const target=u.searchParams.get("uddg")||raw;
       if(/^https?:\/\//.test(target))out.push({title:extractSearchText(m[2]),url:target,excerpt:"",date:""});
+    }
+  })());
+  // General search index for all topics.
+  jobs.push((async()=>{
+    const endpoint="https://www.bing.com/search?"+new URLSearchParams({q,format:"rss"});
+    const r=await fetch(endpoint,{headers:{Accept:"application/rss+xml"},signal:AbortSignal.timeout(12000)});
+    if(!r.ok)throw Error("Bing HTTP "+r.status);
+    const xml=await r.text();
+    for(const match of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)){
+      const item=match[1];
+      const get=(key)=>{
+        const raw=(item.match(new RegExp("<"+key+">([\\s\\S]*?)</"+key+">"))||[])[1]||"";
+        return extractSearchText(raw.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1")).replace(/&amp;/g,"&");
+      };
+      const url=get("link");
+      if(/^https?:\/\//.test(url))out.push({title:get("title"),url,excerpt:get("description"),date:get("pubDate")});
     }
   })());
   const news=/(?:كورة|ماتش|دوري|ترتيب|نتائج|أخبار|نهارده|النهاردة|اليوم|أمس|مباراة|سعر|طقس|انتخابات|latest|today|news)/iu.test(q);
