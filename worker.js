@@ -1657,6 +1657,17 @@ export default {
     }
 
     // المحادثة
+    if (method === "POST" && path === "/api/chat/edit-decision") {
+      if(request.headers.get("Origin")!==url.origin)return json({error:"Origin not allowed"},403);
+      const body=await request.json().catch(()=>null);
+      const id=body?.id, conversationId=body?.conversationId;
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id||"") || typeof conversationId!=="string" || !conversationId || conversationId.length>100 || !["approve","reject"].includes(body?.decision))return json({error:"Invalid decision"},400);
+      const message=(body.decision==="approve"?"أوافق على التعديل ":"أرفض التعديل ")+id;
+      const result=await chatEdit({message,conversationId,request,env,authorized:await ownerAuthenticated(request,env),github:handleGitHub});
+      if(typeof result==="string")return json({error:result},403);
+      return json(result,result.status==="error"?409:200,{"Cache-Control":"no-store"});
+    }
+
     if (method === "POST" && path === "/api/chat") {
       let body;
       try {
@@ -1696,7 +1707,8 @@ export default {
         const chatTask = message.match(/^\s*(?:خططي\s+ونفذي|خططى\s+ونفذي|نفذي|نفذ)\s+(?:لي\s+)?(?:مهمة|المهمة)\s*[:：]?\s*([\s\S]+)$/u);
         if (chatEditIntent(message) && !body.attachments?.length) {
           progress("تجهيز تعديل ملفات سُكّرة");
-          reply = await chatEdit({message,conversationId,request,env,authorized:await ownerAuthenticated(request,env),github:handleGitHub,generate:m=>getAIReply(env,m,[],[],"",false)});
+          const editResult = await chatEdit({message,conversationId,request,env,authorized:await ownerAuthenticated(request,env),github:handleGitHub,generate:m=>getAIReply(env,m,[],[],"",false)});
+          if(typeof editResult==="string") reply=editResult; else {reply=editResult.reply; if(editResult.approval) clientAction={type:"github-edit-approval",...editResult.approval};}
         } else if (chatTask && !body.attachments?.length) {
           const permission = await getPermission(env, "agent.autonomy.execute");
           if (!permission?.enabled) {
