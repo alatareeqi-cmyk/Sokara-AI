@@ -573,9 +573,10 @@ async function runtimeProjectTest(env,files){
   });
   await page.goto("https://sokara-test.invalid/index.html",{waitUntil:"load",timeout:12000});
   await page.waitForTimeout(500);
+  const canvas=page.locator("canvas").first();
   const buttons=await page.locator("button,input[type=button],input[type=submit],[role=button]").all();
   let clicked=0,changed=false;
-  for(const b of buttons.slice(0,12)){
+  for(const b of (await canvas.count()?[]:buttons.slice(0,12))){
    if(await b.isVisible().catch(()=>false)&&await b.isEnabled().catch(()=>false)){
     const before=await page.locator("body").innerText().catch(()=>"");
     await b.click({timeout:1200}).catch(()=>{});await page.waitForTimeout(150);
@@ -584,7 +585,6 @@ async function runtimeProjectTest(env,files){
   }
   await page.waitForTimeout(300);
   let gameplay=null;
-  const canvas=page.locator("canvas").first();
   if(await canvas.count()){
    const snapshot=()=>canvas.evaluate(c=>{
     const x=c.getContext("2d");if(!x)throw Error("تعذر قراءة لوحة اللعب");
@@ -596,7 +596,7 @@ async function runtimeProjectTest(env,files){
     const before=await snapshot();
     const start=page.getByRole("button",{name:/ابدأ|ابدا|ابدئي|ابدأي|start|play|حاول مرة|إعادة|اعادة/i}).first();
     if(!(await start.count())||!(await start.isVisible()))throw Error("اختبار اللعب: زر البداية غير ظاهر");
-    await start.click({timeout:3000});
+    await start.click({timeout:3000});clicked++;changed=true;
     await page.waitForTimeout(250);
     if(await start.isVisible())throw Error("اختبار اللعب: زر البداية لم يختف بعد الضغط");
     const initial=await snapshot();
@@ -606,7 +606,7 @@ async function runtimeProjectTest(env,files){
     if(initial===moving)throw Error("اختبار اللعب: لوحة اللعبة لا تتغير بعد البداية");
     const direction=page.locator("#btn-left,#btn-right,#btn-up,#btn-down,[aria-label*=اتجاه],[aria-label*=يمين],[aria-label*=يسار]").first();
     if(await direction.count()&&await direction.isVisible()){
-      const prior=await snapshot();await direction.click({timeout:2000});await page.waitForTimeout(300);
+      const prior=await snapshot();await direction.click({timeout:2000});clicked++;await page.waitForTimeout(300);
       if(prior===await snapshot())throw Error("اختبار اللعب: لم تتغير اللوحة بعد ضغط زر الاتجاه");
     }
     gameplay={started:true,moving:true};
