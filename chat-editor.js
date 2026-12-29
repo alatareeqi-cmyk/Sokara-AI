@@ -20,7 +20,7 @@ export async function chatEdit({message, conversationId, request, env, authorize
  const res=await github(q,env,"read");const original=await res.json();
  if(!res.ok)return "تعذر قراءة الملف: "+original.error;
  if(original.content.length>25000)return "الملف كبير على محرر الشات."; 
- const append=/أضيفي|اضيفي|أضف|اضف|ضيف/i.test(message) && /آخره|نهايته|آخر الملف|نهاية الملف/.test(message);
+ const append=/(?:أضيفي|اضيفي|أضف|اضف|ضيف|عدلي|عدّل|عدل|حدث|حدّث)/u.test(message) && /آخره|نهايته|آخر الملف|نهاية الملف/.test(message);
  const added=message.match(/(?:بيقول|يقول|هو)\s+إن\s+([^\n]+)/u);
  let generated;
  if(append && added){
