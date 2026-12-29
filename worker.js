@@ -442,7 +442,8 @@ async function getPreviousConversationContext(env, conversationId) {
 // سيتم توصيل العقل المستقل هنا لاحقاً دون تغيير بقية وحدات التطبيق.
 async function callAI(env, messages, options = {}) {
   if (!env.AI) throw new Error("Workers AI غير مربوط.");
-  const r = await env.AI.run(getConfiguredModel(), { messages, max_completion_tokens: Math.min(options.maxTokens || 1500, 4000), chat_template_kwargs: { enable_thinking: false }, temperature: options.temperature ?? 0.3 });
+  const r = await env.AI.run(getConfiguredModel(), { messages, max_completion_tokens: Math.min(options.maxTokens || 1500, 16000), chat_template_kwargs: { enable_thinking: false }, temperature: options.temperature ?? 0.3 });
+  if (options.complete && r.choices?.[0]?.finish_reason === "length") throw new Error("رد النموذج اتقطع قبل ما يكمل الملف.");
   const reply = normalizeText(r.response || r.choices?.[0]?.message?.content || "");
   if (!reply) throw new Error("نموذج المحادثة لم يرجع إجابة.");
   return reply;
@@ -526,6 +527,35 @@ function zipProject(files) {
   const out=new Uint8Array(offset+22);let p=0;for(const c of chunks){out.set(c,p);p+=c.length;}return out;
 }
 
+// The preview runs in a sandboxed frame, so the browser does not send the owner
+// cookie for its CSS/JS/image requests. Put local assets inside the HTML instead.
+function inlinePreview(files,htmlPath="index.html"){
+ const map=new Map(files.map(f=>[f.path,f.content]));
+ const html=map.get(htmlPath);
+ if(typeof html!=="string")return "";
+ const find=(ref,from=htmlPath)=>{
+  if(!ref||/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(ref))return null;
+  try{const p=decodeURIComponent(new URL(ref,"https://p.invalid/"+from).pathname.slice(1));return map.has(p)?p:null;}catch{return null;}
+ };
+ const dataURI=p=>"data:image/svg+xml,"+encodeURIComponent(map.get(p)).replace(/'/g,"%27").replace(/\(/g,"%28").replace(/\)/g,"%29");
+ const css=(text,from)=>text.replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/g,(all,q,ref)=>{const p=find(ref,from);return p&&/\.svg$/i.test(p)?'url("'+dataURI(p)+'")':all;});
+ const late=[];
+ let out=html.replace(/<link\b[^>]*>/gi,tag=>{
+  const p=/rel\s*=\s*["']?stylesheet/i.test(tag)&&find(tag.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1]);
+  return p?"<style>"+css(map.get(p),p).replace(/<\/style/gi,"<\\/style")+"</style>":tag;
+ });
+ out=out.replace(/<script\b([^>]*?)\ssrc\s*=\s*["']([^"']+)["']([^>]*)>\s*<\/script>/gi,(all,a,ref,b)=>{
+  const p=find(ref);if(!p)return all;
+  const attrs=a+" "+b,module=/type\s*=\s*["']?module/i.test(attrs);
+  const tag="<script"+(module?' type="module"':"")+">"+map.get(p).replace(/<\/script/gi,"<\\/script")+"</script>";
+  if(module||/\sdefer\b/i.test(attrs)){late.push(tag);return "";}
+  return tag;
+ });
+ out=out.replace(/(<img\b[^>]*?\ssrc\s*=\s*)(["'])([^"']+)\2/gi,(all,head,q,ref)=>{const p=find(ref);return p&&/\.svg$/i.test(p)?head+'"'+dataURI(p)+'"':all;});
+ if(late.length){const at=out.toLowerCase().lastIndexOf("</body>");out=at<0?out+late.join(""):out.slice(0,at)+late.join("")+out.slice(at);}
+ return out;
+}
+
 async function runtimeProjectTest(env,files){
  if(!env.BROWSER)throw Error("الاختبار السحابي غير مفعل؛ لن يتم تسليم المشروع");
  if(!files.some(f=>f.path==="index.html"))throw Error("الاختبار الحالي يدعم مشاريع الويب التي تحتوي index.html فقط");
@@ -555,7 +585,8 @@ async function runtimeProjectTest(env,files){
   await page.waitForTimeout(300);
   return {errors:[...new Set(errors)],blocked:[...new Set(blocked)],clicked,changed};
  };
- const code=runner.toString().replace("FILES_PLACEHOLDER",JSON.stringify(files));
+ const shown=files.map(f=>f.path==="index.html"?{path:f.path,content:inlinePreview(files)}:f);
+ const code=runner.toString().replace("FILES_PLACEHOLDER",()=>JSON.stringify(shown));
  const res=await env.BROWSER.script(code,{library:"playwright",timeout:25000,keepAlive:10000});
  const sid=res.headers.get("cf-browser-session-id");
  try{const data=await res.json();if(!res.ok||!data.success||!data.result)throw Error("تعذر الاختبار السحابي: "+JSON.stringify(data.errors||data).slice(0,500));return data.result;}
@@ -572,7 +603,7 @@ async function autoVerifyProject(env,files,message,progress){
   if(attempt===2)break;
   progress("إصلاح الأخطاء وإعادة الاختبار");
   const prompt="أصلح أخطاء تشغيل المشروع. أعد JSON فقط مصفوفة [{path,content}] للملفات المعدلة فقط كاملة، بدون إضافة أو تغيير أسماء الملفات. الطلب: "+message+"\nالأخطاء: "+JSON.stringify(test.errors).slice(0,3500)+"\nالملفات: "+JSON.stringify(files).slice(0,85000);
-  const fixes=projectJSON(await callAI(env,[{role:"system",content:"أنت مهندس إصلاح واختبار. أعد JSON فقط."},{role:"user",content:prompt}],{maxTokens:4000,temperature:0.1}));
+  const fixes=projectJSON(await callAI(env,[{role:"system",content:"أنت مهندس إصلاح واختبار. أعد JSON فقط."},{role:"user",content:prompt}],{maxTokens:12000,temperature:0.1,complete:true}));
   if(!Array.isArray(fixes)||!fixes.length)throw Error("فشل محرك الإصلاح؛ لم يتم التسليم");
   for(const fix of fixes){const f=files.find(x=>x.path===fix.path);if(!f||typeof fix.content!=="string")throw Error("ملف إصلاح غير صالح");validateProjectFile(f.path,fix.content);f.content=fix.content;}
  }
@@ -598,7 +629,7 @@ async function projectFollowup(env,conversationId,message,progress){
  const wantsFix=/(?:صلح|اصلح|عدل|طوّر|طور)/u.test(normalizeArabic(message));
  if(!wantsFix)return {reply:"حللت المشروع السابق نفسه، وليس نتائج الإنترنت.\n\n"+report+"\n\nالاختبار السحابي رصد: "+test.errors.length+" أخطاء تشغيل، وجرّب "+test.clicked+" أزرار. الاختبار المحدود لا يضمن سلامة كل منطق اللعبة."};
  progress("إصلاح المشروع بناءً على التحليل");
- const fixes=projectJSON(await callAI(env,[{role:"system",content:"أعد JSON فقط مصفوفة [{path,content}] للملفات المعدلة كاملة."},{role:"user",content:"أصلح طلب المستخدم: "+message+"\nالتقرير: "+report+"\nالملفات: "+JSON.stringify(files).slice(0,70000)}],{maxTokens:4000,temperature:0.1}));
+ const fixes=projectJSON(await callAI(env,[{role:"system",content:"أعد JSON فقط مصفوفة [{path,content}] للملفات المعدلة كاملة."},{role:"user",content:"أصلح طلب المستخدم: "+message+"\nالتقرير: "+report+"\nالملفات: "+JSON.stringify(files).slice(0,70000)}],{maxTokens:12000,temperature:0.1,complete:true}));
  if(!Array.isArray(fixes)||!fixes.length)throw Error("لم يرجع محرك الإصلاح ملفات صالحة");
  for(const fix of fixes){const f=files.find(x=>x.path===fix.path);if(!f||typeof fix.content!=="string")throw Error("ملف إصلاح غير صالح");validateProjectFile(f.path,fix.content);f.content=fix.content;}
  const history=await autoVerifyProject(env,files,message,progress);
@@ -625,7 +656,7 @@ async function buildProject(env,message,progress) {
     const prompt="اكتب المحتوى الكامل للملف "+f.path+" فقط، دون شرح أو Markdown. المشروع: "+message+"\nخطة الملفات: "+JSON.stringify(plan.files)+"\nوظيفة الملف: "+String(f.purpose||"")+"\nالملفات السابقة للتوافق:\n"+context+"\nممنوع الاختصار أو الأجزاء الوهمية. اجعل الكود قابلاً للتشغيل ومتوافقاً مع بقية الملفات.";
     let content,error;
     for(let attempt=0;attempt<2;attempt++){
-      try{content=projectSource(await callAI(env,[{role:"system",content:"أنت مبرمج محترف. أعد محتوى الملف فقط."},{role:"user",content:prompt+(error?"\nصحح هذا الخطأ: "+error:"")}],{maxTokens:4000,temperature:0.15}));validateProjectFile(f.path,content);error=null;break;}catch(e){error=e.message;}
+      try{content=projectSource(await callAI(env,[{role:"system",content:"أنت مبرمج محترف. أعد محتوى الملف فقط."},{role:"user",content:prompt+(error?"\nصحح هذا الخطأ: "+error:"")}],{maxTokens:12000,temperature:0.15,complete:true}));validateProjectFile(f.path,content);error=null;break;}catch(e){error=e.message;}
     }
     if(error)throw Error("فشل إنشاء "+f.path+": "+error);
     files.push({path:f.path,content});
@@ -639,7 +670,7 @@ async function buildProject(env,message,progress) {
     const affected=new Set(checks.errors.map(e=>e.split(": ")[0]));
     for(const f of files.filter(f=>affected.has(f.path))){
       const prompt="أصلح الملف التالي فقط مع الحفاظ على وظائفه. أعد المحتوى الكامل دون Markdown.\nالملف: "+f.path+"\nالأخطاء:\n"+checks.errors.filter(e=>e.startsWith(f.path+": ")).join("\n")+"\nالمسارات المتاحة:\n"+files.map(x=>x.path).join("\n")+"\nالمحتوى:\n"+f.content;
-      const fixed=projectSource(await callAI(env,[{role:"system",content:"أنت مبرمج محترف. أصلح الروابط المحلية فقط وأعد الملف كاملاً."},{role:"user",content:prompt}],{maxTokens:4000,temperature:0.1}));
+      const fixed=projectSource(await callAI(env,[{role:"system",content:"أنت مبرمج محترف. أصلح الروابط المحلية فقط وأعد الملف كاملاً."},{role:"user",content:prompt}],{maxTokens:12000,temperature:0.1,complete:true}));
       validateProjectFile(f.path,fixed);
       f.content=fixed;
     }
@@ -2035,7 +2066,7 @@ export default {
       if(!item)return json({error:"File not found"},404);
       const ext=file.split(".").pop().toLowerCase();
       const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"text/javascript; charset=utf-8",json:"application/json",svg:"image/svg+xml",txt:"text/plain",md:"text/plain",py:"text/plain"};
-      return new Response(item.content,{headers:{"Content-Type":types[ext]||"text/plain","X-Content-Type-Options":"nosniff","Cache-Control":"no-store","Referrer-Policy":"no-referrer","Content-Security-Policy":"sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'"}});
+      return new Response(ext==="html"?inlinePreview(files,file):item.content,{headers:{"Content-Type":types[ext]||"text/plain","X-Content-Type-Options":"nosniff","Cache-Control":"no-store","Referrer-Policy":"no-referrer","Content-Security-Policy":"sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'"}});
     }
     // Download generated project, available for 24 hours.
     if(method==="GET" && path==="/api/project/download"){
