@@ -12,7 +12,7 @@ export async function chatEdit({message, conversationId, request, env, authorize
  if(!authorized) return "سجّل دخول المالك أولاً قبل تعديل ملفات سُكّرة."; 
  if(!env.SOKARA_GITHUB_TOKEN || !env.DB) return "ربط GitHub أو قاعدة البيانات غير جاهز."; 
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS chat_edit_proposals (id TEXT PRIMARY KEY, conversation TEXT, path TEXT, sha TEXT, content TEXT, expires INTEGER)").run();
- if(reviewEditIntent(message)){
+ if(reviewEditIntent(message) && !chatEditIntent(message)){
   const p=await env.DB.prepare("SELECT id,path,sha,content,expires FROM chat_edit_proposals WHERE conversation=? AND expires>? ORDER BY expires DESC LIMIT 1").bind(conversationId,Date.now()).first();
   if(!p)return "مفيش تعديل معلّق وصالح في المحادثة دي. ابعت طلب التعديل من جديد.";
   const q=new Request(new URL("/api/github/read?path="+encodeURIComponent(p.path),request.url));const res=await github(q,env,"read");const original=await res.json();if(!res.ok)return "تعذر قراءة النسخة الأصلية: "+original.error;
