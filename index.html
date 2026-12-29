@@ -601,6 +601,8 @@ main>h1,main>.intro,.avatar-wrap,.wave,.controls,.execution-mode,.code-hint,#sys
   <button class="drawer-item" type="button" id="drawerPermissionsButton">🔐 إدارة الصلاحيات والموافقات</button>
 </div>
   <button class="primary" id="newChatButton" type="button" style="width:100%">＋ محادثة جديدة</button>
+  <button id="devModeToggle" type="button" aria-pressed="false" style="width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1px solid #e05252;background:#391b1b;color:#ff8585;font-weight:bold;cursor:pointer">● وضع تطوير الملفات · غير متصل</button>
+  <p id="devModeStatus" class="drawer-note" role="status" aria-live="polite"></p>
   <button id="openTasksButton" type="button" hidden></button><button id="openCyberButton" type="button" hidden></button>
   <h3>المحادثات السابقة</h3>
   <input id="conversationSearch" type="search" placeholder="بحث في المحادثات" aria-label="بحث في المحادثات" style="width:100%;padding:12px;border-radius:12px;background:#122214;color:inherit;border:1px solid #39552c">
@@ -1274,7 +1276,7 @@ async function openConversation(id){
 
   if(!response.ok) throw new Error(data.error || "تعذر التحميل");
 
-  localStorage.setItem("sokara_conversation_id",id);
+  localStorage.setItem("sokara_conversation_id",id); syncDevMode();
   showHistory(data.messages || []);restoreEditApproval();
   hint.textContent = "فتحنا محادثتك السابقة ❤️";
   closeDrawer();
@@ -1365,7 +1367,7 @@ function newConversationId(){
 
 function newConversation(){
  ++chatScrollVersion;chatScroller.scrollTop=0;
- localStorage.setItem("sokara_conversation_id",newConversationId());
+ localStorage.setItem("sokara_conversation_id",newConversationId()); syncDevMode();
  chatLog.innerHTML = "";
  document.getElementById("emptyWelcome").hidden=false;
  chatLog.hidden = true;
@@ -1377,6 +1379,30 @@ function newConversation(){
 }
 
 document.getElementById("newChatButton").addEventListener("click",newConversation);
+const devToggle=document.getElementById("devModeToggle"),devStatus=document.getElementById("devModeStatus");
+let devActive=false,devBusy=false,devRequest=0;
+function paintDevMode(active){
+ devActive=active;devToggle.setAttribute("aria-pressed",String(active));
+ devToggle.textContent=active?"● وضع تطوير الملفات · متصل":"● وضع تطوير الملفات · غير متصل";
+ devToggle.style.background=active?"#123b25":"#391b1b";devToggle.style.color=active?"#64ef96":"#ff8585";devToggle.style.borderColor=active?"#39b76a":"#e05252";
+}
+async function syncDevMode(){
+ const seq=++devRequest,id=localStorage.getItem("sokara_conversation_id");
+ paintDevMode(false);devStatus.textContent="جاري التحقق من حالة التطوير...";
+ if(!id){devStatus.textContent="ابدأ محادثة أولاً.";return;}
+ try{const r=await fetch("/api/chat/dev-mode?conversationId="+encodeURIComponent(id),{credentials:"same-origin",cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(d.error||"تعذر التحقق");if(seq!==devRequest)return;paintDevMode(d.enabled);devStatus.textContent=d.enabled?"الطلبات في هذه المحادثة مخصصة لتطوير ملفات سُكّرة.":"الطلبات العادية لا تعدل ملفات سُكّرة.";}
+ catch(e){if(seq===devRequest)devStatus.textContent="تعذر التحقق: "+e.message;}
+}
+devToggle.addEventListener("click",async()=>{
+ if(devBusy)return;const id=localStorage.getItem("sokara_conversation_id");
+ if(!id){devStatus.textContent="ابدأ محادثة أولاً.";return;}
+ devBusy=true;devToggle.disabled=true;devStatus.textContent="جاري تغيير الوضع...";
+ try{const r=await fetch("/api/chat/dev-mode",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({conversationId:id,enabled:!devActive})});const d=await r.json();if(!r.ok)throw Error(d.error||"تعذر تغيير الوضع");if(id===localStorage.getItem("sokara_conversation_id")){paintDevMode(d.enabled);devStatus.textContent=d.enabled?"وضع التطوير متصل.":"وضع التطوير غير متصل.";}}
+ catch(e){devStatus.textContent="فشل تغيير الوضع: "+e.message;}
+ finally{devBusy=false;devToggle.disabled=false;}
+});
+syncDevMode();
+
 
 function renderChatAttachments(bubble,files){const wrap=document.createElement("div");wrap.className="sent-attachments";for(const file of files){if(!file.type.startsWith("image/")){const label=document.createElement("span");label.textContent=file.name;wrap.append(label);continue;}const img=document.createElement("img");img.alt=file.name;img.src=URL.createObjectURL(file);img.onclick=()=>{const dialog=document.createElement("dialog");dialog.className="image-viewer";const full=document.createElement("img");const fullURL=URL.createObjectURL(file);full.src=fullURL;const close=document.createElement("button");close.textContent="إغلاق";close.onclick=()=>dialog.close();dialog.append(full,close);document.body.append(dialog);dialog.onclose=()=>{URL.revokeObjectURL(fullURL);dialog.remove();};dialog.showModal();};wrap.append(img);}if(files.length)bubble.append(wrap);}
 function addUserEditAction(bubble,text,files){const bar=document.createElement("div");bar.className="user-edit-actions";const edit=document.createElement("button");edit.type="button";edit.textContent="تعديل";edit.setAttribute("aria-label","تعديل الرسالة");edit.onclick=()=>{if(questionInput.value.trim()||pendingFiles.length){hint.textContent="في مسودة موجودة؛ أرسلها أو امسحها قبل التعديل.";return;}questionInput.value=text;pendingFiles.push(...files);renderAttachments();questionInput.dispatchEvent(new Event("input",{bubbles:true}));questionInput.focus();questionInput.select();};bar.append(edit);bubble.append(bar);}
