@@ -617,10 +617,11 @@ function projectFollowupIntent(m){
 }
 async function projectFollowup(env,conversationId,message,progress){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS sokara_conversation_projects (conversation_id TEXT PRIMARY KEY, project_id TEXT NOT NULL)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS sokara_message_projects (message_id INTEGER PRIMARY KEY, project_id TEXT NOT NULL)").run();
  const ref=await env.DB.prepare("SELECT project_id FROM sokara_conversation_projects WHERE conversation_id=?").bind(conversationId).first();
  if(!ref)return {reply:"لا يوجد مشروع سابق متاح في هذه المحادثة. اطلب إنشاء مشروع جديد أولاً."};
- const row=await env.DB.prepare("SELECT data FROM sokara_previews WHERE id=? AND created_at>?").bind(ref.project_id,Date.now()-86400000).first();
- if(!row)return {reply:"انتهت مدة حفظ المشروع السابق. أرسل ملفاته أو أنشئ مشروعاً جديداً."};
+ const row=await env.DB.prepare("SELECT data FROM sokara_previews WHERE id=?").bind(ref.project_id).first();
+ if(!row)return {reply:"ملفات المشروع السابق غير متاحة. أرسلها أو أنشئ مشروعاً جديداً."};
  const files=JSON.parse(row.data);
  progress("قراءة ملفات المشروع السابق وتشغيل الاختبار");
  let test;
@@ -687,7 +688,7 @@ async function buildProject(env,message,progress) {
   const id=crypto.randomUUID();
   await env.DB.prepare("DELETE FROM sokara_artifacts WHERE created_at < ?").bind(Date.now()-86400000).run();
   await env.DB.prepare("INSERT INTO sokara_artifacts(id,data,created_at) VALUES(?,?,?)").bind(id,zip,Date.now()).run();
-  await env.DB.prepare("DELETE FROM sokara_previews WHERE created_at < ?").bind(Date.now()-86400000).run();
+
   await env.DB.prepare("INSERT INTO sokara_previews(id,data,created_at) VALUES(?,?,?)").bind(id,previewFiles,Date.now()).run();
   return {id,files:files.length,run:String(plan.run||"راجع تقرير التشغيل داخل الملف").slice(0,500),repairAttempts:history.length-1};
 }
@@ -2060,7 +2061,7 @@ export default {
       if(!match)return json({error:"Invalid project"},400);
       const file=decodeURIComponent(match[2]);
       if(!projectPath(file))return json({error:"Invalid file"},400);
-      const row=await env.DB.prepare("SELECT data FROM sokara_previews WHERE id=? AND created_at>?").bind(match[1],Date.now()-86400000).first();
+      const row=await env.DB.prepare("SELECT data FROM sokara_previews WHERE id=?").bind(match[1]).first();
       if(!row)return json({error:"Project expired"},404);
       const files=JSON.parse(row.data), item=files.find(f=>f.path===file);
       if(!item)return json({error:"File not found"},404);
@@ -2179,7 +2180,7 @@ export default {
           else {
             try {
               const project=await buildProject(env,message,progress);
-              reply="أنشأت المشروع المستقل في "+project.files+" ملفات وجهزته في ZIP. "+project.run+"\nنجح اختبار التشغيل السحابي المحدود. دورات الإصلاح: "+project.repairAttempts+". التفاصيل داخل تقرير المشروع. الملف متاح لمدة 24 ساعة.";
+              reply="أنشأت المشروع المستقل في "+project.files+" ملفات وجهزته في ZIP. "+project.run+"\nنجح اختبار التشغيل السحابي المحدود. دورات الإصلاح: "+project.repairAttempts+". التفاصيل داخل تقرير المشروع. ملفات المعاينة محفوظة.";
               await env.DB.prepare("CREATE TABLE IF NOT EXISTS sokara_conversation_projects (conversation_id TEXT PRIMARY KEY, project_id TEXT NOT NULL)").run();
               await env.DB.prepare("INSERT INTO sokara_conversation_projects(conversation_id,project_id) VALUES(?,?) ON CONFLICT(conversation_id) DO UPDATE SET project_id=excluded.project_id").bind(conversationId,project.id).run();
               clientAction={type:"project-download",id:project.id};
@@ -2243,6 +2244,10 @@ export default {
 
         progress("حفظ المحادثة");
         await saveConversation(env, conversationId, message, reply);
+        if(clientAction?.type==="project-download"){
+          await env.DB.prepare("CREATE TABLE IF NOT EXISTS sokara_message_projects (message_id INTEGER PRIMARY KEY, project_id TEXT NOT NULL)").run();
+          await env.DB.prepare("INSERT INTO sokara_message_projects(message_id,project_id) SELECT id,? FROM messages WHERE conversation_id=? AND role='assistant' ORDER BY id DESC LIMIT 1").bind(clientAction.id,conversationId).run();
+        }
 
         return json({
           success: true,
@@ -2282,15 +2287,24 @@ export default {
       if (!conversationId) return json({ error: "conversationId required" }, 400);
 
       try {
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS sokara_message_projects (message_id INTEGER PRIMARY KEY, project_id TEXT NOT NULL)").run();
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS sokara_conversation_projects (conversation_id TEXT PRIMARY KEY, project_id TEXT NOT NULL)").run();
         const result = await env.DB.prepare(`
-          SELECT role, content, created_at
+          SELECT role, content, created_at, (SELECT project_id FROM sokara_message_projects p WHERE p.message_id=messages.id) AS project_id, id AS message_id
           FROM messages
           WHERE conversation_id = ?
           ORDER BY id ASC
           LIMIT 100
         `).bind(conversationId).all();
 
-        return json({ conversationId, messages: result.results || [] });
+        const rows=result.results||[];
+        if(!rows.some(x=>x.project_id)){
+          const ref=await env.DB.prepare("SELECT project_id FROM sokara_conversation_projects WHERE conversation_id=?").bind(conversationId).first();
+          const row=ref&&await env.DB.prepare("SELECT id FROM sokara_previews WHERE id=?").bind(ref.project_id).first();
+          const last=[...rows].reverse().find(x=>x.role==="assistant"&&/أنشأت المشروع|حللت المشروع وأصلحته/.test(x.content));
+          if(row&&last){last.project_id=ref.project_id;await env.DB.prepare("INSERT OR IGNORE INTO sokara_message_projects(message_id,project_id) VALUES(?,?)").bind(last.message_id,ref.project_id).run();}
+        }
+        return json({ conversationId, messages: rows });
       } catch (error) {
         return json({ error: "Could not load history", details: error.message }, 500);
       }
