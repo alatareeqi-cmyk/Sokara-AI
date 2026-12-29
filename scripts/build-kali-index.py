@@ -9,9 +9,7 @@ for component in ("main","contrib","non-free","non-free-firmware"):
     req=urllib.request.Request(url,headers={"User-Agent":"Sokara-Kali-Index/1.0"})
     with urllib.request.urlopen(req,timeout=90) as response:
         raw=gzip.decompress(response.read()).decode("utf-8","replace")
-    for block in raw.split("
-
-"):
+    for block in raw.split("\n\n"):
         fields={}
         for line in block.splitlines():
             if line and not line[0].isspace() and ": " in line:
