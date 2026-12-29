@@ -1788,6 +1788,28 @@ export default {
       catch (error) { return json({ error: "Code analysis failed", details: error.message }, 500); }
     }
 
+    // Owner-only, per-conversation development switch.
+    if (path === "/api/chat/dev-mode" && (method === "GET" || method === "POST")) {
+      if (!(await ownerAuthenticated(request, env))) return json({error:"Owner authentication required"},401);
+      let conversationId, enabled;
+      if (method === "GET") {
+        conversationId = url.searchParams.get("conversationId");
+      } else {
+        if (request.headers.get("Origin") !== url.origin) return json({error:"Origin not allowed"},403);
+        const body = await request.json().catch(()=>null);
+        conversationId = body?.conversationId; enabled = body?.enabled;
+        if (typeof enabled !== "boolean") return json({error:"Invalid mode"},400);
+      }
+      if (typeof conversationId !== "string" || !/^[0-9a-f-]{36}$/i.test(conversationId)) return json({error:"Invalid conversationId"},400);
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS sokara_dev_mode (conversation_id TEXT PRIMARY KEY)").run();
+      if (method === "POST") {
+        if (enabled) await env.DB.prepare("INSERT OR IGNORE INTO sokara_dev_mode (conversation_id) VALUES (?)").bind(conversationId).run();
+        else await env.DB.prepare("DELETE FROM sokara_dev_mode WHERE conversation_id=?").bind(conversationId).run();
+      }
+      const active = !!(await env.DB.prepare("SELECT conversation_id FROM sokara_dev_mode WHERE conversation_id=?").bind(conversationId).first());
+      return json({enabled:active},200,{"Cache-Control":"no-store"});
+    }
+
     // المحادثة
     if (method === "POST" && path === "/api/chat/edit-decision") {
       if(request.headers.get("Origin")!==url.origin)return json({error:"Origin not allowed"},403);
