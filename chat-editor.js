@@ -1,4 +1,5 @@
 const files=["README.md","index.html","worker.js","chat-editor.js"];
+const safeEditPath=p=>typeof p==="string"&&p.length<120&&/^(?:[A-Za-z0-9_-]+\/)?[A-Za-z0-9_-]+\.(?:js|html|css|md)$/.test(p)&&!/(?:secret|credential|token|auth|github-editor)/i.test(p);
 const verbs=/(?:عدل|عدّل|عدلي|تعديل|تعدلي|تعدّل|حدث|حدّث|حدثي|غير|غيّر|غيري|غيّري|اضف|أضف|أضيفي|اضيفي|ضيف|حرر|حرري|طوّر|طور|طوري|تطوري|تطور|تحسين|حسّن|حسن|حسني|كبّر|كبر|كبري|تكبري|تكبر|أكبر|اصغر|أصغر|صغّر|صغر|صغري|انقل|انقلي|اصلح|أصلح|اصلحي|أصلحي|خلي|اجعل|اجعلي)/u;
 const uuid="[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
 const decision=new RegExp("^(?:أوافق على التعديل|أرفض التعديل)\\s+"+uuid+"$","iu");
@@ -34,16 +35,16 @@ export async function chatEdit({message, conversationId, request, env, authorize
    const removed=await env.DB.prepare("DELETE FROM chat_edit_proposals WHERE id=? AND conversation=?").bind(p.id,conversationId).run();
    return {reply:"تم رفض التعديل. لم يتغير أي ملف على GitHub.",status:"rejected"};
   } 
-  if(!files.includes(p.path))return {reply:"الملف غير مسموح.",status:"error"};
+  if(!safeEditPath(p.path))return {reply:"الملف غير مسموح.",status:"error"};
   const q=new Request(new URL("/api/github/save",request.url),{method:"POST",headers:{"Content-Type":"application/json","Origin":new URL(request.url).origin},body:JSON.stringify(p)});
   const res=await github(q,env,"save"); const result=await res.json();
   if(!res.ok)return {reply:"لم يُحفظ التعديل: "+result.error,status:"error"};
   await env.DB.prepare("DELETE FROM chat_edit_proposals WHERE id=?").bind(p.id).run();
   return {reply:"تمت الموافقة وحفظ تعديل "+p.path+" على GitHub. رقم التعديل: "+result.commit+"؛ النشر لم يُتحقق منه.",status:"approved"}; 
  }
- const explicit=files.filter(p=>message.includes(p));if(explicit.length>1)return "اذكر تعديل ملف واحد في كل طلب.";
+ const rootRes=await github(new Request(new URL("/api/github/list",request.url)),env,"list");const rootData=await rootRes.json();if(!rootRes.ok)return "تعذر فهرسة ملفات المشروع: "+rootData.error;const catalog=(rootData.items||[]).filter(x=>x.type==="file"&&safeEditPath(x.path)).map(x=>x.path);const dirs=(rootData.items||[]).filter(x=>x.type==="dir"&&!x.path.startsWith(".")).slice(0,12);for(const d of dirs){const rr=await github(new Request(new URL("/api/github/list?dir="+encodeURIComponent(d.path),request.url)),env,"list");if(rr.ok){const dd=await rr.json();for(const x of dd.items||[])if(x.type==="file"&&safeEditPath(x.path))catalog.push(x.path);}}const candidates=[...new Set([...files,...catalog])];const explicit=candidates.filter(p=>message.includes(p));if(explicit.length>1)return "اذكر تعديل ملف واحد في كل طلب.";
  let path=explicit[0],reason="الملف المذكور في طلبك.",focus="";
- if(!path){const plan=parse(await generate("حدد ملفاً واحداً لطلب تطوير سُكّرة: index.html للواجهة، worker.js للردود والذاكرة وAPI، chat-editor.js لمحرر GitHub والموافقة، README.md للتوثيق. أخرج JSON فقط: {\"path\":\"اسم الملف أو unclear\",\"reason\":\"سبب قصير\",\"confidence\":0.0,\"focus\":\"كلمات بحث بالإنجليزية\"}. لو الطلب غامض استخدم unclear. كبري سنة يعني تعديل بسيط. لو عطل حدد السبب المحتمل من الكود ولا تخمن. الطلب: "+message));if(!plan||!files.includes(plan.path)||!Number.isFinite(plan.confidence)||plan.confidence<0.8)return "مش واضح أي جزء تقصده. قولّي التغيير بمثال صغير وأنا أحدد الملف.";path=plan.path;reason=String(plan.reason||"").slice(0,180);focus=String(plan.focus||"").slice(0,100);}
+ if(!path){const plan=parse(await generate("حدد ملفاً واحداً لطلب تطوير سُكّرة: index.html للواجهة، worker.js للردود والذاكرة وAPI، chat-editor.js لمحرر GitHub والموافقة، README.md للتوثيق. أخرج JSON فقط: {\"path\":\"اسم الملف أو unclear\",\"reason\":\"سبب قصير\",\"confidence\":0.0,\"focus\":\"كلمات بحث بالإنجليزية\"}. لو الطلب غامض استخدم unclear. كبري سنة يعني تعديل بسيط. لو عطل حدد السبب المحتمل من الكود ولا تخمن. الطلب: "+message));if(!plan||!candidates.includes(plan.path)||!Number.isFinite(plan.confidence)||plan.confidence<0.8)return "مش واضح أي جزء تقصده. قولّي التغيير بمثال صغير وأنا أحدد الملف.";path=plan.path;reason=String(plan.reason||"").slice(0,180);focus=String(plan.focus||"").slice(0,100);}
  const q=new Request(new URL("/api/github/read?path="+encodeURIComponent(path),request.url));const res=await github(q,env,"read");const original=await res.json();if(!res.ok)return "تعذر قراءة الملف: "+original.error;
  const append=path==="README.md"&&/آخره|نهايته|آخر الملف|نهاية الملف/.test(message);const added=message.match(/(?:بيقول|يقول|هو)\s+إن\s+([^\n]+)/u)||message.match(/(?:السطر التالي|السطر ده|السطر دا|السطر)[^\n:：]{0,80}[:：][ \t]*\n?[ \t]*([^\n]+)/u);
  let updated,description;
