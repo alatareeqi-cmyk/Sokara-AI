@@ -1453,7 +1453,7 @@ export default {
     }
 
     if (path === "/api/auth/status" && method === "GET") {
-      const configured = String(env.SOKARA_OWNER_TOKEN || "").trim().length >= 32;
+      const configured = String(env.SOKARA_OWNER_TOKEN || "").trim().length >= 32 && /^\d{6}$/.test(String(env.SOKARA_OWNER_PIN || ""));
       return json({ success: true, ownerTokenRequired: true, configured,
         message: configured
           ? "سر المالك متاح داخل هذا الـ Worker."
