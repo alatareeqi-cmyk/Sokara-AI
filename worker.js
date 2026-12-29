@@ -1508,7 +1508,10 @@ export default {
       if (method !== "GET") await securityAudit(env, "api_mutation", path, { method }, "accepted");
     }
 
-    if (/^\/api\/github\/(list|read|save)$/.test(path)) return handleGitHub(request, env, path.split("/").pop());
+    if (/^\/api\/github\/(list|read|save)$/.test(path)) {
+      if (String(env.SOKARA_OWNER_TOKEN || "").trim().length < 32 || !(await ownerAuthenticated(request, env))) return json({error:"Owner authentication required"},401,{"Cache-Control":"no-store"});
+      return handleGitHub(request, env, path.split("/").pop());
+    }
 
     if (method === "POST" && path === "/api/vision/activate") {
       if (request.headers.get("Origin") !== url.origin) return json({error:"Origin not allowed"},403);
