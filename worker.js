@@ -1147,6 +1147,27 @@ async function searchGeneralWeb(question, env) {
       const url=get("link");if(url)out.push({title:extractSearchText(get("title")),url,excerpt:extractSearchText(get("description")),date:get("pubDate")});
     }
   })());
+  // Independent structured fallback for Egyptian football standings.
+  if(/(?:الزمالك|الأهلي|بيراميدز|الدوري المصري|الدوري)/u.test(q)&&/(?:ترتيب|نقط|نقاط|جدول)/u.test(q))jobs.push((async()=>{
+    const endpoint="https://site.api.espn.com/apis/v2/sports/soccer/egy.1/standings";
+    const r=await fetch(endpoint,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
+    if(!r.ok)throw Error("ESPN HTTP "+r.status);
+    const d=await r.json();
+    for(const group of d.children||[]){
+      const entries=group.standings?.entries||[];
+      if(!entries.length)continue;
+      const rows=entries.map(e=>({team:e.team?.displayName,stats:(e.stats||[]).filter(x=>["rank","points","wins","losses","ties","gamesPlayed"].includes(x.name)).map(x=>[x.displayName,x.value])}));
+      out.push({title:"ESPN - Egyptian Premier League standings",url:"https://www.espn.com/soccer/standings/_/league/egy.1",excerpt:JSON.stringify(rows).slice(0,12000),date:d.season?.displayName||""});
+    }
+  })());
+  // Wikimedia REST search provides a separate public source for general questions.
+  jobs.push((async()=>{
+    const endpoint="https://ar.wikipedia.org/w/rest.php/v1/search/page?"+new URLSearchParams({q,limit:"4"});
+    const r=await fetch(endpoint,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
+    if(!r.ok)throw Error("Wikipedia HTTP "+r.status);
+    const d=await r.json();
+    for(const x of d.pages||[])out.push({title:x.title,url:"https://ar.wikipedia.org/wiki/"+encodeURIComponent(x.key),excerpt:extractSearchText(x.description||x.excerpt||""),date:""});
+  })());
   await Promise.allSettled(jobs);
   const unique=[...new Map(out.filter(x=>/^https?:\/\//.test(x.url)).map(x=>[x.url,x])).values()].slice(0,8);
   // Search snippets are untrusted data; do not fetch arbitrary result URLs.
