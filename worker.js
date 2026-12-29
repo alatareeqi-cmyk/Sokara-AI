@@ -477,6 +477,39 @@ function validateProjectFile(path,content) {
   if(/\.html$/i.test(path) && (!/<(?:html|!doctype|div|main|body)\b/i.test(content) || (/<html\b/i.test(content)&&!/<\/html>/i.test(content)))) throw Error("HTML غير مكتمل");
   if(/\.js$/i.test(path) && /\b(?:TODO|FIXME)\b/.test(content)) throw Error("الملف يحتوي على أجزاء غير مكتملة");
 }
+// Checks only explicit local resource references. Never executes generated code.
+function checkProjectLinks(files) {
+  const known=new Set(files.map(f=>f.path));
+  const errors=[], external=[];
+  function check(file, ref) {
+    if(!ref || /^(?:#|data:|blob:|javascript:|mailto:|tel:)/i.test(ref)) return;
+    if(/^(?:https?:)?\/\//i.test(ref)){external.push(file.path+": "+ref);return;}
+    const clean=ref.split(/[?#]/)[0];
+    if(!clean)return;
+    const parts=(clean.startsWith("/")?[]:file.path.split("/").slice(0,-1));
+    for(const p of clean.split("/")){
+      if(!p||p===".")continue;
+      if(p===".."){if(!parts.length){errors.push(file.path+": مسار خارج المشروع "+ref);return;}parts.pop();}
+      else parts.push(p);
+    }
+    const resolved=parts.join("/");
+    if(!known.has(resolved))errors.push(file.path+": ملف غير موجود "+ref+" ("+resolved+")");
+  }
+  for(const f of files){
+    if(/\.html$/i.test(f.path)){
+      for(const m of f.content.matchAll(/<(?:script|link|img|source)\b[^>]*?\b(?:src|href)\s*=\s*["']([^"']+)["'][^>]*>/gi))check(f,m[1]);
+    }
+    if(/\.css$/i.test(f.path)){
+      for(const m of f.content.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi))check(f,m[1].trim());
+      for(const m of f.content.matchAll(/@import\s+["']([^"']+)["']/gi))check(f,m[1]);
+    }
+    if(/\.js$/i.test(f.path)){
+      for(const m of f.content.matchAll(/(?:\bimport\s*(?:[^"'();]*?\sfrom\s*)?|\bexport\s+[^"'();]*?\sfrom\s*|\bimport\s*\()\s*["']([^"']+)["']/g))check(f,m[1]);
+    }
+  }
+  return {errors:[...new Set(errors)],external:[...new Set(external)]};
+}
+
 function zipProject(files) {
   const enc=new TextEncoder(), chunks=[], central=[];let offset=0;
   const crc=(b)=>{let c=0xffffffff;for(const v of b){c^=v;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;};
@@ -499,7 +532,7 @@ async function buildProject(env,message,progress) {
   const plan=projectJSON(raw);
   if(!Array.isArray(plan.files)||!plan.files.length||plan.files.length>8) throw Error("خطة الملفات غير صالحة");
   const paths=plan.files.map(f=>f.path);
-  if(new Set(paths).size!==paths.length||paths.some(p=>!projectPath(p))) throw Error("أسماء الملفات غير آمنة أو مكررة");
+  if(new Set(paths).size!==paths.length||paths.some(p=>!projectPath(p)||p.toLowerCase()==="sokara_report.txt")) throw Error("أسماء الملفات غير آمنة أو مكررة");
   const files=[];
   for(const f of plan.files){
     progress("كتابة ومراجعة "+f.path);
@@ -513,17 +546,29 @@ async function buildProject(env,message,progress) {
     files.push({path:f.path,content});
   }
   progress("فحص الملفات وتجهيز ZIP");
-  // Static checks only; no claim of running arbitrary generated code.
-  const html=files.find(f=>/index\.html$/i.test(f.path));
-  if(html){for(const f of files.filter(f=>/\.(css|js)$/i.test(f.path))){const base=f.path.split("/").pop();if(!html.content.includes(base))throw Error("ملف "+f.path+" غير مرتبط بالواجهة الرئيسية؛ لم أسلم مشروعاً ناقصاً.");}}
-  const report="طريقة التشغيل: "+String(plan.run||"راجع الملفات وشغّل المشروع حسب نوعه.")+"\n\nالملفات:\n"+files.map(f=>f.path).join("\n")+"\n\nتم التحقق من أسماء الملفات وبنية JSON وبعض اكتمال HTML والربط بالواجهة. لم يتم تشغيل الكود أو اختبار الوظائف تلقائياً.\n";
+  progress("اختبار مسارات الملفات والموارد");
+  let checks=checkProjectLinks(files), repairAttempts=0;
+  if(checks.errors.length){
+    repairAttempts=1;
+    progress("إصلاح روابط الملفات المكسورة وإعادة الاختبار");
+    const affected=new Set(checks.errors.map(e=>e.split(": ")[0]));
+    for(const f of files.filter(f=>affected.has(f.path))){
+      const prompt="أصلح الملف التالي فقط مع الحفاظ على وظائفه. أعد المحتوى الكامل دون Markdown.\nالملف: "+f.path+"\nالأخطاء:\n"+checks.errors.filter(e=>e.startsWith(f.path+": ")).join("\n")+"\nالمسارات المتاحة:\n"+files.map(x=>x.path).join("\n")+"\nالمحتوى:\n"+f.content;
+      const fixed=projectSource(await callAI(env,[{role:"system",content:"أنت مبرمج محترف. أصلح الروابط المحلية فقط وأعد الملف كاملاً."},{role:"user",content:prompt}],{maxTokens:4000,temperature:0.1}));
+      validateProjectFile(f.path,fixed);
+      f.content=fixed;
+    }
+    checks=checkProjectLinks(files);
+  }
+  if(checks.errors.length)throw Error("فشل اختبار روابط الملفات بعد محاولة الإصلاح: "+checks.errors.slice(0,10).join("؛ "));
+  const report="طريقة التشغيل: "+String(plan.run||"راجع الملفات وشغّل المشروع حسب نوعه.")+"\n\nالملفات:\n"+files.map(f=>f.path).join("\n")+"\n\nنتائج الفحص الثابت:\n- أسماء الملفات وبنية JSON وبعض اكتمال HTML: ناجح\n- مسارات الموارد المحلية المكتشفة: ناجح\n- محاولات إصلاح الروابط: "+repairAttempts+"\n- الموارد الخارجية غير المفحوصة: "+checks.external.length+"\n"+checks.external.join("\n")+"\n\nلم يتم تشغيل الكود أو اختبار وظائف المشروع أو صياغة JavaScript فعلياً. الفحص الثابت لا يضمن سلامة التشغيل.\n";
   files.push({path:"SOKARA_REPORT.txt",content:report});
   const zip=zipProject(files);
   if(zip.length>1500000)throw Error("المشروع أكبر من الحد المسموح");
   const id=crypto.randomUUID();
   await env.DB.prepare("DELETE FROM sokara_artifacts WHERE created_at < ?").bind(Date.now()-86400000).run();
   await env.DB.prepare("INSERT INTO sokara_artifacts(id,data,created_at) VALUES(?,?,?)").bind(id,zip,Date.now()).run();
-  return {id,files:files.length,run:String(plan.run||"راجع تقرير التشغيل داخل الملف").slice(0,500)};
+  return {id,files:files.length,run:String(plan.run||"راجع تقرير التشغيل داخل الملف").slice(0,500),repairAttempts};
 }
 
 async function getRelevantProgrammingReferences(env, message, limit = 5) {
@@ -1995,7 +2040,7 @@ export default {
           else {
             try {
               const project=await buildProject(env,message,progress);
-              reply="أنشأت المشروع المستقل في "+project.files+" ملفات وجهزته في ZIP. "+project.run+"\nتم فحص البنية والربط الأساسي، لكن لم يتم تشغيل الكود أو اختبار الوظائف فعليًا. الملف متاح لمدة 24 ساعة.";
+              reply="أنشأت المشروع المستقل في "+project.files+" ملفات وجهزته في ZIP. "+project.run+"\nنجح فحص مسارات الموارد المحلية. محاولات الإصلاح: "+project.repairAttempts+". لم يتم تشغيل الكود أو اختبار الوظائف فعليًا. التفاصيل داخل تقرير المشروع. الملف متاح لمدة 24 ساعة.";
               clientAction={type:"project-download",id:project.id};
             } catch(e) { reply="تعذر إكمال المشروع، ولم أسلم ملفات ناقصة: "+e.message; }
           }
