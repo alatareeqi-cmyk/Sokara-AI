@@ -21,11 +21,11 @@ export async function chatEdit({message, conversationId, request, env, authorize
  if(!res.ok)return "تعذر قراءة الملف: "+original.error;
  if(original.content.length>25000)return "الملف كبير على محرر الشات."; 
  const append=/أضيفي|اضيفي|أضف|اضف|ضيف/i.test(message) && /آخره|نهايته|آخر الملف|نهاية الملف/.test(message);
- const added=message.match(/(?:بيقول|يقول|هو)\\s+إن\\s+([^\n]+)/u);
+ const added=message.match(/(?:بيقول|يقول|هو)\s+إن\s+([^\n]+)/u);
  let generated;
  if(append && added){
   const addition=added[1].trim();
-  const updated=original.content.trimEnd()+"\n\n"+addition+"\n";
+  const updated=original.content+(original.content.endsWith("\n")?"\n":"\n\n")+addition+"\n";
   generated="` ` `".replaceAll(" ","")+"markdown filename=README.md\n"+updated+"` ` `".replaceAll(" ","");
  }else if(append){
   return "اكتب السطر المطلوب بعد عبارة: بيقول إن ... ولم أحفظ شيئاً.";
