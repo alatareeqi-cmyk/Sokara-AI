@@ -17,7 +17,7 @@ for component in ("main","contrib","non-free","non-free-firmware"):
         name=fields.get("Package","")
         if not re.fullmatch(r"[a-z0-9][a-z0-9+.-]{0,100}",name): continue
         record={"n":name,"v":fields.get("Version",""),"s":fields.get("Section",""),
-                "d":fields.get("Description","")[:240],"c":component}
+                "d":fields.get("Description","")[:240],"c":component,\n                "dep":fields.get("Depends","")[:1200],"home":fields.get("Homepage","")[:300],\n                "arch":fields.get("Architecture","") }
         shards.setdefault(name[0],{})[name]=record
 for key,records in shards.items():
     (OUT/(key+".json")).write_text(json.dumps(records,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
