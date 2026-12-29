@@ -579,6 +579,37 @@ async function autoVerifyProject(env,files,message,progress){
  throw Error("فشل المشروع بعد ثلاث دورات اختبار وإصلاح: "+history.at(-1).errors.join("؛ ").slice(0,1000));
 }
 
+
+function projectFollowupIntent(m){
+ const n=normalizeArabic(m);
+ return /(?:حلل|افحص|راجع|صلح|اصلح|عدل|طوّر|طور)/u.test(n)&&/(?:اللعبه|المشروع|اخطاء|الاخطاء|مش شغال|لا يعمل)/u.test(n);
+}
+async function projectFollowup(env,conversationId,message,progress){
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS sokara_conversation_projects (conversation_id TEXT PRIMARY KEY, project_id TEXT NOT NULL)").run();
+ const ref=await env.DB.prepare("SELECT project_id FROM sokara_conversation_projects WHERE conversation_id=?").bind(conversationId).first();
+ if(!ref)return {reply:"لا يوجد مشروع سابق متاح في هذه المحادثة. اطلب إنشاء مشروع جديد أولاً."};
+ const row=await env.DB.prepare("SELECT data FROM sokara_previews WHERE id=? AND created_at>?").bind(ref.project_id,Date.now()-86400000).first();
+ if(!row)return {reply:"انتهت مدة حفظ المشروع السابق. أرسل ملفاته أو أنشئ مشروعاً جديداً."};
+ const files=JSON.parse(row.data);
+ progress("قراءة ملفات المشروع السابق وتشغيل الاختبار");
+ let test;
+ try{test=await runtimeProjectTest(env,files);}catch(e){return {reply:"تعذر تشغيل التحليل السحابي: "+e.message};}
+ const report=await callAI(env,[{role:"system",content:"أنت مراجع برمجي. حلل الملفات ونتيجة الاختبار الفعلية. فرق بين الأخطاء المرصودة والمحتملة. اذكر اسم الملف والموضع إن أمكن ولا تخترع أرقام أسطر."},{role:"user",content:"طلب المستخدم: "+message+"\nنتيجة التشغيل: "+JSON.stringify(test)+"\nالملفات:\n"+files.map(f=>f.path+"\n"+f.content).join("\n\n").slice(0,70000)}],{maxTokens:1800,temperature:0.1});
+ const wantsFix=/(?:صلح|اصلح|عدل|طوّر|طور)/u.test(normalizeArabic(message));
+ if(!wantsFix)return {reply:"حللت المشروع السابق نفسه، وليس نتائج الإنترنت.\n\n"+report+"\n\nالاختبار السحابي رصد: "+test.errors.length+" أخطاء تشغيل، وجرّب "+test.clicked+" أزرار. الاختبار المحدود لا يضمن سلامة كل منطق اللعبة."};
+ progress("إصلاح المشروع بناءً على التحليل");
+ const fixes=projectJSON(await callAI(env,[{role:"system",content:"أعد JSON فقط مصفوفة [{path,content}] للملفات المعدلة كاملة."},{role:"user",content:"أصلح طلب المستخدم: "+message+"\nالتقرير: "+report+"\nالملفات: "+JSON.stringify(files).slice(0,70000)}],{maxTokens:4000,temperature:0.1}));
+ if(!Array.isArray(fixes)||!fixes.length)throw Error("لم يرجع محرك الإصلاح ملفات صالحة");
+ for(const fix of fixes){const f=files.find(x=>x.path===fix.path);if(!f||typeof fix.content!=="string")throw Error("ملف إصلاح غير صالح");validateProjectFile(f.path,fix.content);f.content=fix.content;}
+ const history=await autoVerifyProject(env,files,message,progress);
+ const id=crypto.randomUUID(),now=Date.now(),zip=zipProject(files);
+ if(zip.length>1500000)throw Error("المشروع أكبر من الحد المسموح");
+ await env.DB.prepare("INSERT INTO sokara_artifacts(id,data,created_at) VALUES(?,?,?)").bind(id,zip,now).run();
+ await env.DB.prepare("INSERT INTO sokara_previews(id,data,created_at) VALUES(?,?,?)").bind(id,JSON.stringify(files),now).run();
+ await env.DB.prepare("UPDATE sokara_conversation_projects SET project_id=? WHERE conversation_id=?").bind(id,conversationId).run();
+ return {reply:"حللت المشروع وأصلحته وأعدت اختباره.\n"+report, id};
+}
+
 async function buildProject(env,message,progress) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS sokara_artifacts (id TEXT PRIMARY KEY, data BLOB NOT NULL, created_at INTEGER NOT NULL)").run();
   progress("تخطيط ملفات المشروع المستقل");
@@ -2109,12 +2140,17 @@ export default {
           progress("تجهيز تعديل ملفات سُكّرة");
           const editResult=await chatEdit({message,conversationId,request,env,authorized:true,github:handleGitHub,generate:m=>getAIReply(env,m,[],[],"",false)});
           if(typeof editResult==="string")reply=editResult;else{reply=editResult.reply;if(editResult.approval)clientAction={type:"github-edit-approval",...editResult.approval};}
+        } else if(!devMode && ownerEdit && !body.attachments?.length && projectFollowupIntent(message)){
+          try{const result=await projectFollowup(env,conversationId,message,progress);reply=result.reply;if(result.id)clientAction={type:"project-download",id:result.id};}
+          catch(e){reply="تعذر تحليل أو إصلاح المشروع السابق: "+e.message;}
         } else if (!devMode && projectIntent(message) && !body.attachments?.length) {
           if(!ownerEdit) reply="إنشاء المشاريع متاح للمالك فقط.";
           else {
             try {
               const project=await buildProject(env,message,progress);
               reply="أنشأت المشروع المستقل في "+project.files+" ملفات وجهزته في ZIP. "+project.run+"\nنجح اختبار التشغيل السحابي المحدود. دورات الإصلاح: "+project.repairAttempts+". التفاصيل داخل تقرير المشروع. الملف متاح لمدة 24 ساعة.";
+              await env.DB.prepare("CREATE TABLE IF NOT EXISTS sokara_conversation_projects (conversation_id TEXT PRIMARY KEY, project_id TEXT NOT NULL)").run();
+              await env.DB.prepare("INSERT INTO sokara_conversation_projects(conversation_id,project_id) VALUES(?,?) ON CONFLICT(conversation_id) DO UPDATE SET project_id=excluded.project_id").bind(conversationId,project.id).run();
               clientAction={type:"project-download",id:project.id};
             } catch(e) { reply="تعذر إكمال المشروع، ولم أسلم ملفات ناقصة: "+e.message; }
           }
