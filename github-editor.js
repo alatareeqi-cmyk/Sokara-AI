@@ -19,18 +19,18 @@ export async function handleGitHub(request,env,action) {
    if(dir && (dir.startsWith("/")||dir.split("/").some(x=>!x||x==="."||x===".."||!/^[\w. -]+$/.test(x))))throw Object.assign(new Error("Invalid directory"),{status:400});
    const data=await github(token,"/contents/"+dir.split("/").map(encodeURIComponent).join("/")+"?ref=main");
    if(!Array.isArray(data))throw Object.assign(new Error("Not a directory"),{status:400});
-   return Response.json({items:data.filter(x=>x.type==="dir"||(x.type==="file"&&validPath(x.path)&&x.size<=100000)).map(x=>({path:x.path,type:x.type,size:x.size}))},{headers:h});
+   return Response.json({items:data.filter(x=>x.type==="dir"||(x.type==="file"&&validPath(x.path)&&x.size<=300000)).map(x=>({path:x.path,type:x.type,size:x.size}))},{headers:h});
   }
   if(request.method==="GET"&&action==="read"){
    const p=u.searchParams.get("path");if(!validPath(p))throw Object.assign(new Error("Invalid path"),{status:400});
    const d=await github(token,"/contents/"+p.split("/").map(encodeURIComponent).join("/")+"?ref=main");
-   if(d.type!=="file"||d.encoding!=="base64"||d.size>100000)throw Object.assign(new Error("File unavailable or too large"),{status:400});
+   if(d.type!=="file"||d.encoding!=="base64"||d.size>300000)throw Object.assign(new Error("File unavailable or too large"),{status:400});
    return Response.json({path:p,sha:d.sha,content:decode(d.content)},{headers:h});
   }
   if(request.method==="POST"&&action==="save"){
    if(request.headers.get("Origin")!==u.origin)throw Object.assign(new Error("Origin not allowed"),{status:403});
-   if(Number(request.headers.get("Content-Length")||0)>180000)throw Object.assign(new Error("Request too large"),{status:413});
-   const d=await request.json();if(!validPath(d.path)||!/^[a-f0-9]{40}$/.test(d.sha)||typeof d.content!=="string"||new TextEncoder().encode(d.content).length>100000)throw Object.assign(new Error("Invalid file or size"),{status:400});
+   if(Number(request.headers.get("Content-Length")||0)>450000)throw Object.assign(new Error("Request too large"),{status:413});
+   const d=await request.json();if(!validPath(d.path)||!/^[a-f0-9]{40}$/.test(d.sha)||typeof d.content!=="string"||new TextEncoder().encode(d.content).length>300000)throw Object.assign(new Error("Invalid file or size"),{status:400});
    const result=await github(token,"/contents/"+d.path.split("/").map(encodeURIComponent).join("/"),{method:"PUT",body:JSON.stringify({message:"Edit "+d.path+" via Sokara (owner approved)",content:encode(d.content),sha:d.sha,branch:"main"})});
    return Response.json({path:d.path,sha:result.content.sha,commit:result.commit.sha},{headers:h});
   }
