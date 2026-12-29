@@ -22,7 +22,8 @@ export function findKaliReferences(query) {
  const q=String(query||"").toLowerCase();
  const words=q.split(/[^a-z0-9\u0600-\u06ff]+/u).filter(w=>w.length>2);
  const broad=/kali|كالي|ادوات|أدوات|tools|linux|لينكس/i.test(q);
- const hits=KALI_TOOLS.filter(t=>q.includes(t.name)||t.aliases.split(" ").some(a=>a.length>3&&words.includes(a)));
+ const generic=new Set(["linux","لينكس","kali","كالي","tools","ادوات","أدوات"]);
+ const hits=KALI_TOOLS.filter(t=>q.includes(t.name)||t.aliases.split(" ").some(a=>a.length>3&&!generic.has(a)&&words.includes(a)));
  if(!hits.length&&!broad)return "";
  const selected=hits.length?hits:KALI_TOOLS;
  return "فهرس Kali الرسمي المصغر (معرفة فقط، لا يعني تثبيت الأدوات أو تنفيذها):\n"+
