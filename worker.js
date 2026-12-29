@@ -1,5 +1,6 @@
 import { analyze as analyzeAttachments } from "./attachment-analysis.js";
 import { findKaliReferences } from "./kali-catalog.js";
+import { findLinuxReferences } from "./linux-termux-catalog.js";
 
 // Exact package metadata lookup. Never fetch or execute package code.
 async function lookupKaliPackage(query, assets) {
@@ -508,6 +509,7 @@ export async function getAIReply(env, message, history, memories, previousContex
   }
 
   const kaliReferences = findKaliReferences(message);
+  const linuxReferences = findLinuxReferences(message);
   const kaliPackage = await lookupKaliPackage(message, env.ASSETS);
 
   const memoryText = relevantMemories.length
@@ -519,6 +521,7 @@ export async function getAIReply(env, message, history, memories, previousContex
     "\n\nمراجع البرمجة المسترجعة من مكتبة سُكّرة (إن وجدت):\n" + (programmingReferences.length ? programmingReferences.map((item, i) => `[${i+1}] ${item.title}\nالمصدر: ${item.source || "غير محدد"}\n${item.content}`).join("\n\n") : "لا توجد مقتطفات مرجعية مطابقة في قاعدة المعرفة حالياً.") +
     "\n\nمرجع الأمن السيبراني وقواعد الاستخدام:\n" + (securityReference || "لا يوجد مرجع محلي متاح لهذا السؤال.") +
     "\n\nفهرس أدوات Kali Linux:\n" + (kaliReferences || "لا توجد أدوات مطابقة في الفهرس المصغر.") +
+    "\n\nمرجع Linux وTermux:\n" + (linuxReferences || "لا يوجد مرجع مطابق.") +
     "\n\nبيانات حزمة Kali من الفهرس الرسمي:\n" + (kaliPackage || "لم يتم العثور على حزمة مطابقة أو لم يكتمل تحديث الفهرس.") +
     "\n\nمقتطفات من المحادثات السابقة:\n" + previousContext +
     "\n\nتعليمات استخدام السياق:\n" +
