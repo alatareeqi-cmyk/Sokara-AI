@@ -2267,8 +2267,7 @@ export default {
           ]);
 
           progress("إرسال السياق لنموذج المحادثة");
-          progress("البحث في الإنترنت ومراجعة المصادر");
-          reply = await answerWithWeb(
+          reply = await getAIReply(
             env,
             message,
             history,
