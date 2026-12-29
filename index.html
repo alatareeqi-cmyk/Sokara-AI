@@ -1626,6 +1626,9 @@ async function sendMessage(text,retryState=null){
   const progressDetails=work.finish();
   await showProgressiveReply(data.reply,replyPlaceholder);
   thinkingBubble.replaceChildren(progressDetails,...replyPlaceholder.childNodes);
+  if(data.clientAction?.type==="project-download" && /^[0-9a-f-]{36}$/i.test(data.clientAction.id)){
+    const link=document.createElement("a");link.className="secondary";link.textContent="📦 تنزيل المشروع ZIP";link.href="/api/project/download?id="+encodeURIComponent(data.clientAction.id);link.download="Sokara-Project.zip";link.style.cssText="display:inline-block;padding:12px;margin-top:10px;border-radius:10px";thinkingBubble.appendChild(link);
+  }
   if(data.clientAction?.type==="github-edit-approval"){
    sessionStorage.setItem("sokara_pending_edit",JSON.stringify({...data.clientAction,conversationId:data.conversationId}));
    renderEditApproval(data.clientAction,data.conversationId,thinkingBubble);
