@@ -618,11 +618,15 @@ async function buildProject(env,message,progress) {
   const history=await autoVerifyProject(env,files,message,progress);
   const report="طريقة التشغيل: "+String(plan.run||"افتح index.html")+"\nنتائج الاختبار السحابي: "+JSON.stringify(history,null,2)+"\nاختبار دخان محدود؛ لا يضمن صحة كل منطق المشروع. الموارد الخارجية محجوبة.";
   files.push({path:"SOKARA_REPORT.txt",content:report});
+  const previewFiles=JSON.stringify(files.filter(f=>f.path!=="SOKARA_REPORT.txt"));
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS sokara_previews (id TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
   const zip=zipProject(files);
   if(zip.length>1500000)throw Error("المشروع أكبر من الحد المسموح");
   const id=crypto.randomUUID();
   await env.DB.prepare("DELETE FROM sokara_artifacts WHERE created_at < ?").bind(Date.now()-86400000).run();
   await env.DB.prepare("INSERT INTO sokara_artifacts(id,data,created_at) VALUES(?,?,?)").bind(id,zip,Date.now()).run();
+  await env.DB.prepare("DELETE FROM sokara_previews WHERE created_at < ?").bind(Date.now()-86400000).run();
+  await env.DB.prepare("INSERT INTO sokara_previews(id,data,created_at) VALUES(?,?,?)").bind(id,previewFiles,Date.now()).run();
   return {id,files:files.length,run:String(plan.run||"راجع تقرير التشغيل داخل الملف").slice(0,500),repairAttempts:history.length-1};
 }
 
@@ -1987,6 +1991,21 @@ export default {
       return json({enabled:active},200,{"Cache-Control":"no-store"});
     }
 
+    // Serve generated files in an isolated, non-owner sandboxed frame.
+    if(method==="GET" && path.startsWith("/api/project/preview/")){
+      if(!(await ownerAuthenticated(request,env)))return json({error:"Owner authentication required"},401);
+      const match=path.match(/^\/api\/project\/preview\/([0-9a-f-]{36})\/(.+)$/i);
+      if(!match)return json({error:"Invalid project"},400);
+      const file=decodeURIComponent(match[2]);
+      if(!projectPath(file))return json({error:"Invalid file"},400);
+      const row=await env.DB.prepare("SELECT data FROM sokara_previews WHERE id=? AND created_at>?").bind(match[1],Date.now()-86400000).first();
+      if(!row)return json({error:"Project expired"},404);
+      const files=JSON.parse(row.data), item=files.find(f=>f.path===file);
+      if(!item)return json({error:"File not found"},404);
+      const ext=file.split(".").pop().toLowerCase();
+      const types={html:"text/html; charset=utf-8",css:"text/css; charset=utf-8",js:"text/javascript; charset=utf-8",json:"application/json",svg:"image/svg+xml",txt:"text/plain",md:"text/plain",py:"text/plain"};
+      return new Response(item.content,{headers:{"Content-Type":types[ext]||"text/plain","X-Content-Type-Options":"nosniff","Cache-Control":"no-store","Referrer-Policy":"no-referrer","Content-Security-Policy":"sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'"}});
+    }
     // Download generated project, available for 24 hours.
     if(method==="GET" && path==="/api/project/download"){
       if(!(await ownerAuthenticated(request,env)))return json({error:"Owner authentication required"},401);
