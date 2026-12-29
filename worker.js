@@ -449,6 +449,83 @@ async function callAI(env, messages, options = {}) {
 }
 
 
+
+// Independent project generation. Never writes to Sokara's repository.
+function projectIntent(message) {
+  const m = normalizeArabic(message);
+  return /(?:اعمل|اعملي|انشئ|انشئي|اصنع|اصنعي|برمج|اكتب|اكتبي|صمم|صممي|نفذ|نفذي)/u.test(m) &&
+    /(?:اداه|مشروع|لعبه|موقع|تطبيق|برنامج|محرر|نظام|واجهه)/u.test(m);
+}
+function projectPath(p) {
+  return typeof p === "string" && p.length <= 100 && /^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(?:html|css|js|json|md|py|txt|svg)$/i.test(p);
+}
+function projectJSON(raw) {
+  return JSON.parse(raw.replace(/^\s*```(?:json)?\s*/i,"").replace(/\s*```\s*$/,"").trim());
+}
+function projectSource(raw) {
+  const t=raw.trim();
+  if(t.startsWith("```")) {
+    const m=t.match(/^```[^\n]*\n([\s\S]*?)\n```\s*$/);
+    if(!m) throw Error("الكود غير مكتمل أو التنسيق غير صالح");
+    return m[1];
+  }
+  return t;
+}
+function validateProjectFile(path,content) {
+  if(!content || content.length>120000) throw Error("حجم الملف غير صالح");
+  if(/\.json$/i.test(path)) JSON.parse(content);
+  if(/\.html$/i.test(path) && (!/<(?:html|!doctype|div|main|body)\b/i.test(content) || (/<html\b/i.test(content)&&!/<\/html>/i.test(content)))) throw Error("HTML غير مكتمل");
+  if(/\.js$/i.test(path) && /\b(?:TODO|FIXME)\b/.test(content)) throw Error("الملف يحتوي على أجزاء غير مكتملة");
+}
+function zipProject(files) {
+  const enc=new TextEncoder(), chunks=[], central=[];let offset=0;
+  const crc=(b)=>{let c=0xffffffff;for(const v of b){c^=v;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;};
+  const header=(n)=>{const b=new Uint8Array(n);return [b,new DataView(b.buffer)];};
+  const u16=(v,p,x)=>v.setUint16(p,x,true),u32=(v,p,x)=>v.setUint32(p,x,true);
+  for(const f of files){
+    const name=enc.encode(f.path),data=enc.encode(f.content),sum=crc(data);
+    const [h,v]=header(30+name.length);u32(v,0,0x04034b50);u16(v,4,20);u16(v,6,0x800);u16(v,8,0);u32(v,14,sum);u32(v,18,data.length);u32(v,22,data.length);u16(v,26,name.length);h.set(name,30);
+    chunks.push(h,data);
+    const [c,w]=header(46+name.length);u32(w,0,0x02014b50);u16(w,4,20);u16(w,6,20);u16(w,8,0x800);u32(w,16,sum);u32(w,20,data.length);u32(w,24,data.length);u16(w,28,name.length);u32(w,42,offset);c.set(name,46);central.push(c);offset+=h.length+data.length;
+  }
+  const start=offset;for(const c of central){chunks.push(c);offset+=c.length;}
+  const [end,v]=header(22);u32(v,0,0x06054b50);u16(v,8,files.length);u16(v,10,files.length);u32(v,12,offset-start);u32(v,16,start);chunks.push(end);
+  const out=new Uint8Array(offset+22);let p=0;for(const c of chunks){out.set(c,p);p+=c.length;}return out;
+}
+async function buildProject(env,message,progress) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS sokara_artifacts (id TEXT PRIMARY KEY, data BLOB NOT NULL, created_at INTEGER NOT NULL)").run();
+  progress("تخطيط ملفات المشروع المستقل");
+  const raw=await callAI(env,[{role:"system",content:"أنت مهندس برمجيات. أعد JSON فقط."},{role:"user",content:"خطط مشروعاً قابلاً للتجربة من الطلب التالي. JSON فقط: {\"files\":[{\"path\":\"index.html\",\"purpose\":\"...\"}],\"run\":\"...\"}. بحد أقصى 8 ملفات، ويفضل أقل عدد ممكن. استخدم HTML/CSS/JS محلياً إن أمكن دون مكتبات خارجية غير ضرورية. لا تضع ملفات وهمية. الطلب: "+message}],{maxTokens:1200,temperature:0.2});
+  const plan=projectJSON(raw);
+  if(!Array.isArray(plan.files)||!plan.files.length||plan.files.length>8) throw Error("خطة الملفات غير صالحة");
+  const paths=plan.files.map(f=>f.path);
+  if(new Set(paths).size!==paths.length||paths.some(p=>!projectPath(p))) throw Error("أسماء الملفات غير آمنة أو مكررة");
+  const files=[];
+  for(const f of plan.files){
+    progress("كتابة ومراجعة "+f.path);
+    const context=files.map(x=>x.path+"\n"+x.content.slice(0,10000)).join("\n\n").slice(-18000);
+    const prompt="اكتب المحتوى الكامل للملف "+f.path+" فقط، دون شرح أو Markdown. المشروع: "+message+"\nخطة الملفات: "+JSON.stringify(plan.files)+"\nوظيفة الملف: "+String(f.purpose||"")+"\nالملفات السابقة للتوافق:\n"+context+"\nممنوع الاختصار أو الأجزاء الوهمية. اجعل الكود قابلاً للتشغيل ومتوافقاً مع بقية الملفات.";
+    let content,error;
+    for(let attempt=0;attempt<2;attempt++){
+      try{content=projectSource(await callAI(env,[{role:"system",content:"أنت مبرمج محترف. أعد محتوى الملف فقط."},{role:"user",content:prompt+(error?"\nصحح هذا الخطأ: "+error:"")}],{maxTokens:4000,temperature:0.15}));validateProjectFile(f.path,content);error=null;break;}catch(e){error=e.message;}
+    }
+    if(error)throw Error("فشل إنشاء "+f.path+": "+error);
+    files.push({path:f.path,content});
+  }
+  progress("فحص الملفات وتجهيز ZIP");
+  // Static checks only; no claim of running arbitrary generated code.
+  const html=files.find(f=>/index\.html$/i.test(f.path));
+  if(html){for(const f of files.filter(f=>/\.(css|js)$/i.test(f.path))){const base=f.path.split("/").pop();if(!html.content.includes(base))throw Error("ملف "+f.path+" غير مرتبط بالواجهة الرئيسية؛ لم أسلم مشروعاً ناقصاً.");}}
+  const report="طريقة التشغيل: "+String(plan.run||"راجع الملفات وشغّل المشروع حسب نوعه.")+"\n\nالملفات:\n"+files.map(f=>f.path).join("\n")+"\n\nتم التحقق من أسماء الملفات وبنية JSON وبعض اكتمال HTML والربط بالواجهة. لم يتم تشغيل الكود أو اختبار الوظائف تلقائياً.\n";
+  files.push({path:"SOKARA_REPORT.txt",content:report});
+  const zip=zipProject(files);
+  if(zip.length>1500000)throw Error("المشروع أكبر من الحد المسموح");
+  const id=crypto.randomUUID();
+  await env.DB.prepare("DELETE FROM sokara_artifacts WHERE created_at < ?").bind(Date.now()-86400000).run();
+  await env.DB.prepare("INSERT INTO sokara_artifacts(id,data,created_at) VALUES(?,?,?)").bind(id,zip,Date.now()).run();
+  return {id,files:files.length,run:String(plan.run||"راجع تقرير التشغيل داخل الملف").slice(0,500)};
+}
+
 async function getRelevantProgrammingReferences(env, message, limit = 5) {
   try {
     const result = await env.DB.prepare(`
@@ -1810,6 +1887,16 @@ export default {
       return json({enabled:active},200,{"Cache-Control":"no-store"});
     }
 
+    // Download generated project, available for 24 hours.
+    if(method==="GET" && path==="/api/project/download"){
+      if(!(await ownerAuthenticated(request,env)))return json({error:"Owner authentication required"},401);
+      const id=url.searchParams.get("id");
+      if(!/^[0-9a-f-]{36}$/i.test(id||""))return json({error:"Invalid project"},400);
+      const row=await env.DB.prepare("SELECT data FROM sokara_artifacts WHERE id=? AND created_at>?").bind(id,Date.now()-86400000).first();
+      if(!row)return json({error:"Project expired or unavailable"},404);
+      return new Response(row.data,{headers:{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=\"Sokara-Project.zip\"","Cache-Control":"no-store"}});
+    }
+
     // المحادثة
     if (method === "POST" && path === "/api/chat/edit-decision") {
       if(request.headers.get("Origin")!==url.origin)return json({error:"Origin not allowed"},403);
@@ -1882,6 +1969,15 @@ export default {
           progress("تجهيز تعديل ملفات سُكّرة");
           const editResult=await chatEdit({message,conversationId,request,env,authorized:true,github:handleGitHub,generate:m=>getAIReply(env,m,[],[],"",false)});
           if(typeof editResult==="string")reply=editResult;else{reply=editResult.reply;if(editResult.approval)clientAction={type:"github-edit-approval",...editResult.approval};}
+        } else if (!devMode && projectIntent(message) && !body.attachments?.length) {
+          if(!ownerEdit) reply="إنشاء المشاريع متاح للمالك فقط.";
+          else {
+            try {
+              const project=await buildProject(env,message,progress);
+              reply="أنشأت المشروع المستقل في "+project.files+" ملفات وجهزته في ZIP. "+project.run+"\nتم فحص البنية والربط الأساسي، لكن لم يتم تشغيل الكود أو اختبار الوظائف فعليًا. الملف متاح لمدة 24 ساعة.";
+              clientAction={type:"project-download",id:project.id};
+            } catch(e) { reply="تعذر إكمال المشروع، ولم أسلم ملفات ناقصة: "+e.message; }
+          }
         } else if (chatTask && !body.attachments?.length) {
           const permission = await getPermission(env, "agent.autonomy.execute");
           if (!permission?.enabled) {
