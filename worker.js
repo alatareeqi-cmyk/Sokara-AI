@@ -613,7 +613,14 @@ async function autoVerifyProject(env,files,message,progress){
 
 function projectFollowupIntent(m){
  const n=normalizeArabic(m);
- return /(?:حلل|افحص|راجع|صلح|اصلح|عدل|طوّر|طور)/u.test(n)&&/(?:اللعبه|المشروع|اخطاء|الاخطاء|مش شغال|لا يعمل)/u.test(n);
+ const action=/(?:حلل|حللي|افحص|افحصي|راجع|راجعي|صلح|صلحي|اصلح|اصلحي|عدل|عدلي|تعديل|طور|طوري|خلي|خليها|خليهم|غير|غيري|كبر|كبري|صغر|صغري|زود|زودي|قلل|قللي|ظبط|ظبطي|ضيف|ضيفي|احذف|امسح)/u.test(n);
+ const subject=/(?:اللعبه|المشروع|اخطاء|الاخطاء|مش شغال|مش شغاله|لا يعمل|السرعه|الزر|الزراير|الازرار|التحكم|التحكمات|الحركه|اللون|الشاشه|الصوره|النص|الصوت|الوقت|المقاس|الحجم|المستوي|النقاط|الثعبان|الازرار|الكود|الملفات|المرحله|اللمس|الخلفيه)/u.test(n);
+ const defect=/(?:مش باين|مش باينه|مش ظاهر|مش ظاهره|مش بيشتغل|مش شغال|محتاج|لازم|تبان|تظهر|تشتغل|تكبر|تصغر)/u.test(n);
+ return subject&&(action||defect);
+}
+function projectFollowupWantsFix(m){
+ const n=normalizeArabic(m);
+ return /(?:صلح|صلحي|اصلح|اصلحي|عدل|عدلي|تعديل|طور|طوري|خلي|خليها|خليهم|غير|غيري|كبر|كبري|صغر|صغري|زود|زودي|قلل|قللي|ظبط|ظبطي|ضيف|ضيفي|احذف|امسح|مش باين|مش باينه|مش ظاهر|مش ظاهره|مش بيشتغل|مش شغال|محتاج|لازم|تبان|تظهر|تشتغل|تكبر|تصغر)/u.test(n);
 }
 async function projectFollowup(env,conversationId,message,progress){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS sokara_conversation_projects (conversation_id TEXT PRIMARY KEY, project_id TEXT NOT NULL)").run();
@@ -627,7 +634,7 @@ async function projectFollowup(env,conversationId,message,progress){
  let test;
  try{test=await runtimeProjectTest(env,files);}catch(e){return {reply:"تعذر تشغيل التحليل السحابي: "+e.message};}
  const report=await callAI(env,[{role:"system",content:"أنت مراجع برمجي. حلل الملفات ونتيجة الاختبار الفعلية. فرق بين الأخطاء المرصودة والمحتملة. اذكر اسم الملف والموضع إن أمكن ولا تخترع أرقام أسطر."},{role:"user",content:"طلب المستخدم: "+message+"\nنتيجة التشغيل: "+JSON.stringify(test)+"\nالملفات:\n"+files.map(f=>f.path+"\n"+f.content).join("\n\n").slice(0,70000)}],{maxTokens:1800,temperature:0.1});
- const wantsFix=/(?:صلح|اصلح|عدل|طوّر|طور)/u.test(normalizeArabic(message));
+ const wantsFix=projectFollowupWantsFix(message);
  if(!wantsFix)return {reply:"حللت المشروع السابق نفسه، وليس نتائج الإنترنت.\n\n"+report+"\n\nالاختبار السحابي رصد: "+test.errors.length+" أخطاء تشغيل، وجرّب "+test.clicked+" أزرار. الاختبار المحدود لا يضمن سلامة كل منطق اللعبة."};
  progress("إصلاح المشروع بناءً على التحليل");
  const fixes=projectJSON(await callAI(env,[{role:"system",content:"أعد JSON فقط مصفوفة [{path,content}] للملفات المعدلة كاملة."},{role:"user",content:"أصلح طلب المستخدم: "+message+"\nالتقرير: "+report+"\nالملفات: "+JSON.stringify(files).slice(0,70000)}],{maxTokens:12000,temperature:0.1,complete:true}));
