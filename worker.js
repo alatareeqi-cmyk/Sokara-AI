@@ -1114,6 +1114,13 @@ async function searchProgrammingSources(topic) {
 
 // General web search for chat. Brave is optional; public search fallback can be blocked.
 async function searchGeneralWeb(question, env) {
+
+  if(env.TAVILY_API_KEY){
+    const response=await fetch("https://api.tavily.com/search",{method:"POST",headers:{"Authorization":"Bearer "+env.TAVILY_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({query:String(query).slice(0,400),search_depth:"basic",max_results:8}),signal:AbortSignal.timeout(12000)});
+    if(!response.ok)throw new Error("Tavily search HTTP "+response.status);
+    const data=await response.json();
+    return (data.results||[]).map(x=>({title:String(x.title||""),url:String(x.url||""),excerpt:String(x.content||"").slice(0,4000),date:x.published_date||""})).filter(x=>x.title&&x.url&&x.excerpt);
+  }
   const q=String(question).replace(/^(?:ابحثي|ابحث|دوري|هاتي|جيبي)\s+(?:لي\s+)?(?:عن\s+)?/u,"").trim().slice(0,250);
   if(!q) return [];
   const out=[];
@@ -1223,8 +1230,8 @@ async function answerWithWeb(env,message,history,memories,previousContext,advanc
  const anchors=terms.flatMap(t=>aliases[t]||[t]).filter(t=>t.length>=3);
  const original=String(message).replace(/^(?:ابحثي|ابحث|دوري|هاتي|جيبي)\s+(?:لي\s+)?(?:عن\s+)?/u,"").trim();
  const queries=[...new Set([original,terms.join(" ")].filter(Boolean))];
- const batches=await Promise.all(queries.map(q=>searchGeneralWeb(q,env)));
- const found=[...new Map(batches.flat().filter(x=>safeWebURL(x.url)&&(!anchors.length||anchors.some(t=>normalizeArabic(x.title+" "+x.excerpt).includes(t)))).map(x=>[x.url,x])).values()];
+ let batches;try{batches=env.TAVILY_API_KEY?[await searchGeneralWeb(original,env)]:await Promise.all(queries.map(q=>searchGeneralWeb(q,env)));}catch(e){console.warn("Search provider failed",String(e?.message||e));return "محرك البحث غير متاح حالياً. مش هخمن الإجابة.";}
+ const found=[...new Map(batches.flat().filter(x=>safeWebURL(x.url)&&(env.TAVILY_API_KEY||!anchors.length||anchors.some(t=>normalizeArabic(x.title+" "+x.excerpt).includes(t)))).map(x=>[x.url,x])).values()];
  const noAnswer="بحثت عن سؤالك، لكن مقدرتش أتأكد من الإجابة من نتائج كافية ومرتبطة. مش هخمن.";
  if(!found.length)return noAnswer;
  const sites=[...new Map(found.map(x=>[safeWebURL(x.url).hostname.replace(/^www\./,""),x])).values()].slice(0,6);
