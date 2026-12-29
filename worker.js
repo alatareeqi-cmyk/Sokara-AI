@@ -525,6 +525,60 @@ function zipProject(files) {
   const [end,v]=header(22);u32(v,0,0x06054b50);u16(v,8,files.length);u16(v,10,files.length);u32(v,12,offset-start);u32(v,16,start);chunks.push(end);
   const out=new Uint8Array(offset+22);let p=0;for(const c of chunks){out.set(c,p);p+=c.length;}return out;
 }
+
+async function runtimeProjectTest(env,files){
+ if(!env.BROWSER)throw Error("الاختبار السحابي غير مفعل؛ لن يتم تسليم المشروع");
+ if(!files.some(f=>f.path==="index.html"))throw Error("الاختبار الحالي يدعم مشاريع الويب التي تحتوي index.html فقط");
+ const runner=async ({page})=>{
+  const files=FILES_PLACEHOLDER, map=new Map(files.map(f=>[f.path,f.content])),errors=[],blocked=[];
+  page.on("pageerror",e=>errors.push(String(e.stack||e.message).slice(0,1500)));
+  page.on("requestfailed",r=>{if(r.url().startsWith("https://sokara-test.invalid/"))errors.push("فشل تحميل "+r.url()+": "+(r.failure()?.errorText||"unknown"));});
+  await page.route("**/*",async route=>{
+   const u=new URL(route.request().url());
+   if(u.origin!=="https://sokara-test.invalid"){blocked.push(u.origin);return route.abort();}
+   const p=decodeURIComponent(u.pathname.slice(1))||"index.html";
+   if(!map.has(p))return route.fulfill({status:404,body:"Missing project file: "+p});
+   const type=p.endsWith(".html")?"text/html":p.endsWith(".css")?"text/css":p.endsWith(".js")?"text/javascript":p.endsWith(".json")?"application/json":"text/plain";
+   return route.fulfill({status:200,contentType:type,body:map.get(p),headers:{"Content-Security-Policy":"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' data: blob:; worker-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"}});
+  });
+  await page.goto("https://sokara-test.invalid/index.html",{waitUntil:"load",timeout:12000});
+  await page.waitForTimeout(500);
+  const buttons=await page.locator("button,input[type=button],input[type=submit],[role=button]").all();
+  let clicked=0,changed=false;
+  for(const b of buttons.slice(0,12)){
+   if(await b.isVisible().catch(()=>false)&&await b.isEnabled().catch(()=>false)){
+    const before=await page.locator("body").innerText().catch(()=>"");
+    await b.click({timeout:1200}).catch(()=>{});await page.waitForTimeout(150);
+    changed ||= before!==(await page.locator("body").innerText().catch(()=>""));clicked++;
+   }
+  }
+  await page.waitForTimeout(300);
+  return {errors:[...new Set(errors)],blocked:[...new Set(blocked)],clicked,changed};
+ };
+ const code=runner.toString().replace("FILES_PLACEHOLDER",JSON.stringify(files));
+ const res=await env.BROWSER.script(code,{library:"playwright",timeout:25000,keepAlive:10000});
+ const sid=res.headers.get("cf-browser-session-id");
+ try{const data=await res.json();if(!res.ok||!data.success||!data.result)throw Error("تعذر الاختبار السحابي: "+JSON.stringify(data.errors||data).slice(0,500));return data.result;}
+ finally{if(sid)await env.BROWSER.closeSession(sid).catch(()=>{});}
+}
+async function autoVerifyProject(env,files,message,progress){
+ const history=[];
+ for(let attempt=0;attempt<3;attempt++){
+  progress("تشغيل الاختبار السحابي رقم "+(attempt+1));
+  const links=checkProjectLinks(files);
+  const test=links.errors.length?{errors:links.errors,clicked:0,changed:false,blocked:[]}:await runtimeProjectTest(env,files);
+  history.push({attempt:attempt+1,...test});
+  if(!test.errors.length)return history;
+  if(attempt===2)break;
+  progress("إصلاح الأخطاء وإعادة الاختبار");
+  const prompt="أصلح أخطاء تشغيل المشروع. أعد JSON فقط مصفوفة [{path,content}] للملفات المعدلة فقط كاملة، بدون إضافة أو تغيير أسماء الملفات. الطلب: "+message+"\nالأخطاء: "+JSON.stringify(test.errors).slice(0,3500)+"\nالملفات: "+JSON.stringify(files).slice(0,85000);
+  const fixes=projectJSON(await callAI(env,[{role:"system",content:"أنت مهندس إصلاح واختبار. أعد JSON فقط."},{role:"user",content:prompt}],{maxTokens:4000,temperature:0.1}));
+  if(!Array.isArray(fixes)||!fixes.length)throw Error("فشل محرك الإصلاح؛ لم يتم التسليم");
+  for(const fix of fixes){const f=files.find(x=>x.path===fix.path);if(!f||typeof fix.content!=="string")throw Error("ملف إصلاح غير صالح");validateProjectFile(f.path,fix.content);f.content=fix.content;}
+ }
+ throw Error("فشل المشروع بعد ثلاث دورات اختبار وإصلاح: "+history.at(-1).errors.join("؛ ").slice(0,1000));
+}
+
 async function buildProject(env,message,progress) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS sokara_artifacts (id TEXT PRIMARY KEY, data BLOB NOT NULL, created_at INTEGER NOT NULL)").run();
   progress("تخطيط ملفات المشروع المستقل");
@@ -561,14 +615,15 @@ async function buildProject(env,message,progress) {
     checks=checkProjectLinks(files);
   }
   if(checks.errors.length)throw Error("فشل اختبار روابط الملفات بعد محاولة الإصلاح: "+checks.errors.slice(0,10).join("؛ "));
-  const report="طريقة التشغيل: "+String(plan.run||"راجع الملفات وشغّل المشروع حسب نوعه.")+"\n\nالملفات:\n"+files.map(f=>f.path).join("\n")+"\n\nنتائج الفحص الثابت:\n- أسماء الملفات وبنية JSON وبعض اكتمال HTML: ناجح\n- مسارات الموارد المحلية المكتشفة: ناجح\n- محاولات إصلاح الروابط: "+repairAttempts+"\n- الموارد الخارجية غير المفحوصة: "+checks.external.length+"\n"+checks.external.join("\n")+"\n\nلم يتم تشغيل الكود أو اختبار وظائف المشروع أو صياغة JavaScript فعلياً. الفحص الثابت لا يضمن سلامة التشغيل.\n";
+  const history=await autoVerifyProject(env,files,message,progress);
+  const report="طريقة التشغيل: "+String(plan.run||"افتح index.html")+"\nنتائج الاختبار السحابي: "+JSON.stringify(history,null,2)+"\nاختبار دخان محدود؛ لا يضمن صحة كل منطق المشروع. الموارد الخارجية محجوبة.";
   files.push({path:"SOKARA_REPORT.txt",content:report});
   const zip=zipProject(files);
   if(zip.length>1500000)throw Error("المشروع أكبر من الحد المسموح");
   const id=crypto.randomUUID();
   await env.DB.prepare("DELETE FROM sokara_artifacts WHERE created_at < ?").bind(Date.now()-86400000).run();
   await env.DB.prepare("INSERT INTO sokara_artifacts(id,data,created_at) VALUES(?,?,?)").bind(id,zip,Date.now()).run();
-  return {id,files:files.length,run:String(plan.run||"راجع تقرير التشغيل داخل الملف").slice(0,500),repairAttempts};
+  return {id,files:files.length,run:String(plan.run||"راجع تقرير التشغيل داخل الملف").slice(0,500),repairAttempts:history.length-1};
 }
 
 async function getRelevantProgrammingReferences(env, message, limit = 5) {
@@ -2040,7 +2095,7 @@ export default {
           else {
             try {
               const project=await buildProject(env,message,progress);
-              reply="أنشأت المشروع المستقل في "+project.files+" ملفات وجهزته في ZIP. "+project.run+"\nنجح فحص مسارات الموارد المحلية. محاولات الإصلاح: "+project.repairAttempts+". لم يتم تشغيل الكود أو اختبار الوظائف فعليًا. التفاصيل داخل تقرير المشروع. الملف متاح لمدة 24 ساعة.";
+              reply="أنشأت المشروع المستقل في "+project.files+" ملفات وجهزته في ZIP. "+project.run+"\nنجح اختبار التشغيل السحابي المحدود. دورات الإصلاح: "+project.repairAttempts+". التفاصيل داخل تقرير المشروع. الملف متاح لمدة 24 ساعة.";
               clientAction={type:"project-download",id:project.id};
             } catch(e) { reply="تعذر إكمال المشروع، ولم أسلم ملفات ناقصة: "+e.message; }
           }
