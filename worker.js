@@ -1168,7 +1168,8 @@ async function searchGeneralWeb(question, env) {
     const d=await r.json();
     for(const x of d.pages||[])out.push({title:x.title,url:"https://ar.wikipedia.org/wiki/"+encodeURIComponent(x.key),excerpt:extractSearchText(x.description||x.excerpt||""),date:""});
   })());
-  await Promise.allSettled(jobs);
+  const settled=await Promise.allSettled(jobs);
+  for(const x of settled)if(x.status==='rejected')console.warn('Web source failed:',String(x.reason?.message||x.reason).slice(0,300));
   const unique=[...new Map(out.filter(x=>/^https?:\/\//.test(x.url)).map(x=>[x.url,x])).values()].slice(0,8);
   // Search snippets are untrusted data; do not fetch arbitrary result URLs.
   return unique;
