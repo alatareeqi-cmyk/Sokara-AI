@@ -17,6 +17,9 @@ jobs:
         run: |
           cp worker.js /tmp/sokara-worker.mjs
           node --check /tmp/sokara-worker.mjs
+          node --check github-editor.js
+          node --check linux-termux-catalog.js
+          node --check kali-catalog.js
           cp attachment-analysis.js /tmp/sokara-attachment.mjs
           node --check /tmp/sokara-attachment.mjs
       - name: Verify library and security prompt
