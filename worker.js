@@ -15,7 +15,7 @@ async function lookupKaliPackage(query, assets) {
       if (!p) continue;
       const sensitive = /exploit|password|wireless|sniff|spoof|forensic|reverse|vulnerability|hacking|fuzz|database/i.test(p.s);
       return "حزمة Kali رسمية: " + p.n + "، الإصدار: " + p.v + "، القسم: " + p.s +
-        (sensitive ? " (بيانات تعريف فقط؛ لا تقدم إرشادات هجومية)." : "، الوصف: " + p.d) +
+        (sensitive ? " (بيانات تعريف فقط؛ لا تقدم إرشادات هجومية)." : "، الوصف: " + p.d + "، المعمارية: " + (p.arch || "غير متاح") + "، الاعتماديات: " + (p.dep || "غير متاحة") + "، صفحة المشروع: " + (p.home || "غير متاحة") + ". هذه بيانات المستودع وليست ضمانًا للتوافق مع Termux.") +
         "، المصدر: https://pkg.kali.org/ . لا تدعِ أنها مثبتة.";
     } catch { return ""; }
   }
