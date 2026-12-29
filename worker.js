@@ -2,6 +2,7 @@ import { analyze as analyzeAttachments } from "./attachment-analysis.js";
 import { findKaliReferences } from "./kali-catalog.js";
 import { findLinuxReferences } from "./linux-termux-catalog.js";
 import { handleGitHub } from "./github-editor.js";
+import { chatEdit, chatEditIntent } from "./chat-editor.js";
 
 // Exact package metadata lookup. Never fetch or execute package code.
 async function lookupKaliPackage(query, assets) {
@@ -1693,7 +1694,10 @@ export default {
         const videoIntent = /(?:اعمل|اعملي|أنشئ|انشئ|ارسم|صمم|صمّم|ولد|ولّد)\s+(?:لي\s+)?(?:فيديو|فيلم|مقطع فيديو)/u.test(message);
         const fileIntent = /(?:حلل|حللي|افحص|افحصي|اقرأ|اقرأي|حلّل|حلّلي)\s+(?:لي\s+)?(?:الملف|ملف|المستند)/u.test(message);
         const chatTask = message.match(/^\s*(?:خططي\s+ونفذي|خططى\s+ونفذي|نفذي|نفذ)\s+(?:لي\s+)?(?:مهمة|المهمة)\s*[:：]?\s*([\s\S]+)$/u);
-        if (chatTask && !body.attachments?.length) {
+        if (chatEditIntent(message) && !body.attachments?.length) {
+          progress("تجهيز تعديل ملفات سُكّرة");
+          reply = await chatEdit({message,conversationId,request,env,authorized:await ownerAuthenticated(request,env),github:handleGitHub,generate:m=>getAIReply(env,m,[],[],"",false)});
+        } else if (chatTask && !body.attachments?.length) {
           const permission = await getPermission(env, "agent.autonomy.execute");
           if (!permission?.enabled) {
             reply = "صلاحية تنفيذ المهام غير مفعلة. فعّليها من الإعدادات أولاً.";
@@ -2375,6 +2379,8 @@ export default {
 
 // تعليمات النموذج وسياسة الاستخدام في نهاية الملف.
 const SYSTEM_PROMPT = `
+عند طلب تعديل ملفات سُكّرة، محرر الشات المنفصل يدعم حالياً README.md فقط بعد تسجيل دخول المالك وموافقة صريحة. لا تدعي تعديل ملفات المحرك أو النشر من الشات.
+
 أنتِ سُكّرة، مساعدة ذكاء اصطناعي شخصية تتحدث العربية المصرية.
 تحدثي بشكل طبيعي وودود وذكي.
 أنتِ مساعدة شخصية لمستخدم واحد.
