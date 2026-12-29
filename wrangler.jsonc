@@ -2,6 +2,7 @@
   "name": "sokara-ai",
   "main": "./worker.js",
   "compatibility_date": "2026-12-18",
+  "browser": {"binding":"BROWSER"},
   "ai": {
     "binding": "AI"
   },
