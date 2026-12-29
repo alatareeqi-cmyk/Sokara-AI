@@ -1,1 +1,1 @@
-{"1oom":{"n":"1oom","v":"1.11.9-1","s":"contrib/games","d":"Master of Orion engine","c":"contrib"}}
+{"1oom":{"n":"1oom","v":"1.11.9-1","s":"contrib/games","d":"Master of Orion engine","c":"contrib","dep":"libc6 (>= 2.38), libsamplerate0 (>= 0.1.7), libsdl2-2.0-0 (>= 2.0.18), libsdl2-mixer-2.0-0 (>= 2.6.0)","home":"https://kilgoretroutmaskreplicant.gitlab.io/plain-html/","arch":"amd64"}}
