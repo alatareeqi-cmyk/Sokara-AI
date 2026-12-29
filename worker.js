@@ -1,6 +1,7 @@
 import { analyze as analyzeAttachments } from "./attachment-analysis.js";
 import { findKaliReferences } from "./kali-catalog.js";
 import { findLinuxReferences } from "./linux-termux-catalog.js";
+import { handleGitHub } from "./github-editor.js";
 
 // Exact package metadata lookup. Never fetch or execute package code.
 async function lookupKaliPackage(query, assets) {
@@ -1506,6 +1507,8 @@ export default {
       }
       if (method !== "GET") await securityAudit(env, "api_mutation", path, { method }, "accepted");
     }
+
+    if (/^\/api\/github\/(list|read|save)$/.test(path)) return handleGitHub(request, env, path.split("/").pop());
 
     if (method === "POST" && path === "/api/vision/activate") {
       if (request.headers.get("Origin") !== url.origin) return json({error:"Origin not allowed"},403);
