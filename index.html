@@ -1628,6 +1628,7 @@ async function sendMessage(text,retryState=null){
   thinkingBubble.replaceChildren(progressDetails,...replyPlaceholder.childNodes);
   if(data.clientAction?.type==="project-download" && /^[0-9a-f-]{36}$/i.test(data.clientAction.id)){
     const link=document.createElement("a");link.className="secondary";link.textContent="📦 تنزيل المشروع ZIP";link.href="/api/project/download?id="+encodeURIComponent(data.clientAction.id);link.download="Sokara-Project.zip";link.style.cssText="display:inline-block;padding:12px;margin-top:10px;border-radius:10px";thinkingBubble.appendChild(link);
+    const test=document.createElement("button");test.type="button";test.className="secondary";test.textContent="🧪 تشغيل اختبار المشروع";test.style.cssText="display:block;margin-top:8px;padding:10px";test.onclick=()=>window.sokaraTestProject(data.clientAction.id,thinkingBubble,test);thinkingBubble.appendChild(test);
   }
   if(data.clientAction?.type==="github-edit-approval"){
    sessionStorage.setItem("sokara_pending_edit",JSON.stringify({...data.clientAction,conversationId:data.conversationId}));
@@ -2074,6 +2075,7 @@ document.getElementById("cyberCodeForm").addEventListener("submit",async event=>
  </div>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="/project-tester.js"></script>
 <script>
 (()=> {
  const $=id=>document.getElementById(id), panel=$('sokaraFileLab'), input=$('flInput');
