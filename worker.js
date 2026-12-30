@@ -440,15 +440,47 @@ async function getPreviousConversationContext(env, conversationId) {
 
 // نقطة اتصال داخلية مؤقتة. لا يوجد مزود استدلال خارجي في هذه النسخة.
 // سيتم توصيل العقل المستقل هنا لاحقاً دون تغيير بقية وحدات التطبيق.
-async function callAI(env, messages, options = {}) {
-  if (!env.AI) throw new Error("Workers AI غير مربوط.");
-  const r = await env.AI.run(getConfiguredModel(), { messages, max_completion_tokens: Math.min(options.maxTokens || 1500, 16000), chat_template_kwargs: { enable_thinking: false }, temperature: options.temperature ?? 0.3 });
-  if (options.complete && r.choices?.[0]?.finish_reason === "length") throw new Error("رد النموذج اتقطع قبل ما يكمل الملف.");
-  const reply = normalizeText(r.response || r.choices?.[0]?.message?.content || "");
-  if (!reply) throw new Error("نموذج المحادثة لم يرجع إجابة.");
+// Google Gemini backup. Configure GEMINI_API_KEY as a Cloudflare secret.
+async function callGemini(env, messages, options = {}) {
+  if (!env.GEMINI_API_KEY) throw new Error("المحرك الاحتياطي غير مفعّل: أضف GEMINI_API_KEY في إعدادات Cloudflare.");
+  const system = messages.filter(m => m.role === "system").map(m => String(m.content || "")).join("\n\n");
+  const contents = messages.filter(m => m.role !== "system").map(m => ({
+    role: m.role === "assistant" ? "model" : "user",
+    parts: [{ text: String(m.content || "") }]
+  }));
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+    body: JSON.stringify({
+      ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
+      contents,
+      generationConfig: { maxOutputTokens: Math.min(options.maxTokens || 1500, 16000), temperature: options.temperature ?? 0.3 }
+    })
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error("Gemini (" + response.status + "): " + (data.error?.message || "فشل الطلب"));
+  const candidate = data.candidates?.[0];
+  if (options.complete && candidate?.finishReason === "MAX_TOKENS") throw new Error("رد Gemini اتقطع قبل ما يكمل الملف.");
+  const reply = normalizeText((candidate?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join(""));
+  if (!reply) throw new Error("Gemini لم يرجع إجابة.");
   return reply;
 }
 
+async function callAI(env, messages, options = {}) {
+  try {
+    if (!env.AI) throw new Error("Workers AI غير مربوط.");
+    const r = await env.AI.run(getConfiguredModel(), { messages, max_completion_tokens: Math.min(options.maxTokens || 1500, 16000), chat_template_kwargs: { enable_thinking: false }, temperature: options.temperature ?? 0.3 });
+    if (options.complete && r.choices?.[0]?.finish_reason === "length") throw new Error("رد النموذج اتقطع قبل ما يكمل الملف.");
+    const reply = normalizeText(r.response || r.choices?.[0]?.message?.content || "");
+    if (!reply) throw new Error("نموذج المحادثة لم يرجع إجابة.");
+    return reply;
+  } catch (error) {
+    const msg = String(error?.message || error);
+    const quota = /\b4006\b|neuron|quota|rate.limit|too many requests/i.test(msg);
+    if (!env.AI || quota) return callGemini(env, messages, options);
+    throw error;
+  }
+}
 
 
 // Independent project generation. Never writes to Sokara's repository.
