@@ -2356,22 +2356,27 @@ export default {
       try {
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS sokara_message_projects (message_id INTEGER PRIMARY KEY, project_id TEXT NOT NULL)").run();
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS sokara_conversation_projects (conversation_id TEXT PRIMARY KEY, project_id TEXT NOT NULL)").run();
+        const before = url.searchParams.get("before");
+        if (before && (!/^\d+$/.test(before) || !Number.isSafeInteger(Number(before)))) return json({error:"Invalid cursor"},400);
         const result = await env.DB.prepare(`
           SELECT role, content, created_at, (SELECT project_id FROM sokara_message_projects p WHERE p.message_id=messages.id) AS project_id, id AS message_id
           FROM messages
-          WHERE conversation_id = ?
-          ORDER BY id ASC
-          LIMIT 100
-        `).bind(conversationId).all();
+          WHERE conversation_id = ? AND (? IS NULL OR id < ?)
+          ORDER BY id DESC
+          LIMIT 51
+        `).bind(conversationId, before, before).all();
 
-        const rows=result.results||[];
+        const page=result.results||[];
+        const hasMore=page.length>50;
+        const rows=page.slice(0,50).reverse();
+        const nextBefore=hasMore?String(rows[0].message_id):null;
         if(!rows.some(x=>x.project_id)){
           const ref=await env.DB.prepare("SELECT project_id FROM sokara_conversation_projects WHERE conversation_id=?").bind(conversationId).first();
           const row=ref&&await env.DB.prepare("SELECT id FROM sokara_previews WHERE id=?").bind(ref.project_id).first();
           const last=[...rows].reverse().find(x=>x.role==="assistant"&&/أنشأت المشروع|حللت المشروع وأصلحته/.test(x.content));
           if(row&&last){last.project_id=ref.project_id;await env.DB.prepare("INSERT OR IGNORE INTO sokara_message_projects(message_id,project_id) VALUES(?,?)").bind(last.message_id,ref.project_id).run();}
         }
-        return json({ conversationId, messages: rows });
+        return json({ conversationId, messages: rows, nextBefore });
       } catch (error) {
         return json({ error: "Could not load history", details: error.message }, 500);
       }
