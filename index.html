@@ -601,6 +601,7 @@ main>h1,main>.intro,.avatar-wrap,.wave,.controls,.execution-mode,.code-hint,#sys
   <button class="drawer-item" type="button" id="drawerPermissionsButton">🔐 إدارة الصلاحيات والموافقات</button>
 </div>
   <button class="primary" id="newChatButton" type="button" style="width:100%">＋ محادثة جديدة</button>
+  <button class="secondary" id="transferChatButton" type="button" style="width:100%;margin-top:8px">📄 تصدير المحادثة وبدء جديدة</button>
   <button id="devModeToggle" type="button" aria-pressed="false" style="width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1px solid #e05252;background:#391b1b;color:#ff8585;font-weight:bold;cursor:pointer">● وضع تطوير الملفات · غير متصل</button>
   <p id="devModeStatus" class="drawer-note" role="status" aria-live="polite"></p>
   <button id="openTasksButton" type="button" hidden></button><button id="openCyberButton" type="button" hidden></button>
@@ -1188,16 +1189,30 @@ function renderProjectPreview(target,id){
  const preview=document.createElement("iframe");preview.title="معاينة المشروع القابل للعب";preview.setAttribute("sandbox","allow-scripts");preview.setAttribute("referrerpolicy","no-referrer");preview.src="/api/project/preview/"+encodeURIComponent(id)+"/index.html";preview.style.cssText="display:block;width:100%;height:480px;max-width:100%;border:1px solid #3b6b4a;border-radius:14px;margin:12px 0;background:#fff";
  const link=document.createElement("a");link.className="secondary";link.textContent="📦 تنزيل المشروع ZIP";link.href="/api/project/download?id="+encodeURIComponent(id);link.download="Sokara-Project.zip";link.style.cssText="display:inline-block;padding:12px;margin-top:10px;border-radius:10px";panel.append(preview,link);target.append(panel);
 }
-function showHistory(rows){
- chatLog.hidden=false;message.hidden=true;chatLog.innerHTML="";
- document.getElementById("emptyWelcome").hidden=rows.length>0;
+let historyCursor=null,historyConversation=null,historyLoading=false,historyGeneration=0;
+function showHistory(rows,prepend=false){
+ chatLog.hidden=false;message.hidden=true;if(!prepend)chatLog.innerHTML="";
+ document.getElementById("emptyWelcome").hidden=false;
+ const oldHeight=chatScroller.scrollHeight,oldTop=chatScroller.scrollTop;
+ const fragment=document.createDocumentFragment();
  rows.forEach(row=>{
   const item=document.createElement("div");item.className="chat-line "+(row.role==="user"?"user":"assistant");
-  appendRichMessage(item,row.content);if(row.project_id)renderProjectPreview(item,row.project_id);if(row.role==="assistant")sokaraReplyActions(item,row.content);if(row.role==="user")addMessageTime(item,row.created_at||row.createdAt);chatLog.appendChild(item);
+  appendRichMessage(item,row.content);if(row.project_id)renderProjectPreview(item,row.project_id);if(row.role==="assistant")sokaraReplyActions(item,row.content);if(row.role==="user")addMessageTime(item,row.created_at||row.createdAt);fragment.appendChild(item);
  });
- scrollChatToBottom(true);
- chatLog.querySelectorAll("img").forEach(img=>{if(!img.complete)img.addEventListener("load",()=>{if(chatScroller.scrollHeight-chatScroller.clientHeight-chatScroller.scrollTop<200)scrollChatToBottom();},{once:true});});
+ if(prepend)chatLog.prepend(fragment);else chatLog.appendChild(fragment);
+ if(prepend)chatScroller.scrollTop=oldTop+(chatScroller.scrollHeight-oldHeight);else scrollChatToBottom(true);
+ chatLog.querySelectorAll("img").forEach(img=>{if(!img.complete)img.addEventListener("load",()=>{if(!prepend&&chatScroller.scrollHeight-chatScroller.clientHeight-chatScroller.scrollTop<200)scrollChatToBottom();},{once:true});});
 }
+function resetHistory(){historyGeneration++;historyCursor=null;historyConversation=null;historyLoading=false;}
+function historyButton(){
+ document.getElementById("olderHistoryButton")?.remove();
+ if(!historyCursor)return;
+ const button=document.createElement("button");button.id="olderHistoryButton";button.type="button";button.className="secondary";button.textContent="تحميل الرسائل الأقدم";
+ button.onclick=async()=>{if(historyLoading)return;const id=historyConversation,cursor=historyCursor,gen=historyGeneration;historyLoading=true;button.disabled=true;try{const d=await fetchHistoryPage(id,cursor);if(gen!==historyGeneration||id!==localStorage.getItem("sokara_conversation_id"))return;button.remove();showHistory(d.messages,true);historyCursor=d.nextBefore;historyButton();}catch(e){if(gen===historyGeneration)hint.textContent=e.message;}finally{if(gen===historyGeneration){historyLoading=false;button.disabled=false;}}};
+ chatLog.prepend(button);
+}
+async function fetchHistoryPage(id,before=null){const r=await fetch("/api/history?conversationId="+encodeURIComponent(id)+(before?"&before="+encodeURIComponent(before):""));const d=await r.json();if(!r.ok)throw Error(d.details||d.error||"تعذر تحميل المحادثة");return d;}
+function startHistory(id,data){resetHistory();historyConversation=id;showHistory(data.messages||[]);historyCursor=data.nextBefore||null;historyButton();restoreEditApproval();}
 function createWorkProgress(item){const started=Date.now(),steps=[];const details=document.createElement("details");details.className="work-progress";details.open=true;const summary=document.createElement("summary");const label=document.createElement("span");summary.append(label);const list=document.createElement("ol");details.append(summary,list);item.append(details);const elapsed=()=>Math.floor((Date.now()-started)/1000);const timer=setInterval(()=>{label.textContent="جاري العمل · "+elapsed()+" ث";},1000);label.textContent="جاري العمل · 0 ث";function step(text){for(const li of steps)li.classList.remove("active");const li=document.createElement("li");li.textContent=text;li.className="active";list.append(li);steps.push(li);scrollChatToBottom();}function finish(){clearInterval(timer);for(const li of steps)li.classList.remove("active");label.textContent="استغرق التنفيذ "+elapsed()+" ثانية";details.open=false;return details;}function discard(){clearInterval(timer);details.remove();}return{step,finish,discard};}
 function sokaraReplyActions(item,text){const bar=document.createElement("div");bar.className="reply-actions";const copy=document.createElement("button");copy.type="button";copy.textContent="نسخ";copy.addEventListener("click",()=>copyCode(text,copy));bar.append(copy);item.append(bar);}
 function showCurrentReply(text){chatLog.hidden=false;message.hidden=true;const item=document.createElement("div");item.className="chat-line assistant";appendRichMessage(item,text);sokaraReplyActions(item,text);chatLog.appendChild(item);scrollChatToBottom();return item;}
@@ -1275,15 +1290,10 @@ document.getElementById("conversationSearch").addEventListener("input",filterCon
 async function renameConversation(id,title){try{const r=await fetch("/api/conversations/"+encodeURIComponent(id),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({title})});if(!r.ok)throw Error("تعذر تغيير الاسم");await loadConversations();}catch(e){alert(e.message);}}
 async function openConversation(id){
  try{
-  const response = await fetch(
-   "/api/history?conversationId=" + encodeURIComponent(id)
-  );
-  const data = await response.json();
-
-  if(!response.ok) throw new Error(data.error || "تعذر التحميل");
+  const data=await fetchHistoryPage(id);
 
   localStorage.setItem("sokara_conversation_id",id); syncDevMode();
-  showHistory(data.messages || []);restoreEditApproval();
+  startHistory(id,data);
   hint.textContent = "فتحنا محادثتك السابقة ❤️";
   closeDrawer();
  }catch(e){
@@ -1372,6 +1382,7 @@ function newConversationId(){
 }
 
 function newConversation(){
+ resetHistory();
  ++chatScrollVersion;chatScroller.scrollTop=0;
  localStorage.setItem("sokara_conversation_id",newConversationId()); syncDevMode();
  chatLog.innerHTML = "";
@@ -1385,6 +1396,23 @@ function newConversation(){
 }
 
 document.getElementById("newChatButton").addEventListener("click",newConversation);
+document.getElementById("transferChatButton").addEventListener("click",async()=>{
+ const button=document.getElementById("transferChatButton"),id=localStorage.getItem("sokara_conversation_id");
+ if(!id||button.disabled)return;
+ if(!confirm("تصدير المحادثة كاملة إلى TXT وبدء محادثة جديدة؟ المحادثة القديمة لن تُحذف."))return;
+ button.disabled=true;
+ try{
+  let before=null;const pages=[];
+  do{const d=await fetchHistoryPage(id,before);pages.unshift(d.messages||[]);before=d.nextBefore||null;}while(before);
+  const rows=pages.flat();if(!rows.length)throw Error("المحادثة فارغة.");
+  const text=rows.map(m=>(m.role==="user"?"أنت":"سُكّرة")+":\n"+m.content).join("\n\n");
+  const file=new File([text],"sokara-conversation-"+new Date().toISOString().slice(0,10)+".txt",{type:"text/plain;charset=utf-8"});
+  const url=URL.createObjectURL(file),a=document.createElement("a");a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  newConversation();
+  if(file.size<=2*1024*1024){pendingFiles.push(file);renderAttachments();hint.textContent="تم تجهيز ملف المحادثة. اكتب المطلوب وأرسله لسُكّرة.";}
+  else hint.textContent="تم تصدير المحادثة كاملة. الملف أكبر من حد المرفقات (2 ميجابايت)، فالمحادثة الجديدة لم يُرفق بها تلقائيًا.";
+ }catch(e){hint.textContent="تعذر التصدير: "+e.message;}finally{button.disabled=false;}
+});
 const devToggle=document.getElementById("devModeToggle"),devStatus=document.getElementById("devModeStatus");
 let devActive=false,devBusy=false,devRequest=0;
 function paintDevMode(active){
@@ -1668,17 +1696,11 @@ chatForm.addEventListener("submit",async event=>{
 (async function restoreLastConversation(){
  const id = localStorage.getItem("sokara_conversation_id");
  if(!id) return;
-
+ const gen=historyGeneration;
  try{
-  const response = await fetch(
-   "/api/history?conversationId=" + encodeURIComponent(id)
-  );
-  const data = await response.json();
-
-  if(response.ok && data.messages?.length){
-   showHistory(data.messages);restoreEditApproval();
-  }
- }catch(error){}
+  const data=await fetchHistoryPage(id);
+  if(gen===historyGeneration&&id===localStorage.getItem("sokara_conversation_id")&&data.messages?.length)startHistory(id,data);
+ }catch(error){hint.textContent="تعذر استرجاع المحادثة: "+error.message;}
 })();
 
 // =====================================
