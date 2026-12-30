@@ -1651,7 +1651,7 @@ async function sendMessage(text,retryState=null){
   loadConversations();
 
  }catch(error){
-  work.discard();thinkingBubble.remove();status.textContent="فشل في الإرسال";status.style.color="#ff8585";
+  work.discard();thinkingBubble.remove();status.textContent="فشل في الإرسال: "+error.message;status.style.color="#ff8585";
   const actions=document.createElement("div");actions.className="reply-actions";const retry=document.createElement("button");retry.type="button";retry.textContent="إعادة المحاولة";retry.onclick=()=>sendMessage(text,{bubble:userBubble,files:sentFiles});const edit=document.createElement("button");edit.type="button";edit.textContent="تعديل الرسالة";edit.onclick=()=>{if(questionInput.value.trim()){hint.textContent="امسح المسودة الحالية أو أرسلها قبل تعديل الرسالة.";return;}questionInput.value=text;questionInput.dispatchEvent(new Event("input",{bubbles:true}));for(const f of sentFiles){if(pendingFiles.length<4)pendingFiles.push(f);}renderAttachments();userBubble.remove();questionInput.focus();};actions.append(retry,edit);userBubble.append(actions);
   hint.textContent = error.message;
  }finally{
