@@ -2194,7 +2194,7 @@ export default {
 
       const message = String(body.message || "").trim();
       const advancedMode = body.advancedMode === true;
-      if ((!message && !body.attachments?.length) || message.length > 4000 || (body.attachments && (!Array.isArray(body.attachments) || body.attachments.length > 4))) {
+      if ((!message && !body.attachments?.length) || message.length > 10000 || (body.attachments && (!Array.isArray(body.attachments) || body.attachments.length > 4))) {
         return json({ error: "Invalid message" }, 400);
       }
 
